@@ -167,20 +167,20 @@ const inside = (p, node, pad = 0) => { const r = node.getBoundingClientRect(); r
 function choose({ prompt, praise, items, cls = '' }) {
   return live(new Promise(res => {
     const row = el('div', `choices n${items.length} ${cls}`); stage.append(row);
-    let wrong = 0, lock = true, over = false;
+    let wrong = 0, openAt = Date.now() + 500, hinting = false, over = false;
     const btns = items.map(it => {
       const b = el('button', 'card', it.html); row.append(b);
       b.addEventListener('pointerdown', async () => {
-        if (lock || over) return;
+        if (over || Date.now() < openAt) return;
         if (it.ok) { over = true; b.classList.add('yes'); sfx.good(); burst(b); await say(praise); return res(wrong); }
-        wrong++; lock = true; wobble(b); sfx.bad();
-        say((it.wrong ? it.wrong + ' ' : '') + prompt);
-        setTimeout(() => { lock = false; }, 1100);     // a short pause, so the hint is heard before the next tap
+        if (hinting) return;                           // the hint is still being said: another wrong tap must not restart it
+        wrong++; hinting = true; openAt = Date.now() + 500; wobble(b); sfx.bad();
+        say((it.wrong ? it.wrong + ' ' : '') + prompt).then(() => { hinting = false; });
         if (wrong >= 2) btns[items.findIndex(x => x.ok)].classList.add('hint');
       });
       return b;
     });
-    ask(prompt); setTimeout(() => { lock = false; }, 500);
+    ask(prompt);
   }));
 }
 

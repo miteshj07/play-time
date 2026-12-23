@@ -130,18 +130,18 @@ const feedGame = { id: 'feed', name: 'Feed Jumbo', art: pic('banana'), group: 't
 const countGame = { id: 'count', name: 'Count', art: pic('abacus'), group: 'think', max: 5,
   async play(lvl) {
     const n = Math.max(lvl ? 2 : 1, 1 + rand([2, 3, 3, 4, 5, 5][lvl])), c = fresh(COUNTABLES, 'count'), row = el('div', 'choices n' + n);
-    stage.append(row); let got = 0;
+    stage.append(row); let got = 0, saying = false;
     ask(n > 1 ? `Count the ${c[2]}! Touch each one.` : `Touch the ${c[1]}.`);
     await live(new Promise(res => { for (let k = 0; k < n; k++) {
       const b = el('button', 'card', pic(c[0])); row.append(b);
       b.addEventListener('pointerdown', () => {
-        if (b.dataset.done) return;
+        if (b.dataset.done || saying) return;           // one touch, one number word: wait for the word to finish
         b.dataset.done = 1; b.classList.add('counted'); got++; b.append(el('em', 'badge', String(got)));
-        sfx.key(262 * Math.pow(1.122, got * 2)); say(cap(NUM[got]) + '!');
-        if (got === n) res();
+        sfx.key(262 * Math.pow(1.122, got * 2)); saying = true;
+        say(cap(NUM[got]) + '!').then(() => { saying = false; if (got === n) res(); });
       });
     } }));
-    await wait(900); sfx.good(); await say(`${cap(NUM[n])}! ${cap(NUM[n])} ${n > 1 ? c[2] : c[1]}!`);
+    await wait(500); sfx.good(); await say(`${cap(NUM[n])} ${n > 1 ? c[2] : c[1]}!`);
     if (lvl < 3) return { mistakes: 0 };
     row.remove(); stage.append(el('div', 'strip', pic(c[0]).repeat(n)));
     const nums = shuffle([1, 2, 3, 4, 5].filter(k => k !== n)).slice(0, lvl > 3 ? 2 : 1).concat(n);
