@@ -2,517 +2,100 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Play Time</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Play Time">
+<meta name="theme-color" content="#6EC1FF">
 <link rel="apple-touch-icon" href="icon.png">
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-[hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden;background:#FFF8EC;color:#3B2F2F;
-  font:600 18px/1.25 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-button{font:inherit;color:inherit;border:0;padding:0;margin:0;cursor:pointer}
-
-/* home: the grid of learning cards */
-#home{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;
-  padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 28px max(22px,env(safe-area-inset-left))}
-#home h1{margin:0;font-size:30px}
-#home p{margin:4px 0 0;font-size:15px;font-weight:500;opacity:.7}
-#home h2{margin:18px 0 8px;font-size:14px;letter-spacing:.1em;text-transform:uppercase;opacity:.55}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:14px}
-.tile{border-radius:26px;padding:12px 6px;box-shadow:0 5px 0 rgba(0,0,0,.1);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:16px}
-.tile b{font-size:54px;line-height:1.15;font-weight:400}
-.tile:active{transform:translateY(4px);box-shadow:none}
-.hands{background:#FFE0CC}.words{background:#D9F2E1}.think{background:#D8E8FF}
-
-/* play screen */
-#play,#done{position:fixed;inset:0;touch-action:none}
-#stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;padding:88px 16px 16px}
-#stage canvas{position:absolute;inset:0;width:100%;height:100%}
-#back,#again{position:absolute;z-index:5;top:max(12px,env(safe-area-inset-top));width:64px;height:64px;border-radius:50%;background:#fff;font-size:30px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
-#back{left:max(12px,env(safe-area-inset-left))}
-#again{right:max(12px,env(safe-area-inset-right))}
-#more.holding{transform:scale(1.25);background:#FFD54F;transition:transform .6s linear,background .6s linear}
-
-/* tap-to-choose games */
-.row{display:flex;gap:4vmin;align-items:center;justify-content:center}
-.row.ends{align-items:flex-end}
-.row.col{flex-direction:column;align-items:flex-start}
-.row.n4{display:grid;grid-template-columns:repeat(4,auto);font-size:.78em}
-@media (orientation:portrait){.row.n4{grid-template-columns:repeat(2,auto);font-size:1em}}
-.pick{border-radius:32px;background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.1);font-size:clamp(64px,17vmin,140px);line-height:1;
-  min-width:1.7em;min-height:1.7em;padding:.15em .2em;display:flex;align-items:center;justify-content:center}
-.row.n4 .pick{font-size:clamp(56px,13vmin,110px)}
-.pick.big{font-size:clamp(120px,34vmin,280px)}
-.pick.yes{background:#C8F7C5;transform:scale(1.08);transition:transform .2s}
-.pick.no{animation:wob .4s}
-.pick.hint,.pick.glow{outline:7px solid #FFC107;animation:pulse .8s infinite}
-.pick.counted{background:#FFE082;transform:scale(.92)}
-.show{font-size:clamp(64px,15vmin,120px);line-height:1;background:#FFF3C4;border:5px dashed #F0C36D;border-radius:32px;padding:.12em .3em}
-.word{font-size:clamp(28px,6vmin,54px)}
-.em{display:inline-block;line-height:1}
-.tower{display:inline-block;font-size:.42em;line-height:1.02;text-align:center}
-.train{font-size:.5em;white-space:nowrap}
-.blob{display:inline-block;width:1em;height:1em;border-radius:50%}
-svg{display:block}
-
-/* memory game */
-.cups{position:relative;width:min(92vw,820px);height:clamp(220px,42vmin,340px)}
-.slot{position:absolute;top:0;width:30%;height:100%;background:none;transition:left .55s ease;display:flex;align-items:flex-end;justify-content:center}
-.slot .prize{position:absolute;bottom:8%;font-size:clamp(56px,12vmin,100px);line-height:1;opacity:0;transition:opacity .1s .35s}
-.slot .box{position:relative;font-size:clamp(110px,24vmin,200px);line-height:1;transition:transform .45s ease}
-.slot.up .box{transform:translateY(-66%)}
-.slot.up .prize{opacity:1;transition:opacity .1s}
-.slot.hint .box{animation:wob .5s infinite}
-
-/* drawing, tracing, dots */
-.pal{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:12px;background:rgba(255,255,255,.9);padding:10px 14px;border-radius:40px;box-shadow:0 4px 0 rgba(0,0,0,.08)}
-.ink{width:54px;height:54px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.14)}
-.ink.sel{transform:scale(1.22)}
-.wipe{background:#fff;font-size:26px}
-.tok{position:absolute;width:80px;height:80px;margin:-40px 0 0 -40px;font-size:62px;line-height:80px;text-align:center;pointer-events:none}
-.tok.pulse{animation:pulse .8s infinite}
-.dot{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:#fff;border:6px solid #90A4AE;display:flex;align-items:center;justify-content:center;font-size:34px;pointer-events:none}
-.dot.on{background:#FFCA28;border-color:#FFA000}
-.dot.next{border-color:#FF7043;animation:pulse .8s infinite}
-
-/* all done */
-#done{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:#E8EAF6}
-#done .moon{font-size:110px;line-height:1}
-#done h1{margin:0;font-size:44px}
-#done p{margin:0;font-size:22px;font-weight:500}
-#real{font-weight:700!important;max-width:22em}
-#more{margin-top:26px;padding:14px 26px;border-radius:30px;background:#fff;font-size:17px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
-
-/* celebration */
-#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
-.cf{position:absolute;top:-12vh;font-size:42px;animation:fall 1.4s ease-in forwards}
-@keyframes fall{to{transform:translateY(125vh) rotate(360deg)}}
-@keyframes pulse{50%{transform:scale(1.14)}}
-@keyframes wob{25%{transform:translateX(-10px) rotate(-4deg)}75%{transform:translateX(10px) rotate(4deg)}}
-</style>
+<link rel="icon" href="icon.png">
+<title>Play Time</title>
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div id="home">
-  <h1>🎈 Play Time</h1>
-  <p>Sit together · 10 minutes · then play for real</p>
-  <div id="cards"></div>
-</div>
-<div id="play" hidden>
-  <button id="back" aria-label="Home">🏠</button>
-  <button id="again" aria-label="Say again">🔊</button>
+
+<main id="welcome" hidden>
+  <div class="hello-card">
+    <img class="jumbo" src="img/elephant.svg" alt="">
+    <h1>Welcome to Play Time</h1>
+    <p>Jumbo the elephant has games for little hands and growing minds. Sit together for the first few days: it works best with you beside your child.</p>
+    <label for="kid">Who is playing?</label>
+    <input id="kid" maxlength="16" placeholder="Child's name (you can skip this)" autocomplete="off">
+    <div class="pickrow" id="ages"><span>Age</span><button class="chip on" data-age="2">2 years</button><button class="chip" data-age="3">3 years</button></div>
+    <button class="go" id="startBtn">Start playing</button>
+  </div>
+</main>
+
+<main id="home" hidden>
+  <header class="sky">
+    <div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
+    <div class="topright">
+      <button class="pill" id="bookBtn"><img src="img/glowstar.svg" alt=""><span>Stickers</span><b id="stickerCount">0</b></button>
+      <button class="pill quiet" id="parentBtn"><img src="img/lock.svg" alt=""><span>Grown-ups</span></button>
+    </div>
+    <div class="hill"></div>
+    <img class="jumbo" src="img/elephant.svg" alt="">
+    <div class="invite">
+      <h1 id="hello">Hi there!</h1>
+      <button id="today"><i class="playmark"></i><span><b>Today's play</b><small id="todaySub"></small></span></button>
+    </div>
+  </header>
+  <div id="shelves"></div>
+</main>
+
+<main id="play" hidden>
+  <header class="bar">
+    <button class="round" id="back" aria-label="Home"><img src="img/house.svg" alt=""></button>
+    <div class="guide"><img src="img/elephant.svg" alt=""></div>
+    <p id="bubble" aria-live="polite"></p>
+    <button class="round" id="again" aria-label="Say it again"><img src="img/speaker.svg" alt=""></button>
+  </header>
+  <div id="steps"></div>
   <div id="stage"></div>
-</div>
-<div id="done" hidden>
-  <div class="moon">🌙</div>
-  <h1>All done!</h1>
-  <p>Now play for real:</p>
-  <p id="real"></p>
-  <button id="more">Grown-ups: hold to play again</button>
+  <button class="go" id="finish" hidden>Done</button>
+</main>
+
+<main id="done" hidden>
+  <div class="finish-card">
+    <div id="prize"></div>
+    <h1 id="doneTitle"></h1>
+    <section class="tog"><h2>Now play together</h2><p id="together"></p></section>
+    <div class="pickrow center">
+      <button class="go" id="doneHome">Home</button>
+      <button class="chip" id="doneBook">See my stickers</button>
+      <button class="chip" id="doneMore">Grown-ups: play more</button>
+    </div>
+  </div>
+</main>
+
+<main id="book" hidden>
+  <header class="plain">
+    <button class="round" id="bookBack" aria-label="Home"><img src="img/house.svg" alt=""></button>
+    <div><h1 id="bookTitle"></h1><p id="bookCount"></p></div>
+  </header>
+  <div id="album"></div>
+</main>
+
+<main id="grown" hidden>
+  <header class="plain">
+    <button class="round" id="grownBack" aria-label="Home"><img src="img/house.svg" alt=""></button>
+    <p>For grown-ups</p>
+  </header>
+  <div id="report"></div>
+</main>
+
+<div id="gate" hidden>
+  <div class="dialog">
+    <h2>Grown-ups only</h2>
+    <p id="gateQ"></p>
+    <div class="pickrow center" id="gateOpts"></div>
+  </div>
 </div>
 <div id="fx"></div>
 
-<script>
-'use strict';
-const SESSION_MIN = 10;   // minutes of play before the "all done" screen
-
-const $ = s => document.querySelector(s);
-const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-const rand = n => Math.floor(Math.random() * n);
-const pick = a => a[rand(a.length)];
-const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const cap = s => s[0].toUpperCase() + s.slice(1);
-const place = (e, p) => { e.style.left = p.x + 'px'; e.style.top = p.y + 'px'; };
-const NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
-
-/* saved progress: wins (w) and introduced words (i) for each card */
-let S = {};
-try { S = JSON.parse(localStorage.getItem('playtime') || '{}'); } catch (e) {}
-const save = () => { try { localStorage.setItem('playtime', JSON.stringify(S)); } catch (e) {} };
-const st = id => S[id] || (S[id] = { w: 0, i: [] });
-
-/* ---------- voice and sound ---------- */
-const synth = window.speechSynthesis;
-const native = () => window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.say;
-let voice = null, lastAsk = '', AC = null;
-const pickVoice = () => { const v = synth.getVoices(); voice = v.find(x => x.lang === 'en-IN') || v.find(x => x.lang === 'en-GB') || v.find(x => /^en/.test(x.lang)) || null; };
-if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
-function say(t) {
-  const n = native();
-  if (n) return n.postMessage(t);            // inside the iPad app, iOS does the talking
-  if (!synth) return;
-  synth.cancel();
-  const u = new SpeechSynthesisUtterance(t);
-  if (voice) { u.voice = voice; u.lang = voice.lang; }
-  u.rate = .85; u.pitch = 1.1;
-  synth.speak(u);
-}
-const hush = () => { const n = native(); if (n) n.postMessage(''); else if (synth) synth.cancel(); };
-const askSay = t => { lastAsk = t; say(t); };
-function tone(freqs) {
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    AC.resume();
-    freqs.forEach((f, k) => {
-      const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + k * .11;
-      o.type = 'triangle'; o.frequency.value = f;
-      g.gain.setValueAtTime(.0001, t);
-      g.gain.exponentialRampToValueAtTime(.22, t + .02);
-      g.gain.exponentialRampToValueAtTime(.0001, t + .26);
-      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .3);
-    });
-  } catch (e) {}
-}
-function party() {
-  tone([523, 659, 784, 1047]);
-  const fx = $('#fx');
-  for (let k = 0; k < 14; k++) {
-    const c = el('span', 'cf', pick(['⭐', '🎉', '🌟', '💛', '🎈']));
-    c.style.left = rand(96) + 'vw'; c.style.animationDelay = rand(300) + 'ms';
-    fx.append(c); setTimeout(() => c.remove(), 2000);
-  }
-}
-
-/* ---------- moving between screens ---------- */
-const stage = $('#stage');
-let cur = null, t0 = 0, timers = [];
-const later = (f, ms) => { timers.push(setTimeout(f, ms)); };
-const stopAll = () => { timers.forEach(clearTimeout); timers = []; };
-const show = id => { for (const s of ['home', 'play', 'done']) $('#' + s).hidden = s !== id; };
-const timeUp = () => t0 && Date.now() - t0 > SESSION_MIN * 60000;
-
-function open(card) { tone([]); cur = card; if (!t0) t0 = Date.now(); show('play'); start(); }
-function start() {               // begin the next round of the current card
-  stopAll(); stage.innerHTML = '';
-  if (timeUp()) return allDone();
-  cur.run();
-}
-function goHome() { stopAll(); hush(); cur = null; stage.innerHTML = ''; show('home'); }
-function win(praise) { st(cur.id).w++; save(); say(praise); party(); later(start, 1800); }
-const REAL = [
-  'Scoop rice or dal from one bowl to another with a spoon.',
-  'Hide a ball under one of three glasses. Can he find it?',
-  'Roll a ball to each other. Say one word with every roll.',
-  'Draw rain lines on paper with a thick crayon.',
-  'Throw rolled-up socks into a bucket.',
-  'Find something big and something small in the room.',
-  'Sort spoons and bowls into two piles.',
-  'Build a tall tower and a short tower with cups or boxes.',
-  'Clip clothes pegs onto the rim of a bowl.',
-];
-function allDone() {
-  stopAll(); cur = null; stage.innerHTML = '';
-  $('#real').textContent = pick(REAL);
-  show('done'); say('All done! Time to play for real.'); tone([784, 659, 523]);
-}
-function hold(btn, ms, fn) {     // press and hold, so little fingers do not leave by accident
-  let t;
-  const stop = () => { clearTimeout(t); btn.classList.remove('holding'); };
-  btn.addEventListener('pointerdown', () => { btn.classList.add('holding'); t = setTimeout(() => { stop(); fn(); }, ms); });
-  for (const k of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(k, stop);
-}
-
-/* ---------- tap-to-choose rounds (words, opposites, same, different) ---------- */
-function ask(r) {
-  stage.innerHTML = '';
-  if (r.show) stage.append(el('div', 'show', r.show));
-  const row = el('div', 'row ' + (r.layout || '') + (r.items.length > 3 ? ' n4' : ''));
-  const right = r.items.findIndex(x => x.ok);
-  let wrong = 0, locked = true;
-  r.items.forEach(it => {
-    const b = el('button', 'pick', it.h);
-    b.addEventListener('pointerdown', () => {
-      if (locked) return;
-      if (it.ok) { locked = true; b.classList.add('yes'); return win(r.yes); }
-      wrong++; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); tone([180]);
-      if (wrong >= 2) row.children[right].classList.add('hint');
-      later(() => say(r.ask), 600);
-    });
-    row.append(b);
-  });
-  stage.append(row);
-  if (r.teach) {                 // first rounds: name each picture before asking
-    r.teach.forEach((t, n) => later(() => {
-      const b = row.children[t.k]; b.classList.add('glow'); say(t.say);
-      later(() => b.classList.remove('glow'), 1100);
-    }, 400 + n * 1400));
-    later(() => { locked = false; askSay(r.ask); }, 400 + r.teach.length * 1400);
-  } else { askSay(r.ask); later(() => { locked = false; }, 500); }
-}
-function intro(t, then) {        // teach a new word: show it, say it, child taps it
-  stage.innerHTML = '';
-  const b = el('button', 'pick big', t[0]);
-  stage.append(b, el('div', 'word', cap(t[1])));
-  askSay(cap(t[1]) + '.');
-  later(() => b.classList.add('hint'), 4000);
-  let done = false;
-  b.addEventListener('pointerdown', () => {
-    if (done) return; done = true;
-    b.classList.remove('hint'); b.classList.add('yes'); say(cap(t[1]) + '!'); tone([660, 880]);
-    st(cur.id).i.push(t[1]); save(); later(then, 1300);
-  });
-}
-
-const ANIMALS = [['🐶', 'dog'], ['🐱', 'cat'], ['🐮', 'cow'], ['🐘', 'elephant'], ['🐵', 'monkey'], ['🐦', 'bird'], ['🐟', 'fish'], ['🦁', 'lion'], ['🐴', 'horse'], ['🦆', 'duck']];
-const FRUITS = [['🍎', 'apple'], ['🍌', 'banana'], ['🥭', 'mango'], ['🍇', 'grapes'], ['🍊', 'orange'], ['🍉', 'watermelon'], ['🍓', 'strawberry'], ['🍍', 'pineapple']];
-const THINGS = [['⚽', 'ball'], ['🏏', 'bat'], ['🥄', 'spoon'], ['👟', 'shoe'], ['📖', 'book'], ['🛏️', 'bed'], ['🪑', 'chair'], ['🚪', 'door'], ['🔑', 'key'], ['⏰', 'clock'], ['📱', 'phone'], ['☂️', 'umbrella']];
-const RIDES = [['🚗', 'car'], ['🚌', 'bus'], ['🚲', 'cycle'], ['🚂', 'train'], ['✈️', 'aeroplane'], ['🛺', 'auto'], ['⛵', 'boat'], ['🚚', 'truck'], ['🛵', 'scooter']];
-const BODY = [['👁️', 'eye'], ['👃', 'nose'], ['👂', 'ear'], ['👄', 'mouth'], ['✋', 'hand'], ['🦶', 'foot'], ['🦷', 'tooth'], ['🦵', 'leg']];
-const blob = c => `<i class="blob" style="background:${c}"></i>`;
-const COLOURS = [[blob('#E53935'), 'red'], [blob('#1E88E5'), 'blue'], [blob('#FDD835'), 'yellow'], [blob('#43A047'), 'green'], [blob('#FB8C00'), 'orange'], [blob('#EC407A'), 'pink'], [blob('#8E24AA'), 'purple']];
-const svg = d => `<svg viewBox="0 0 100 100" width="1em" height="1em" fill="#5C6BC0">${d}</svg>`;
-const FORMS = [[svg('<circle cx="50" cy="50" r="44"/>'), 'circle'], [svg('<rect x="9" y="9" width="82" height="82" rx="6"/>'), 'square'], [svg('<path d="M50 8 94 90H6z"/>'), 'triangle'], [svg('<path d="M50 5l13 30 33 3-25 22 8 33-29-18-29 18 8-33L4 38l33-3z"/>'), 'star'], [svg('<path d="M50 90C10 60 4 38 16 22c11-14 28-10 34 4 6-14 23-18 34-4 12 16 6 38-34 68z"/>'), 'heart']];
-const PICTURES = [ANIMALS, FRUITS, THINGS, RIDES];
-
-/* a words card starts with 3 words and adds one more after every 3 right answers */
-function wordPool(list, wins) { return list.slice(0, Math.min(list.length, 3 + Math.floor(wins / 3))); }
-function words(id, icon, label, list, q) {
-  return { id, icon, label, g: 'words', list, run() {
-    const s = st(id), pool = wordPool(list, s.w);
-    let t = pool.find(x => !s.i.includes(x[1]));        // a word he has not met yet comes first
-    const fresh = !!t;
-    if (!t) do t = pick(pool); while (pool.length > 1 && t[1] === s.last);
-    s.last = t[1];
-    const others = shuffle(pool.filter(x => x !== t)).slice(0, s.w < 4 ? 1 : 2);
-    const r = { ask: (q || (w => `Find the ${w}!`))(t[1]), yes: `Yes! ${cap(t[1])}! Can you say ${t[1]}?`,
-      items: shuffle([t, ...others]).map(x => ({ h: x[0], ok: x === t })) };
-    if (fresh) intro(t, () => ask(r)); else ask(r);
-  } };
-}
-function opposite(id, icon, label, a, b, noun, make, layout) {
-  return { id, icon, label, g: 'think', run() {
-    const v = make(), key = pick([a, b]);
-    const items = shuffle([{ h: v[0], k: a }, { h: v[1], k: b }]);
-    items.forEach(x => { x.ok = x.k === key; });
-    ask({ ask: `Which ${noun} is ${key}?`, yes: `Yes! ${cap(key)}!`, items, layout,
-      teach: st(id).w < 2 ? items.map((x, k) => ({ k, say: cap(x.k) + '.' })) : null });
-  } };
-}
-const em = (e, size) => `<span class="em" style="font-size:${size}em">${e}</span>`;
-const tower = (e, n) => `<span class="tower">${(e + '<br>').repeat(n)}</span>`;
-const train = n => `<span class="train">🚂${'🚃'.repeat(n)}</span>`;
-
-function diff() {                // 2 or 3 the same and one different
-  const s = st('diff'), A = pick(PICTURES), a = pick(A)[0];
-  let b;
-  if (s.w < 6) b = pick(pick(PICTURES.filter(x => x !== A)))[0];   // early: a very different picture
-  else do b = pick(A)[0]; while (b === a);                         // later: same family
-  const items = shuffle([{ h: b, ok: true }, ...Array.from({ length: s.w < 3 ? 2 : 3 }, () => ({ h: a }))]);
-  const t = items.map((x, k) => ({ k, say: x.ok ? 'Different!' : 'Same.' }));   // name the same ones first, the different one last
-  ask({ ask: 'Which one is different?', yes: 'Yes! This one is different!', items,
-    teach: s.w < 2 ? [...t.filter(x => !items[x.k].ok), ...t.filter(x => items[x.k].ok)] : null });
-}
-function same() {
-  const s = st('same'), pool = shuffle(pick(PICTURES)).slice(0, s.w < 4 ? 2 : 3), t = pool[0];
-  ask({ show: t[0], ask: 'Find the same one!', yes: 'Yes! Same!', items: shuffle(pool).map(x => ({ h: x[0], ok: x === t })) });
-}
-function count() {
-  const s = st('count'), n = 1 + rand(Math.min(5, 2 + Math.floor(s.w / 2))), e = pick(['🍎', '⚽', '🐶', '⭐', '🚗', '🐟']);
-  const row = el('div', 'row' + (n > 3 ? ' n4' : ''));
-  if (n > 3) row.style.gridTemplateColumns = 'repeat(3,auto)';
-  let c = 0;
-  for (let k = 0; k < n; k++) {
-    const b = el('button', 'pick', e);
-    b.addEventListener('pointerdown', () => {
-      if (b.classList.contains('counted')) return;
-      b.classList.add('counted'); c++; say(NUM[c]); tone([420 + c * 60]);
-      if (c === n) later(() => win(`${NUM[n]}! Well done!`), 900);
-    });
-    row.append(b);
-  }
-  stage.append(row); askSay('Count with me! Touch each one.');
-}
-function cups() {                // memory: watch where it hides, then find it
-  const s = st('cups'), n = s.w < 3 ? 2 : 3, swaps = s.w < 6 ? 0 : s.w < 10 ? 1 : 2;
-  const prize = pick([['⚽', 'ball'], ['🐶', 'dog'], ['🍌', 'banana'], ['🚗', 'car'], ['🧸', 'teddy']]);
-  const wrap = el('div', 'cups'), home = rand(n);
-  let locked = true, wrong = 0;
-  const slots = (n === 2 ? [14, 56] : [2.5, 35, 67.5]).map((x, k) => {
-    const b = el('button', 'slot up', `<span class="prize">${k === home ? prize[0] : ''}</span><span class="box">📦</span>`);
-    b.style.left = x + '%';
-    b.addEventListener('pointerdown', () => {
-      if (locked) return;
-      locked = true; b.classList.add('up');
-      if (k === home) return win(`Yes! Here is the ${prize[1]}!`);
-      wrong++; tone([180]);
-      later(() => { b.classList.remove('up'); locked = false; if (wrong >= 2) slots[home].classList.add('hint'); }, 900);
-    });
-    wrap.append(b); return b;
-  });
-  stage.append(wrap); askSay(`Look! The ${prize[1]}!`);
-  let t = 1700;
-  later(() => slots.forEach(b => b.classList.remove('up')), t); t += 700;
-  for (let j = 0; j < swaps; j++) {
-    later(() => { const [a, b] = shuffle(slots).slice(0, 2), x = a.style.left; a.style.left = b.style.left; b.style.left = x; }, t);
-    t += 800;
-  }
-  later(() => { locked = false; askSay(`Where is the ${prize[1]}?`); }, t);
-}
-
-/* ---------- finger games on a canvas ---------- */
-function board() {
-  const c = el('canvas'); stage.append(c);
-  const w = stage.clientWidth, h = stage.clientHeight, d = window.devicePixelRatio || 1;
-  c.width = w * d; c.height = h * d;
-  const x = c.getContext('2d'); x.scale(d, d); x.lineCap = x.lineJoin = 'round';
-  const s = Math.min(w, h) * .94;                    // shapes live in a centred square
-  const map = p => ({ x: w / 2 + (p[0] - .5) * s, y: h / 2 + (p[1] - .5) * s });
-  const at = e => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  const drag = move => {                             // call move() for every touch that is down
-    let down = 0;
-    c.addEventListener('pointerdown', e => { down++; move(at(e)); });
-    c.addEventListener('pointermove', e => { if (down) move(at(e)); });
-    for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, () => { down = Math.max(0, down - 1); move(null); });
-  };
-  const path = (pts, width, colour) => { x.strokeStyle = colour; x.lineWidth = width; x.beginPath(); pts.forEach((p, k) => k ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); x.stroke(); };
-  return { c, x, w, h, s, map, at, drag, path, clear: () => x.clearRect(0, 0, w, h) };
-}
-const INK = ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#3B2F2F'];
-function draw() {
-  const B = board(), last = {};
-  let ink = INK[4];
-  const seg = (a, b) => B.path([a, b], 16, ink);
-  B.c.addEventListener('pointerdown', e => { const p = B.at(e); last[e.pointerId] = p; seg(p, p); });
-  B.c.addEventListener('pointermove', e => { const a = last[e.pointerId]; if (!a) return; const p = B.at(e); seg(a, p); last[e.pointerId] = p; });
-  for (const k of ['pointerup', 'pointercancel', 'pointerleave']) B.c.addEventListener(k, e => { delete last[e.pointerId]; });
-  const pal = el('div', 'pal');
-  INK.forEach(c => {
-    const b = el('button', 'ink' + (c === ink ? ' sel' : '')); b.style.background = c;
-    b.addEventListener('pointerdown', () => { ink = c; [...pal.children].forEach(x => x.classList.toggle('sel', x === b)); });
-    pal.append(b);
-  });
-  const wipe = el('button', 'ink wipe', '🧽'); wipe.addEventListener('pointerdown', B.clear); pal.append(wipe);
-  stage.append(pal); askSay('Draw anything you like!');
-}
-
-/* tracing: lines first, then corners and curves, the order children learn strokes */
-const arc = (cx, cy, r, a, b) => Array.from({ length: 41 }, (_, k) => { const t = a + (b - a) * k / 40; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; });
-const PATHS = [
-  [[.5, .14], [.5, .86]],                               // down
-  [[.12, .5], [.88, .5]],                               // across
-  [[.18, .2], [.82, .82]],                              // slanting down
-  [[.18, .82], [.82, .2]],                              // slanting up
-  [[.22, .18], [.22, .8], [.82, .8]],                   // a corner
-  [[.1, .3], [.37, .74], [.63, .3], [.9, .74]],         // zigzag
-  arc(.5, .72, .36, Math.PI, 2 * Math.PI),              // a hill
-  arc(.5, .5, .34, -Math.PI / 2, 1.5 * Math.PI - .5),   // a circle
-];
-const PAIRS = [['🚗', '🏠', 'car', 'house'], ['🐝', '🌼', 'bee', 'flower'], ['🐶', '🦴', 'dog', 'bone'], ['🐵', '🍌', 'monkey', 'banana'], ['🚀', '🌙', 'rocket', 'moon'], ['🐭', '🧀', 'mouse', 'cheese']];
-function dense(pts, step) {      // add points so none are more than `step` apart
-  const out = [pts[0]];
-  for (let k = 1; k < pts.length; k++) {
-    const a = pts[k - 1], b = pts[k], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step));
-    for (let j = 1; j <= n; j++) out.push({ x: a.x + (b.x - a.x) * j / n, y: a.y + (b.y - a.y) * j / n });
-  }
-  return out;
-}
-/* move along the path only while the finger is near the next point: no jumping ahead */
-function advance(i, pts, p, R) { while (i < pts.length - 1 && Math.hypot(pts[i + 1].x - p.x, pts[i + 1].y - p.y) < R) i++; return i; }
-const level = (wins, n) => wins < n * 2 ? wins >> 1 : rand(n);   // each level twice, then a mix
-function trace() {
-  const B = board(), R = Math.max(54, B.s * .085), pts = dense(PATHS[level(st('trace').w, PATHS.length)].map(B.map), 6);
-  const [a, b, an, bn] = pick(PAIRS), goal = el('div', 'tok', b), mover = el('div', 'tok pulse', a);
-  let i = 0, fin = false;
-  stage.append(goal, mover); place(goal, pts[pts.length - 1]);
-  const paint = () => { B.clear(); B.path(pts, 66, '#EADFCB'); if (i) B.path(pts.slice(0, i + 1), 66, '#FFB300'); place(mover, pts[i]); };
-  B.drag(p => {
-    if (fin || !p) return;
-    const n = advance(i, pts, p, R);
-    if (n === i) return;
-    i = n; mover.classList.remove('pulse'); paint();
-    if (i === pts.length - 1) { fin = true; win('You did it!'); }
-  });
-  paint(); askSay(`Take the ${an} to the ${bn}!`);
-}
-const SHAPES = [
-  { n: 'A line!', p: [[.2, .5], [.8, .5]] },
-  { n: 'A line!', p: [[.5, .15], [.5, .85]] },
-  { n: 'A triangle!', close: 1, p: [[.5, .16], [.82, .8], [.18, .8]] },
-  { n: 'A square!', close: 1, p: [[.24, .2], [.76, .2], [.76, .82], [.24, .82]] },
-  { n: 'A diamond!', close: 1, p: [[.5, .12], [.82, .5], [.5, .88], [.18, .5]] },
-  { n: 'A house!', close: 1, p: [[.5, .12], [.82, .42], [.82, .86], [.18, .86], [.18, .42]] },
-];
-function dots() {
-  const B = board(), R = Math.max(54, B.s * .085), sh = SHAPES[level(st('dots').w, SHAPES.length)], pts = sh.p.map(B.map);
-  let got = -1, fin = false;
-  const ds = pts.map((p, n) => { const d = el('div', 'dot', n + 1); place(d, p); stage.append(d); return d; });
-  const paint = finger => {
-    B.clear();
-    ds.forEach((d, n) => { d.classList.toggle('on', n <= got); d.classList.toggle('next', n === got + 1); });
-    if (got < 0) return;
-    if (fin && sh.close) { B.x.fillStyle = 'rgba(255,202,40,.35)'; B.x.beginPath(); pts.forEach((p, k) => k ? B.x.lineTo(p.x, p.y) : B.x.moveTo(p.x, p.y)); B.x.fill(); }
-    B.path(fin && sh.close ? [...pts, pts[0]] : pts.slice(0, got + 1), 14, '#FF7043');
-    if (finger && !fin) B.path([pts[got], finger], 8, 'rgba(255,112,67,.45)');
-  };
-  B.drag(p => {
-    if (fin) return;
-    const nx = pts[got + 1];
-    if (p && Math.hypot(nx.x - p.x, nx.y - p.y) < R) {
-      got++; say(NUM[got + 1]); tone([440 + got * 70]);
-      if (got === pts.length - 1) { fin = true; paint(); return later(() => win(sh.n), 800); }
-    }
-    paint(p);
-  });
-  paint(); askSay('Touch dot one. Then join the dots!');
-}
-
-/* ---------- the cards ---------- */
-const CARDS = [
-  { id: 'draw', icon: '🖍️', label: 'Draw', g: 'hands', run: draw },
-  { id: 'trace', icon: '✍️', label: 'Trace', g: 'hands', run: trace },
-  { id: 'dots', icon: '✨', label: 'Join dots', g: 'hands', run: dots },
-  words('animals', '🐶', 'Animals', ANIMALS),
-  words('fruits', '🍎', 'Fruits', FRUITS),
-  words('things', '⚽', 'My things', THINGS),
-  words('rides', '🚌', 'Rides', RIDES),
-  words('body', '✋', 'My body', BODY),
-  words('colours', '🎨', 'Colours', COLOURS, w => `Find ${w}!`),
-  words('shapes', '🔺', 'Shapes', FORMS),
-  opposite('bigsmall', '🐘', 'Big · Small', 'big', 'small', 'one', () => { const e = pick(['🐘', '⚽', '🍎', '🚗', '🐟', '🎈', '⭐', '🐶']); return [em(e, 1.45), em(e, .5)]; }),
-  opposite('tallshort', '🦒', 'Tall · Short', 'tall', 'short', 'tower', () => { const e = pick(['🟦', '🟥', '🟩', '🟨', '🟧', '🟪']); return [tower(e, 5), tower(e, 2)]; }, 'ends'),
-  opposite('longshort', '🚂', 'Long · Short', 'long', 'short', 'train', () => [train(5), train(1)], 'col'),
-  { id: 'diff', icon: '🔍', label: 'Different one', g: 'think', run: diff },
-  { id: 'same', icon: '🧦', label: 'Same one', g: 'think', run: same },
-  { id: 'count', icon: '🔢', label: 'Count', g: 'think', run: count },
-  { id: 'cups', icon: '📦', label: 'Where is it?', g: 'think', run: cups },
-];
-for (const [g, title] of [['hands', 'Hands'], ['words', 'First words'], ['think', 'Thinking']]) {
-  const grid = el('div', 'grid');
-  CARDS.filter(c => c.g === g).forEach(c => {
-    const b = el('button', 'tile ' + g, `<b>${c.icon}</b><span>${c.label}</span>`);
-    b.addEventListener('click', () => open(c));
-    grid.append(b);
-  });
-  $('#cards').append(el('h2', '', title), grid);
-}
-$('#back').addEventListener('click', goHome);
-hold($('#more'), 1500, () => { t0 = 0; goHome(); });
-$('#again').addEventListener('pointerdown', () => say(lastAsk));
-setInterval(() => { if (cur && cur.id === 'draw' && timeUp()) allDone(); }, 5000);   // drawing has no rounds, so check the clock here
-for (const k of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(k, e => e.preventDefault());
-// ponytail: turning the iPad restarts the round (a drawing is lost); keep the canvas across resizes if that annoys
-let rz; window.addEventListener('resize', () => { if (cur) { clearTimeout(rz); rz = setTimeout(start, 250); } });
-
-/* open index.html?selftest to run; the page title shows the result */
-function selftest() {
-  const A = (c, m) => { if (!c) throw new Error('selftest failed: ' + m); };
-  const line = dense([{ x: 0, y: 0 }, { x: 100, y: 0 }], 10);
-  A(line.length === 11, 'dense spacing');
-  A(advance(0, line, { x: 0, y: 0 }, 25) === 2, 'advance follows a finger at the start');
-  A(advance(0, line, { x: 60, y: 0 }, 25) === 0, 'a touch in the middle does not skip the start');
-  A(advance(8, line, { x: 95, y: 5 }, 25) === 10, 'advance reaches the end');
-  A(wordPool(ANIMALS, 0).length === 3 && wordPool(ANIMALS, 3).length === 4 && wordPool(ANIMALS, 999).length === ANIMALS.length, 'word pool grows');
-  A(level(0, 8) === 0 && level(3, 8) === 1 && level(15, 8) === 7, 'levels go in order');
-  CARDS.forEach(c => { A(typeof c.run === 'function', c.id + ' has no game'); if (c.list) A(new Set(c.list.map(x => x[1])).size === c.list.length, c.id + ' repeats a word'); });
-  A(new Set(CARDS.map(c => c.id)).size === CARDS.length, 'card ids are unique');
-  return 'selftest ok';
-}
-// As a web page: keep an offline copy (sw.js). Inside the iPad app wrapper this does nothing.
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
-if (location.search.includes('selftest')) { try { document.title = selftest(); } catch (e) { document.title = e.message; } console.log(document.title); }
-</script>
+<script src="content.js"></script>
+<script src="engine.js"></script>
+<script src="games.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

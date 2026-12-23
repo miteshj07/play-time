@@ -1,0 +1,202 @@
+'use strict';
+/* Play Time engine: saving, the voice, sounds, and how words and levels grow. */
+
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const rand = n => Math.floor(Math.random() * n), pick = a => a[rand(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const cap = s => s[0].toUpperCase() + s.slice(1), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
+const stage = $('#stage');
+
+/* ---------- saved on this device only ---------- */
+const KEY = 'playtime2';
+const FRESH = () => ({ name: '', age: 2, cap: 10, voice: '', slow: false, sound: true, setup: false, w: {}, g: {}, days: {}, stickers: [], seen: {} });
+let S = FRESH();
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode: play without saving */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
+const day = (off = 0) => { const d = new Date(); d.setDate(d.getDate() + off); return d.toLocaleDateString('en-CA'); };   // 2026-12-24
+const D = () => S.days[day()] || (S.days[day()] = { ms: 0, rounds: 0, sessions: 0 });
+
+/* ---------- words: each has a strength from 0 (new) to 4 (knows it well) ---------- */
+const W = id => S.w[id] || (S.w[id] = { s: 0, n: 0, d: '' });
+const startWords = () => S.age >= 3 ? 4 : 3;
+/* Words open one at a time: the next arrives only when every word before it is solid (strength 2 or more). */
+function unlocked(list) {
+  let n = Math.min(list.length, startWords());
+  while (n < list.length && list.slice(0, n).every(x => W(x[0]).s >= 2)) n++;
+  return list.slice(0, n);
+}
+function weighted(list, wts) {
+  let r = Math.random() * wts.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < list.length; i++) if ((r -= wts[i]) < 0) return list[i];
+  return list[list.length - 1];
+}
+/* A word never taught comes first. Otherwise weak words, and words not seen today, come back more often. */
+function nextWord(list, lastId) {
+  const open = unlocked(list), fresh = open.find(x => !W(x[0]).n);
+  if (fresh) return fresh;
+  const pool = open.length > 1 ? open.filter(x => x[0] !== lastId) : open;
+  return weighted(pool, pool.map(x => 5 - W(x[0]).s + (W(x[0]).d !== day() ? 1 : 0)));
+}
+function grade(id, clean) { const w = W(id); w.n++; w.d = day(); w.s = clamp(w.s + (clean ? 1 : -1), 0, 4); save(); }
+
+/* ---------- levels: three clean rounds make a game one step harder, two messy rounds in a row one step easier ---------- */
+const G = (id, max = 0) => S.g[id] || (S.g[id] = { lvl: S.age >= 3 && max >= 2 ? 1 : 0, ok: 0, bad: 0, plays: 0 });
+function result(id, mistakes, max) {
+  const g = G(id, max); let step = 0; g.plays++;
+  if (!mistakes) { g.bad = 0; if (++g.ok >= 3 && g.lvl < max) { g.lvl++; g.ok = 0; step = 1; } }
+  else if (mistakes >= 2) { g.ok = 0; if (++g.bad >= 2 && g.lvl > 0) { g.lvl--; g.bad = 0; step = -1; } }
+  else g.bad = 0;
+  save(); return step;
+}
+
+/* ---------- leaving a game cancels everything it was waiting for ---------- */
+let run = 0;
+const live = p => { const r = run; return new Promise(res => p.then(v => { if (r === run) res(v); })); };
+const wait = ms => live(new Promise(r => setTimeout(r, ms)));
+const tapped = node => live(new Promise(r => node.addEventListener('pointerdown', r, { once: true })));
+
+/* ---------- the voice: one sentence at a time, never talking over itself ---------- */
+const synth = window.speechSynthesis;
+const ODD = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i;
+const NICE = ['samantha', 'ava', 'allison', 'susan', 'zoe', 'google uk english female', 'google us english', 'karen', 'moira', 'tessa', 'veena', 'rishi', 'daniel', 'aria', 'jenny', 'zira'];
+const voiceList = () => (synth ? synth.getVoices() : []).filter(v => /^en[-_]/i.test(v.lang) && !ODD.test(v.name));
+function bestVoice() {
+  const list = voiceList(); if (!list.length) return null;
+  const score = v => { const n = v.name.toLowerCase(), i = NICE.findIndex(k => n.includes(k)), fine = /enhanced|premium/.test(n);
+    return (i < 0 ? 0 : 20 - i) + (fine ? 30 : 0) + (fine && /IN/.test(v.lang) ? 10 : 0) + (v.localService ? 5 : 0); };   // a high-quality Indian English voice wins if the device has one
+  return list.find(v => v.name === S.voice) || list.slice().sort((a, b) => score(b) - score(a))[0];
+}
+if (synth) synth.getVoices();   // some browsers only load the list after the first ask
+let speaking = null;
+function say(text) {            // resolves when the words are finished
+  const guide = $('.guide');
+  if (text) $('#bubble').textContent = text;
+  return live(new Promise(res => {
+    if (!text) return res();
+    const quiet = Math.min(2200, 400 + text.length * 40);          // with no voice: time to read the words instead
+    if (!synth || !S.sound) return setTimeout(res, quiet);
+    const u = new SpeechSynthesisUtterance(text), v = bestVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+    u.rate = S.slow ? .72 : .9; u.pitch = 1.08;
+    let over = false, began = 0;
+    const end = () => { if (over) return; over = true; clearTimeout(t); if (speaking === u) guide.classList.remove('talk'); res(); };
+    const t = setTimeout(end, 2000 + text.length * 120);   // some browsers never say when they have finished
+    u.onend = u.onerror = () => speaking === u && Date.now() - began < 120 ? setTimeout(end, quiet) : end();   // a voice that finishes at once did not speak
+    const go = () => { if (speaking !== u) return end(); began = Date.now(); guide.classList.add('talk'); synth.speak(u); };
+    speaking = u;                                          // the newest sentence wins; an older one waiting to start gives way
+    if (synth.speaking || synth.pending) { synth.cancel(); setTimeout(go, 70); } else go();   // Safari drops a sentence spoken straight after a cancel
+  }));
+}
+let lastAsk = '';
+const ask = t => { lastAsk = t; return say(t); };
+let saidAt = 0;
+const sayGently = t => { if (Date.now() - saidAt > 2500) { saidAt = Date.now(); say(t); } };   // for hints that could repeat quickly
+function stopAll() { run++; speaking = null; if (synth) synth.cancel(); $('.guide').classList.remove('talk'); }
+
+/* ---------- sounds, made on the spot ---------- */
+let AC = null;
+function note(f, t = 0, d = .25, type = 'triangle', vol = .2) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!S.sound || !Ctx) return null;
+  AC = AC || new Ctx(); if (AC.state !== 'running') AC.resume();
+  const o = AC.createOscillator(), g = AC.createGain(), s = AC.currentTime + t;
+  o.type = type; o.frequency.setValueAtTime(f, s);
+  g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(vol, s + .012); g.gain.exponentialRampToValueAtTime(.0001, s + d);
+  o.connect(g); g.connect(AC.destination); o.start(s); o.stop(s + d + .05);
+  return o;
+}
+/* iPad only lets sound start from a finished tap, so wake the sound up on every one. */
+for (const k of ['pointerup', 'touchend', 'click']) document.addEventListener(k, () => {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (Ctx && S.sound) { AC = AC || new Ctx(); if (AC.state !== 'running') AC.resume(); }
+}, true);
+const sfx = {
+  tap: () => note(700, 0, .07, 'triangle', .1),
+  good: () => [523, 659, 784].forEach((f, k) => note(f, k * .09, .32)),
+  bad: () => { note(233, 0, .16, 'sine', .16); note(196, .13, .26, 'sine', .16); },
+  drop: () => { note(392, 0, .12); note(523, .07, .16); },
+  pop: () => { const o = note(880, 0, .13, 'square', .09); if (o) o.frequency.exponentialRampToValueAtTime(110, AC.currentTime + .11); },
+  win: () => [523, 659, 784, 1047].forEach((f, k) => note(f, k * .11, .45, 'triangle', .22)),
+  up: () => [392, 523, 659, 784, 1047, 1319].forEach((f, k) => note(f, k * .085, .42, 'triangle', .2)),
+  key: f => note(f, 0, .9, 'triangle', .28),
+};
+
+/* ---------- little celebrations ---------- */
+const PARTY = ['#F0483E', '#FFC83D', '#3FB65F', '#3B8FF0', '#9B6BF2', '#FF8A2B'];
+function party(n = 34) {
+  for (let k = 0; k < n; k++) {
+    const c = el('i'); c.style.cssText = `left:${rand(100)}%;background:${pick(PARTY)};animation-delay:${rand(500)}ms;animation-duration:${1300 + rand(900)}ms`;
+    $('#fx').append(c); setTimeout(() => c.remove(), 2800);
+  }
+}
+function burst(node) {
+  const r = node.getBoundingClientRect();
+  for (let k = 0; k < 9; k++) {
+    const c = el('b'), a = Math.PI * 2 * k / 9;
+    c.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;background:${pick(PARTY)};--dx:${Math.cos(a) * 110}px;--dy:${Math.sin(a) * 110}px`;
+    $('#fx').append(c); setTimeout(() => c.remove(), 700);
+  }
+}
+const wobble = node => { node.classList.add('no'); setTimeout(() => node.classList.remove('no'), 550); };
+
+/* ---------- dragging: the picture follows the finger; onDrop says whether it was accepted ---------- */
+function drag(node, onDrop) {
+  let sx = 0, sy = 0, id = null;
+  node.addEventListener('pointerdown', e => {
+    if (node.dataset.done || id !== null) return;
+    const m = new DOMMatrix(getComputedStyle(node).transform);     // if it is still gliding home, pick it up where it is
+    id = e.pointerId; sx = e.clientX - m.m41; sy = e.clientY - m.m42;
+    try { node.setPointerCapture(id); } catch (err) { /* a touch is captured anyway */ }
+    node.classList.add('held'); node.style.transition = 'none'; sfx.tap();
+  });
+  node.addEventListener('pointermove', e => { if (e.pointerId === id) node.style.transform = `translate(${e.clientX - sx}px,${e.clientY - sy}px) scale(1.1)`; });
+  const end = e => {
+    if (e.pointerId !== id) return;
+    id = null; node.classList.remove('held');
+    const r = node.getBoundingClientRect(), p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    node.style.transition = '';
+    if (!onDrop(p)) node.style.transform = '';      // not accepted: glide back
+  };
+  node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end);
+}
+const inside = (p, node, pad = 0) => { const r = node.getBoundingClientRect(); return p.x > r.left - pad && p.x < r.right + pad && p.y > r.top - pad && p.y < r.bottom + pad; };
+
+/* ---------- tap the right picture: resolves with the number of wrong taps ---------- */
+function choose({ prompt, praise, items, cls = '' }) {
+  return live(new Promise(res => {
+    const row = el('div', `choices n${items.length} ${cls}`); stage.append(row);
+    let wrong = 0, lock = true, over = false;
+    const btns = items.map(it => {
+      const b = el('button', 'card', it.html); row.append(b);
+      b.addEventListener('pointerdown', async () => {
+        if (lock || over) return;
+        if (it.ok) { over = true; b.classList.add('yes'); sfx.good(); burst(b); await say(praise); return res(wrong); }
+        wrong++; lock = true; wobble(b); sfx.bad();
+        say((it.wrong ? it.wrong + ' ' : '') + prompt);
+        setTimeout(() => { lock = false; }, 1100);     // a short pause, so the hint is heard before the next tap
+        if (wrong >= 2) btns[items.findIndex(x => x.ok)].classList.add('hint');
+      });
+      return b;
+    });
+    ask(prompt); setTimeout(() => { lock = false; }, 500);
+  }));
+}
+
+/* ---------- one game, round after round ---------- */
+let t0 = 0;                                             // when this sitting began
+const SITTING = 2 * 3600e3;                             // a gap this long starts a new sitting
+const timeUp = () => S.cap > 0 && t0 > 0 && Date.now() - t0 > S.cap * 60000 && Date.now() - t0 < SITTING;
+async function playGame(game, rounds = 0) {             // rounds 0: keep going until the child leaves or time is up
+  for (let i = 0; !rounds || i < rounds; i++) {
+    stage.innerHTML = ''; stage.className = ''; $('#finish').hidden = true;
+    const res = await game.play(G(game.id, game.max).lvl) || {};
+    D().rounds++;
+    const step = result(game.id, res.mistakes || 0, game.max);
+    if (step > 0) { party(); sfx.up(); await say('Wow! You are so good at this. Here comes something new!'); }
+    await wait(450);
+    if (!rounds && timeUp()) return 'time';
+  }
+  return 'done';
+}
