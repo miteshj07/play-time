@@ -32,6 +32,12 @@ main { position: absolute; inset: 0; display: flex; flex-direction: column; padd
 .jb-eyes { transform-origin: 120px 94px; animation: blink 4.8s infinite; }
 .jb-trunk { transform-origin: 120px 110px; animation: sway 3.9s ease-in-out infinite; }
 .jb-head { transform-origin: 120px 160px; }
+.jb-shut { display: none; }
+/* asleep: eyes shut, ears down, slow breathing */
+.asleep .jb-eyes { display: none; } .asleep .jb-shut { display: inline; }
+.asleep .jb-l { animation: none; transform: rotate(-10deg); } .asleep .jb-r { animation: none; transform: rotate(10deg); }
+.asleep .jb-trunk { animation-duration: 7s; }
+.asleep .jb-all { transform-origin: 120px 236px; animation: breathe 3.8s ease-in-out infinite; }
 .talk .jb-head { animation: nod .42s ease-in-out infinite alternate; }
 .talk .jb-trunk { animation: sway .5s ease-in-out infinite; }
 .boop .jb-all, .yum .jb-all { animation: hop .45s 2; }
@@ -261,7 +267,10 @@ button.card:active { transform: translateY(3px) scale(.97); box-shadow: var(--do
 
 /* ---------- the finish ---------- */
 .finish-card { max-width: 640px; align-items: center; text-align: center; }
-#prize { width: min(32vh, 210px); height: min(32vh, 210px); padding: 30px; border-radius: 50%; background: var(--grain), #FFE08A; box-shadow: var(--down); animation: pop .6s; }
+#prize.asleep { padding: 16px; background: var(--grain), #DCCFFF; cursor: pointer; }
+#prize.asleep::after { content: "z z z"; position: absolute; right: 0; top: 0; font-weight: 700; font-size: 26px; color: var(--grape2); animation: zzz 3.8s ease-in-out infinite; }
+#done.night { background: var(--grain), linear-gradient(#2B2350, #5A4A9C); }
+#prize { position: relative; width: min(32vh, 210px); height: min(32vh, 210px); padding: 30px; border-radius: 50%; background: var(--grain), #FFE08A; box-shadow: var(--down); animation: pop .6s; }
 #doneTitle { font-size: clamp(30px, 5vw, 44px); font-weight: 700; line-height: 1.1; }
 .tog { width: 100%; background: #D6F3DE; border-radius: 24px; padding: 14px 20px; text-align: left; }
 .tog h2 { font-size: 19px; font-weight: 600; color: var(--leaf3); }
@@ -317,6 +326,8 @@ header.plain h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 700; line-heig
 @keyframes earr { 50% { transform: rotate(7deg); } }
 @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(.08); } }
 @keyframes sway { 50% { transform: rotate(5deg); } }
+@keyframes breathe { 50% { transform: scale(1.03, .97); } }
+@keyframes zzz { from { opacity: 0; transform: translate(-10px, 14px) scale(.7); } 40% { opacity: 1; } to { opacity: 0; transform: translate(10px, -22px) scale(1.15); } }
 @keyframes hop { 40% { transform: translateY(-16px) scale(1.04, .97); } 70% { transform: translateY(0) scale(.98, 1.03); } }
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes drift { to { transform: translateX(34px); } }
@@ -352,6 +363,7 @@ header.plain h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 700; line-heig
 }
 /* Movement that is part of a game stays; decoration stops. */
 @media (prefers-reduced-motion: reduce) {
+  #prize.asleep::after { animation: none; }
   .jb *, .rays, .cloud, .flower, .playmark, .hello-card, .finish-card, .card.hint, .tok.pulse, .dot.next { animation: none; }
   #fx { display: none; }
 }

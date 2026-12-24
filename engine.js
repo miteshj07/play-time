@@ -11,7 +11,7 @@ const stage = $('#stage');
 
 /* ---------- saved on this device only ---------- */
 const KEY = 'playtime2';
-const FRESH = () => ({ name: '', age: 2, cap: 10, voice: '', slow: false, sound: true, setup: false, w: {}, g: {}, days: {}, stickers: [], seen: {}, off: {} });
+const FRESH = () => ({ name: '', age: 2, cap: 10, dayCap: 20, voice: '', slow: false, sound: true, setup: false, w: {}, g: {}, days: {}, stickers: [], seen: {}, off: {} });
 let S = FRESH();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode: play without saving */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
@@ -201,9 +201,11 @@ function choose({ prompt, praise, items, cls = '' }) {
 }
 
 /* ---------- one game, round after round ---------- */
-let t0 = 0;                                             // when this sitting began
+let t0 = 0, since = 0;                                  // when this sitting began; when the game screen was last opened
 const SITTING = 2 * 3600e3;                             // a gap this long starts a new sitting
 const timeUp = () => S.cap > 0 && t0 > 0 && Date.now() - t0 > S.cap * 60000 && Date.now() - t0 < SITTING;
+const playedToday = () => D().ms + (since ? Date.now() - since : 0);
+const dayDone = () => S.dayCap > 0 && playedToday() >= S.dayCap * 60000 + (D().more || 0);   // today's play time is used up: Jumbo sleeps until tomorrow
 async function playGame(game, rounds = 0) {             // rounds 0: keep going until the child leaves or time is up
   for (let i = 0; !rounds || i < rounds; i++) {
     stage.innerHTML = ''; stage.className = ''; $('#finish').hidden = true;
@@ -212,7 +214,7 @@ async function playGame(game, rounds = 0) {             // rounds 0: keep going 
     const step = result(game.id, res.mistakes || 0, game.max);
     if (step > 0) { party(); sfx.up(); await say('Wow! You are so good at this. Here comes something new!'); }
     await wait(450);
-    if (!rounds && timeUp()) return 'time';
+    if (!rounds && (timeUp() || dayDone())) return 'time';
   }
   return 'done';
 }

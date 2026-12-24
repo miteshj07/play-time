@@ -93,6 +93,7 @@ const JUMBO = `<svg class="jb" viewBox="0 0 240 250" aria-hidden="true">
 <path d="M108 36c0-10 8-14 11-5M121 33c3-10 13-9 11 1" fill="none" stroke="#7F97E6" stroke-width="5" stroke-linecap="round"/>
 <circle cx="74" cy="120" r="12" fill="#FF9DB0" opacity=".8"/><circle cx="166" cy="120" r="12" fill="#FF9DB0" opacity=".8"/>
 <g class="jb-eyes"><circle cx="92" cy="94" r="9.5" fill="#2B2350"/><circle cx="148" cy="94" r="9.5" fill="#2B2350"/><circle cx="95.5" cy="90.5" r="3.2" fill="#fff"/><circle cx="151.5" cy="90.5" r="3.2" fill="#fff"/></g>
+<path class="jb-shut" d="M83 94q9 8 18 0M139 94q9 8 18 0" fill="none" stroke="#2B2350" stroke-width="4.5" stroke-linecap="round"/>
 <path d="M141 137q12 9 23-3" fill="none" stroke="#2B2350" stroke-width="4.5" stroke-linecap="round"/>
 <g class="jb-trunk"><path d="M120 112c0 30-3 50 3 62s22 13 30 2" fill="none" stroke="rgba(43,35,80,.16)" stroke-width="30" stroke-linecap="round"/><path d="M120 108c0 30-3 50 3 62s22 13 30 2" fill="none" stroke="#8EA6EE" stroke-width="30" stroke-linecap="round"/><path d="M108 126h24M107 141h25M109 156h24" stroke="#7F97E6" stroke-width="4" stroke-linecap="round"/></g>
 </g></g></svg>`;

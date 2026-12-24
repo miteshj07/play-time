@@ -2,7 +2,7 @@
 /* Play Time screens: home, today's play, the finish, the sticker book and the grown-ups' corner. */
 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-let scr = '', since = 0, session = null;
+let scr = '', session = null;
 function show(id) {
   if (scr === 'play' && id !== 'play' && since) { D().ms += Date.now() - since; since = 0; save(); }   // minutes played today
   if (id === 'play' && scr !== 'play') since = Date.now();
@@ -24,7 +24,7 @@ function renderHome() {
     if (row.children.length) { sec.append(row); shelves.append(sec); }
   }
 }
-function goHome() { stopAll(); session = null; renderHome(); show('home'); }
+function goHome() { stopAll(); session = null; if (dayDone()) return showDone('sleep'); renderHome(); show('home'); }
 
 /* ---------- playing ---------- */
 const drawSteps = (done = 0) => { $('#steps').innerHTML = session ? session.plan.map((_, k) => `<i class="${k < done ? 'on' : k === done ? 'now' : ''}"></i>`).join('') : ''; };
@@ -69,17 +69,19 @@ async function startToday() {
 }
 
 /* ---------- the finish: a sticker, and something to do together away from the screen ---------- */
-let doneKind = '';
-function showDone(kind, themeKey) {
-  stopAll(); const won = kind === 'won'; let st = 'elephant';
+let doneKind = '', doneAt = 0, doneDay = '';
+function showDone(kind, themeKey) {                     // won: Today's play is finished. time: this sitting is over. sleep: today's play time is used up.
+  stopAll(); if (kind === 'time' && dayDone()) kind = 'sleep';
+  const won = kind === 'won', sleep = kind === 'sleep'; let st = 'elephant';
   if (won) { const left = STICKERS.filter(s => !S.stickers.includes(s)); st = pick(left.length ? left : STICKERS); if (left.length) S.stickers.push(st); D().sessions++; save(); }
-  $('#prize').innerHTML = won ? pic(st) : JUMBO;
-  $('#doneTitle').textContent = won ? 'All done for today!' : 'Time for a break!';
+  $('#prize').innerHTML = won ? pic(st) : JUMBO; $('#prize').classList.toggle('asleep', !won); $('#done').classList.toggle('night', sleep);
+  $('#doneTitle').textContent = won ? 'All done for today!' : sleep ? 'Jumbo is sleeping' : 'Jumbo is having a rest';
+  $('#doneMore').textContent = sleep ? 'Grown-ups: wake Jumbo' : 'Grown-ups: back to the games';
   $('#together').textContent = pick(TOGETHER[themeKey] || TOGETHER[pick(Object.keys(TOGETHER))]);
-  doneKind = kind;
+  doneKind = kind; doneAt = Date.now(); doneDay = day();
   session = null; show('done');
   if (won) { party(60); sfx.up(); }
-  say(won ? 'All done! Here is your sticker. See you tomorrow!' : 'Time for a break. Now let us play for real!');
+  say(won ? 'All done! Here is your sticker. See you tomorrow!' : sleep ? 'Jumbo is sleepy. He is going to sleep now. Bye bye, Jumbo! See you tomorrow!' : 'Jumbo is tired. Time for a break. Now let us play for real!');
 }
 function showBook() {
   stopAll();
@@ -128,7 +130,7 @@ function showGrown() {
   $('#report').innerHTML = `
     <h1>${esc(S.name || 'Your child')}: this week</h1>
     <div class="week">${week}</div>
-    <p class="fact">Played on ${daysOn} of the last 7 days. ${mins} minute${mins === 1 ? '' : 's'} today.</p>
+    <p class="fact">Played on ${daysOn} of the last 7 days. ${S.dayCap ? `${mins} of ${S.dayCap} minutes` : `${mins} minute${mins === 1 ? '' : 's'}`} today.</p>
     <h2>Words</h2>
     <p class="fact"><b>${known.length}</b> known well, <b>${learning.length}</b> still learning.</p>
     ${known.length ? `<p class="chips good">${known.map(w => `<span>${w}</span>`).join('')}</p>` : ''}
@@ -149,6 +151,7 @@ function showGrown() {
       <label>Child's name <input id="setName" maxlength="16" autocomplete="off"></label>
       <div class="pickrow" id="setAge"><span>Age</span></div>
       <div class="pickrow" id="setCap"><span>Play time in one sitting</span></div>
+      <div class="pickrow" id="setDay"><span>Play time in one day</span></div>
       <div class="pickrow" id="setSound"><span>Sound</span></div>
       <div class="pickrow" id="setSlow"><span>Voice speed</span></div>
       <label>Voice <select id="setVoice"></select></label>
@@ -156,6 +159,9 @@ function showGrown() {
     </div>
     ${navigator.standalone || matchMedia('(display-mode: standalone)').matches ? '' : `<h2>Keep it on the Home Screen</h2>
     <p class="fact">iPad or iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open the Chrome menu, then Add to Home screen. After that it opens like any other app and works with no internet.</p>`}
+    <h2>When the other choice is videos</h2>
+    <p class="fact">Play Time is made to be easy to stop: short sittings, a daily limit, and Jumbo goes to sleep when the time is used up. It will not out-shout short videos and it does not try. What helps at this age: play at the same time each day, sit alongside, and keep video apps off the device your child uses.</p>
+    <p class="fact">To keep an iPad or iPhone on Play Time: open Settings, then Accessibility, then Guided Access, and turn it on. Open Play Time, press the top or side button three times (the Home button on older devices) and tap Start. On Android, look for App pinning in Settings.</p>
     <p class="credit">Free, with no ads and no account. Progress is stored on this device only. <a href="privacy.html">Privacy</a><br>Pictures: Fluent Emoji by Microsoft (MIT licence). Lettering: Fredoka (Open Font Licence). Jumbo and the scenery were drawn for Play Time.</p>`;
   const ideas = () => { $('#ideas').innerHTML = shuffle(Object.values(TOGETHER).flat()).slice(0, 4).map(t => `<li>${t}</li>`).join(''); };
   ideas(); $('#moreIdeas').addEventListener('click', ideas);
@@ -168,6 +174,7 @@ function showGrown() {
   $('#setName').addEventListener('input', e => { S.name = e.target.value.trim(); save(); });
   picker($('#setAge'), [['2 years', 2], ['3 years', 3]], S.age, v => { S.age = v; });
   picker($('#setCap'), [['10 minutes', 10], ['15 minutes', 15], ['20 minutes', 20], ['No limit', 0]], S.cap, v => { S.cap = v; });
+  picker($('#setDay'), [['20 minutes', 20], ['30 minutes', 30], ['45 minutes', 45], ['No limit', 0]], S.dayCap, v => { S.dayCap = v; });
   picker($('#setSound'), [['On', true], ['Off', false]], S.sound, v => { S.sound = v; });
   picker($('#setSlow'), [['Normal', false], ['Slow', true]], S.slow, v => { S.slow = v; });
   const sel = $('#setVoice'), best = bestVoice();
@@ -185,7 +192,16 @@ $('#again').addEventListener('click', () => say(lastAsk));
 $('#today').addEventListener('click', startToday);
 $('#bookBtn').addEventListener('click', showBook);
 $('#parentBtn').addEventListener('click', () => gate(showGrown));
-$('#doneMore').addEventListener('click', () => gate(() => { if (doneKind === 'time') t0 = 0; goHome(); }));
+$('#doneMore').addEventListener('click', () => gate(() => {   // a grown-up decides: one more sitting
+  t0 = 0; if (dayDone()) D().more = playedToday() - S.dayCap * 60000 + (S.cap || 10) * 60000;
+  save(); goHome();
+}));
+$('#prize').addEventListener('pointerdown', () => { if ($('#prize').classList.contains('asleep')) { note(98, 0, .7, 'sine', .12); note(78, .6, .9, 'sine', .1); say('Shh. Jumbo is sleeping.'); } });
+document.addEventListener('visibilitychange', () => {   // leaving with the device's own Home button still counts the minutes; coming back after a real break opens the games again
+  if (document.hidden) { if (since) { D().ms += Date.now() - since; since = 0; save(); } return; }
+  if (scr === 'play') since = Date.now();
+  if (scr === 'done' && !dayDone() && !timeUp() && (day() !== doneDay || Date.now() - doneAt > 1800e3)) goHome();
+});
 $('#bookBack').addEventListener('click', goHome);
 $('#grownBack').addEventListener('click', goHome);
 $('#gate').addEventListener('click', e => { if (e.target.id === 'gate') $('#gate').hidden = true; });
@@ -233,6 +249,10 @@ async function selftest() {
     A(passed === 1 && $('#gate').hidden, 'the gate opens for the three numbers in order');
     gate(() => passed++); key(wanted()[0] % 9 + 1);
     A(passed === 1 && $('#gate').hidden, 'a wrong number closes the gate'); }
+  D().ms = 0; A(S.dayCap === 20 && !dayDone(), 'a new day is open, with a 20 minute limit');
+    D().ms = 20 * 60000; A(dayDone(), "the day's play time runs out");
+    D().more = 10 * 60000; A(!dayDone(), 'a grown-up can wake Jumbo for one more sitting');
+    S.dayCap = 0; D().more = 0; A(!dayDone(), 'no limit means no limit'); S.dayCap = 20; D().ms = 0;
   S.off = { music: 1, pop: 1, trace: 1, w_animals: 1 };
     A(planToday().length && planToday().every(p => !S.off[p.game.id]), "today's play leaves out games that are put away");
     S.off = {};
