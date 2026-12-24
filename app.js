@@ -13,17 +13,15 @@ function show(id) {
 const GROUPS = [['words', 'Words'], ['think', 'Thinking'], ['hands', 'Hands and music']];
 function renderHome() {
   $('#hello').textContent = S.name ? `Hi ${S.name}!` : 'Hi there!';
-  $('#stickerCount').textContent = S.stickers.length;
-  $('#todaySub').textContent = D().sessions ? 'Done today. Play it again?' : 'Five little games, about seven minutes';
+  $('#todaySub').textContent = D().sessions ? 'All done today. See you tomorrow!' : 'Five little games, about seven minutes';
   const shelves = $('#shelves'); shelves.innerHTML = '';
   for (const [g, title] of GROUPS) {
     const sec = el('section', 'shelf ' + g, `<h2>${title}</h2>`), row = el('div', 'tiles');
-    GAMES.filter(x => x.group === g).forEach(game => {
-      const st = S.g[game.id], pips = !st ? 0 : Math.max(1, Math.round((st.lvl + 1) / (game.max + 1) * 3));
-      const b = el('button', 'block', `${game.art}<b>${game.name}</b>${game.age ? '<em class="age">3+</em>' : ''}` + (game.max ? `<span class="pips">${'<i class="on"></i>'.repeat(pips)}${'<i></i>'.repeat(3 - pips)}</span>` : ''));
+    GAMES.filter(x => x.group === g && !S.off[x.id]).forEach((game, k) => {
+      const b = el('button', 'block t' + k % 6, `${game.art}<b>${game.name}</b>${game.age ? '<em class="age">3+</em>' : ''}`);
       b.addEventListener('click', () => openGame(game)); row.append(b);
     });
-    sec.append(row); shelves.append(sec);
+    if (row.children.length) { sec.append(row); shelves.append(sec); }
   }
 }
 function goHome() { stopAll(); session = null; renderHome(); show('home'); }
@@ -40,16 +38,21 @@ async function openGame(game) {
 
 /* Today's play: five short games that change from day to day. One for the hands, new words, two thinking games, one for fun. */
 function planToday() {
-  const n = Math.floor(Date.now() / 864e5) + D().sessions, older = S.age >= 3, rot = (list, off = 0) => list[(n + off) % list.length];
-  const ids = [
-    [rot(['pop', 'trace', older ? 'dots' : 'pop', 'trace']), 2],
-    ['w_' + rot(Object.keys(THEMES)), 4],
-    [rot(['shadows', 'sort', 'feed', 'opposites', 'count', 'puzzle']), 3],
-    [rot(older ? ['hide', 'sounds', 'patterns', 'pairs'] : ['hide', 'sounds'], 1), 3],
-    [rot(['music', 'pop', 'music']), 2],
-  ];
-  if (ids[4][0] === ids[0][0]) ids[4][0] = 'music';
-  return ids.map(([id, rounds]) => ({ game: GAMES.find(g => g.id === id), rounds }));
+  const n = Math.floor(Date.now() / 864e5) + D().sessions, older = S.age >= 3;
+  const build = on => {
+    const rot = (list, off = 0) => { list = list.filter(on); return list[(n + off) % list.length]; };
+    const ids = [
+      [rot(['pop', 'trace', older ? 'dots' : 'pop', 'trace']), 2],
+      [rot(Object.keys(THEMES).map(k => 'w_' + k)), 4],
+      [rot(['shadows', 'sort', 'feed', 'opposites', 'count', 'puzzle']), 3],
+      [rot(older ? ['hide', 'sounds', 'patterns', 'pairs'] : ['hide', 'sounds'], 1), 3],
+      [rot(['music', 'pop', 'music']), 2],
+    ];
+    if (ids[4][0] === ids[0][0]) ids[4][0] = on('music') ? 'music' : undefined;
+    return ids.filter(x => x[0]).map(([id, rounds]) => ({ game: GAMES.find(g => g.id === id), rounds }));
+  };
+  const plan = build(id => !S.off[id]);
+  return plan.length ? plan : build(() => true);         // everything put away: play the usual five
 }
 async function startToday() {
   if (timeUp()) return showDone('time');
@@ -62,44 +65,43 @@ async function startToday() {
     await playGame(plan[i].game, plan[i].rounds);
     drawSteps(i + 1); sfx.up(); await wait(500);
   }
-  showDone('won', plan[1].game.theme);
+  showDone('won', (plan.find(p => p.game.theme) || plan[0]).game.theme);
 }
 
 /* ---------- the finish: a sticker, and something to do together away from the screen ---------- */
+let doneKind = '';
 function showDone(kind, themeKey) {
   stopAll(); const won = kind === 'won'; let st = 'elephant';
   if (won) { const left = STICKERS.filter(s => !S.stickers.includes(s)); st = pick(left.length ? left : STICKERS); if (left.length) S.stickers.push(st); D().sessions++; save(); }
-  $('#prize').innerHTML = pic(st);
-  $('#doneTitle').textContent = won ? 'You won a sticker!' : 'Time for a break!';
+  $('#prize').innerHTML = won ? pic(st) : JUMBO;
+  $('#doneTitle').textContent = won ? 'All done for today!' : 'Time for a break!';
   $('#together').textContent = pick(TOGETHER[themeKey] || TOGETHER[pick(Object.keys(TOGETHER))]);
-  $('#doneBook').hidden = !won; $('#doneMore').hidden = won;
+  doneKind = kind;
   session = null; show('done');
   if (won) { party(60); sfx.up(); }
-  say(won ? 'All done! You won a sticker!' : 'Time for a break. Now let us play for real!');
+  say(won ? 'All done! Here is your sticker. See you tomorrow!' : 'Time for a break. Now let us play for real!');
 }
 function showBook() {
   stopAll();
   $('#bookTitle').textContent = (S.name ? S.name + "'s" : 'My') + ' stickers';
-  $('#bookCount').textContent = `${S.stickers.length} of ${STICKERS.length}. Finish Today's play to win one.`;
-  $('#album').innerHTML = STICKERS.map(s => S.stickers.includes(s) ? `<span class="stk">${pic(s)}</span>` : '<span class="stk empty">?</span>').join('');
+  $('#bookCount').textContent = S.stickers.length ? '' : "Finish Today's play and your first sticker lands here.";
+  $('#album').innerHTML = S.stickers.map((s, k) => `<span class="stk t${k % 6}">${pic(s)}</span>`).join('');   // only stickers already won: no empty places to chase
   show('book');
 }
 
 /* ---------- grown-ups: a sum keeps small fingers out ---------- */
-function gate(then) {
-  const a = 2 + rand(4), b = 2 + rand(4), right = a + b, box = $('#gateOpts');
-  $('#gateQ').textContent = `What is ${a} + ${b}?`; box.innerHTML = '';
-  shuffle([right, right + 1, right - 1]).forEach(v => {
+function gate(then) {                                  // three numbers, written as words, tapped in order: reading is the lock
+  const want = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3), box = $('#gateOpts'); let at = 0;
+  $('#gateQ').textContent = `Tap these in order: ${want.map(n => NUM[n]).join(', ')}.`; box.innerHTML = '';
+  for (let v = 1; v <= 9; v++) {
     const btn = el('button', 'chip', String(v));
-    btn.addEventListener('click', () => { $('#gate').hidden = true; if (v === right) then(); });
+    btn.addEventListener('click', () => {
+      if (v !== want[at]) { $('#gate').hidden = true; return; }
+      btn.classList.add('on'); if (++at === 3) { $('#gate').hidden = true; then(); }
+    });
     box.append(btn);
-  });
-  $('#gate').hidden = false;
-}
-function streak() {
-  let n = 0;
-  for (let k = S.days[day()] && S.days[day()].rounds ? 0 : -1; ; k--) { const d = S.days[day(k)]; if (!d || !d.rounds) break; n++; }
-  return n;
+  }
+  $('#gate').hidden = false; say('This part is for grown-ups.');
 }
 function picker(node, options, current, onPick) {      // a row of choices where one is on
   options.forEach(([label, value]) => {
@@ -116,7 +118,7 @@ function showGrown() {
     (x.s >= 3 ? known : learning).push(w); if (x.s <= 1 && x.n >= 3) shaky.push(w);
   }
   const week = Array.from({ length: 7 }, (_, k) => { const d = new Date(); d.setDate(d.getDate() - 6 + k); const rec = S.days[day(k - 6)]; return `<span class="dayc${rec && rec.rounds ? ' on' : ''}"><i></i>${'SMTWTFS'[d.getDay()]}</span>`; }).join('');
-  const mins = Math.round(D().ms / 60000), run2 = streak(), played = GAMES.filter(g => S.g[g.id] && S.g[g.id].plays);
+  const mins = Math.round(D().ms / 60000), daysOn = Array.from({ length: 7 }, (_, k) => S.days[day(-k)]).filter(d => d && d.rounds).length, played = GAMES.filter(g => S.g[g.id] && S.g[g.id].plays);
   const recent = Object.entries(S.w).filter(([, x]) => x.n && x.d).sort((a, b) => (a[1].d < b[1].d ? 1 : -1)).slice(0, 3).map(([id]) => WORD[id]).filter(Boolean);
   const tips = recent.length ? [
     `Latest words: ${recent.map(w => `"${w}"`).join(', ')}. Use each one a few times today: at a meal, in the bath, on a walk.`,
@@ -126,7 +128,7 @@ function showGrown() {
   $('#report').innerHTML = `
     <h1>${esc(S.name || 'Your child')}: this week</h1>
     <div class="week">${week}</div>
-    <p class="fact">${run2 ? `Played ${run2} day${run2 > 1 ? 's' : ''} in a row.` : 'No play yet today.'} ${mins} minute${mins === 1 ? '' : 's'} today. ${S.stickers.length} sticker${S.stickers.length === 1 ? '' : 's'} so far.</p>
+    <p class="fact">Played on ${daysOn} of the last 7 days. ${mins} minute${mins === 1 ? '' : 's'} today.</p>
     <h2>Words</h2>
     <p class="fact"><b>${known.length}</b> known well, <b>${learning.length}</b> still learning.</p>
     ${known.length ? `<p class="chips good">${known.map(w => `<span>${w}</span>`).join('')}</p>` : ''}
@@ -139,6 +141,9 @@ function showGrown() {
     <h2>Play together, away from the screen</h2>
     <ul id="ideas"></ul>
     <button class="chip" id="moreIdeas">Show other ideas</button>
+    <h2>Games on the home screen</h2>
+    <p class="fact">Tap a game to put it away. Games that are put away are also left out of Today's play.</p>
+    <p class="chips toggles" id="gameList"></p>
     <h2>Settings</h2>
     <div class="form">
       <label>Child's name <input id="setName" maxlength="16" autocomplete="off"></label>
@@ -149,9 +154,16 @@ function showGrown() {
       <label>Voice <select id="setVoice"></select></label>
       <div class="pickrow"><button class="chip" id="testVoice">Hear the voice</button><button class="chip danger" id="wipeAll">Erase all progress</button></div>
     </div>
-    <p class="credit">Pictures: Fluent Emoji by Microsoft (MIT licence). Lettering: Fredoka (Open Font Licence). Progress is stored on this device only.</p>`;
+    ${navigator.standalone || matchMedia('(display-mode: standalone)').matches ? '' : `<h2>Keep it on the Home Screen</h2>
+    <p class="fact">iPad or iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open the Chrome menu, then Add to Home screen. After that it opens like any other app and works with no internet.</p>`}
+    <p class="credit">Free, with no ads and no account. Progress is stored on this device only. <a href="privacy.html">Privacy</a><br>Pictures: Fluent Emoji by Microsoft (MIT licence). Lettering: Fredoka (Open Font Licence). Jumbo and the scenery were drawn for Play Time.</p>`;
   const ideas = () => { $('#ideas').innerHTML = shuffle(Object.values(TOGETHER).flat()).slice(0, 4).map(t => `<li>${t}</li>`).join(''); };
   ideas(); $('#moreIdeas').addEventListener('click', ideas);
+  GAMES.forEach(g => {
+    const b = el('button', 'chip' + (S.off[g.id] ? '' : ' on'), g.name);
+    b.addEventListener('click', () => { if (S.off[g.id]) delete S.off[g.id]; else S.off[g.id] = 1; b.classList.toggle('on', !S.off[g.id]); save(); });
+    $('#gameList').append(b);
+  });
   $('#setName').value = S.name;
   $('#setName').addEventListener('input', e => { S.name = e.target.value.trim(); save(); });
   picker($('#setAge'), [['2 years', 2], ['3 years', 3]], S.age, v => { S.age = v; });
@@ -173,9 +185,7 @@ $('#again').addEventListener('click', () => say(lastAsk));
 $('#today').addEventListener('click', startToday);
 $('#bookBtn').addEventListener('click', showBook);
 $('#parentBtn').addEventListener('click', () => gate(showGrown));
-$('#doneHome').addEventListener('click', goHome);
-$('#doneBook').addEventListener('click', showBook);
-$('#doneMore').addEventListener('click', () => gate(() => { t0 = 0; goHome(); }));
+$('#doneMore').addEventListener('click', () => gate(() => { if (doneKind === 'time') t0 = 0; goHome(); }));
 $('#bookBack').addEventListener('click', goHome);
 $('#grownBack').addEventListener('click', goHome);
 $('#gate').addEventListener('click', e => { if (e.target.id === 'gate') $('#gate').hidden = true; });
@@ -187,10 +197,15 @@ for (const k of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventLi
 // ponytail: turning the iPad mid-round can misplace a puzzle or a tracing road until the next round; redraw on resize if that annoys.
 
 /* ---------- start ---------- */
+$$('[data-icon]').forEach(n => { n.innerHTML = ICON[n.dataset.icon]; });
+$$('.jumbo, .guide').forEach(n => { n.innerHTML = JUMBO; });
+const TOOT = () => { note(196, 0, .22, 'sawtooth', .1); note(294, .13, .4, 'sawtooth', .1); };
+$$('.toy').forEach(n => n.addEventListener('pointerdown', () => boop(n, n.classList.contains('jumbo') ? TOOT : () => sfx.key(pick([523, 659, 784, 1047])))));
 if (S.setup) goHome(); else show('welcome');
 
 /* As a web page: keep a copy of every file so it opens with no internet. */
-const ASSETS = ['./', 'app.css', 'content.js', 'engine.js', 'games.js', 'app.js', 'icon.png', 'font/Fredoka.ttf', ...ALL_PICS.map(id => `img/${id}.svg`)];
+const ASSETS = ['./', 'app.css', 'content.js', 'engine.js', 'games.js', 'app.js', 'icon.png', 'icon-192.png', 'manifest.webmanifest', 'privacy.html', 'font/Fredoka.ttf', ...ALL_PICS.map(id => `img/${id}.svg`)];
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // ask the browser not to clear the child's progress
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js');
   window.addEventListener('load', () => caches.open('playtime-v2').then(c => ASSETS.forEach(u => c.match(u).then(hit => hit || c.add(u).catch(() => {})))));
@@ -213,6 +228,14 @@ async function selftest() {
     A(result('t', 1, 3) === 0 && G('t').lvl === 0, 'one slip changes nothing');
     const plan = planToday();
     A(plan.length === 5 && plan.every(p => p.game && p.rounds > 0), "today's play has five games");
+    { let passed = 0; const wanted = () => $('#gateQ').textContent.match(/one|two|three|four|five|six|seven|eight|nine/g).map(w => NUM.indexOf(w)), key = n => $$('#gateOpts .chip')[n - 1].click();
+    gate(() => passed++); wanted().forEach(key);
+    A(passed === 1 && $('#gate').hidden, 'the gate opens for the three numbers in order');
+    gate(() => passed++); key(wanted()[0] % 9 + 1);
+    A(passed === 1 && $('#gate').hidden, 'a wrong number closes the gate'); }
+  S.off = { music: 1, pop: 1, trace: 1, w_animals: 1 };
+    A(planToday().length && planToday().every(p => !S.off[p.game.id]), "today's play leaves out games that are put away");
+    S.off = {};
     A(new Set(GAMES.map(g => g.id)).size === GAMES.length, 'game ids are unique');
     Object.entries(THEMES).forEach(([k, t]) => A(new Set(t.items.map(x => x[0])).size === t.items.length, k + ' repeats a word'));
     [...SOUNDS, ...FOODS, ...COUNTABLES, ...[...TRIPS.flat(), ...WHOLE].map(id => [id])].forEach(x => A(ALL_PICS.includes(x[0]), 'no picture listed for ' + x[0]));

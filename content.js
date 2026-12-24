@@ -76,3 +76,29 @@ const TOGETHER = {
   colours: ['Pick one colour and find three things of that colour in the room.', 'Sort blocks or bottle caps into piles by colour.', 'Scribble together with two crayons and name the colours.'],
   shapes: ['Find a circle in the room: a plate, a clock, a ball.', 'Draw a big circle on paper and let your child scribble inside it.', 'Stack three boxes from the biggest to the smallest.'],
 };
+
+/* ---------- Jumbo, cut from paper. Each part has a class, so the ears, eyes and trunk can move. ---------- */
+const JUMBO = `<svg class="jb" viewBox="0 0 240 250" aria-hidden="true">
+<ellipse cx="120" cy="239" rx="78" ry="9" fill="rgba(43,35,80,.14)"/>
+<g class="jb-all">
+<path d="M176 200c20 2 28-10 30-24" fill="none" stroke="#7F97E6" stroke-width="8" stroke-linecap="round"/>
+<rect x="60" y="150" width="120" height="84" rx="40" fill="#8EA6EE"/>
+<ellipse cx="120" cy="200" rx="32" ry="24" fill="#B9C8F7"/>
+<rect x="64" y="200" width="46" height="36" rx="15" fill="#7F97E6"/><rect x="130" y="200" width="46" height="36" rx="15" fill="#7F97E6"/>
+<g fill="#FFFDF7"><circle cx="76" cy="232" r="5"/><circle cx="87" cy="234" r="5"/><circle cx="98" cy="232" r="5"/><circle cx="142" cy="232" r="5"/><circle cx="153" cy="234" r="5"/><circle cx="164" cy="232" r="5"/></g>
+<g class="jb-head">
+<g class="jb-ear jb-l"><ellipse cx="48" cy="100" rx="44" ry="52" fill="rgba(43,35,80,.16)"/><ellipse cx="48" cy="96" rx="44" ry="52" fill="#7F97E6"/><ellipse cx="54" cy="98" rx="26" ry="33" fill="#FFB7C5"/></g>
+<g class="jb-ear jb-r"><ellipse cx="192" cy="100" rx="44" ry="52" fill="rgba(43,35,80,.16)"/><ellipse cx="192" cy="96" rx="44" ry="52" fill="#7F97E6"/><ellipse cx="186" cy="98" rx="26" ry="33" fill="#FFB7C5"/></g>
+<circle cx="120" cy="102" r="66" fill="rgba(43,35,80,.16)"/><circle cx="120" cy="98" r="66" fill="#9DB3F4"/>
+<path d="M108 36c0-10 8-14 11-5M121 33c3-10 13-9 11 1" fill="none" stroke="#7F97E6" stroke-width="5" stroke-linecap="round"/>
+<circle cx="74" cy="120" r="12" fill="#FF9DB0" opacity=".8"/><circle cx="166" cy="120" r="12" fill="#FF9DB0" opacity=".8"/>
+<g class="jb-eyes"><circle cx="92" cy="94" r="9.5" fill="#2B2350"/><circle cx="148" cy="94" r="9.5" fill="#2B2350"/><circle cx="95.5" cy="90.5" r="3.2" fill="#fff"/><circle cx="151.5" cy="90.5" r="3.2" fill="#fff"/></g>
+<path d="M141 137q12 9 23-3" fill="none" stroke="#2B2350" stroke-width="4.5" stroke-linecap="round"/>
+<g class="jb-trunk"><path d="M120 112c0 30-3 50 3 62s22 13 30 2" fill="none" stroke="rgba(43,35,80,.16)" stroke-width="30" stroke-linecap="round"/><path d="M120 108c0 30-3 50 3 62s22 13 30 2" fill="none" stroke="#8EA6EE" stroke-width="30" stroke-linecap="round"/><path d="M108 126h24M107 141h25M109 156h24" stroke="#7F97E6" stroke-width="4" stroke-linecap="round"/></g>
+</g></g></svg>`;
+const ICON = {
+  home: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 23 24 9l15 14v14a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z" fill="#F0483E"/><rect x="19" y="27" width="10" height="13" rx="2" fill="#FFFDF7"/><path d="M5 24 24 6l19 18" fill="none" stroke="#2B2350" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  say: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 19h8l11-9v28l-11-9H7z" fill="#2B2350"/><path d="M32 17c4 4 4 10 0 14M37 11c8 7 8 19 0 26" fill="none" stroke="#3B8FF0" stroke-width="4.5" stroke-linecap="round"/></svg>',
+  star: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z" fill="#FFC83D" stroke="#E9A400" stroke-width="2.5" stroke-linejoin="round"/></svg>',
+  lock: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 22v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#6B6485" stroke-width="5"/><rect x="9" y="21" width="30" height="22" rx="6" fill="#6B6485"/></svg>',
+};

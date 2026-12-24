@@ -6,12 +6,12 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const rand = n => Math.floor(Math.random() * n), pick = a => a[rand(a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const cap = s => s[0].toUpperCase() + s.slice(1), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const stage = $('#stage');
 
 /* ---------- saved on this device only ---------- */
 const KEY = 'playtime2';
-const FRESH = () => ({ name: '', age: 2, cap: 10, voice: '', slow: false, sound: true, setup: false, w: {}, g: {}, days: {}, stickers: [], seen: {} });
+const FRESH = () => ({ name: '', age: 2, cap: 10, voice: '', slow: false, sound: true, setup: false, w: {}, g: {}, days: {}, stickers: [], seen: {}, off: {} });
 let S = FRESH();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode: play without saving */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
@@ -61,7 +61,10 @@ const tapped = node => live(new Promise(r => node.addEventListener('pointerdown'
 const synth = window.speechSynthesis;
 const ODD = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i;
 const NICE = ['samantha', 'ava', 'allison', 'susan', 'zoe', 'google uk english female', 'google us english', 'karen', 'moira', 'tessa', 'veena', 'rishi', 'daniel', 'aria', 'jenny', 'zira'];
-const voiceList = () => (synth ? synth.getVoices() : []).filter(v => /^en[-_]/i.test(v.lang) && !ODD.test(v.name));
+const voiceList = () => {   // voices made on the device come first: with those, nothing that is spoken leaves it
+  const all = (synth ? synth.getVoices() : []).filter(v => /^en[-_]/i.test(v.lang) && !ODD.test(v.name)), local = all.filter(v => v.localService);
+  return local.length ? local : all;
+};
 function bestVoice() {
   const list = voiceList(); if (!list.length) return null;
   const score = v => { const n = v.name.toLowerCase(), i = NICE.findIndex(k => n.includes(k)), fine = /enhanced|premium/.test(n);
@@ -97,6 +100,7 @@ function stopAll() { run++; speaking = null; if (synth) synth.cancel(); $('.guid
 
 /* ---------- sounds, made on the spot ---------- */
 let AC = null;
+try { navigator.audioSession.type = 'playback'; } catch (e) { /* only Safari has this: lets sounds play with the mute switch on */ }
 function note(f, t = 0, d = .25, type = 'triangle', vol = .2) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!S.sound || !Ctx) return null;
@@ -131,14 +135,18 @@ function party(n = 34) {
     $('#fx').append(c); setTimeout(() => c.remove(), 2800);
   }
 }
-function burst(node) {
-  const r = node.getBoundingClientRect();
-  for (let k = 0; k < 9; k++) {
-    const c = el('b'), a = Math.PI * 2 * k / 9;
-    c.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;background:${pick(PARTY)};--dx:${Math.cos(a) * 110}px;--dy:${Math.sin(a) * 110}px`;
+function sparkAt(x, y, n = 9, far = 110) {
+  for (let k = 0; k < n; k++) {
+    const c = el('b'), a = Math.PI * 2 * k / n;
+    c.style.cssText = `left:${x}px;top:${y}px;background:${pick(PARTY)};--dx:${Math.cos(a) * far}px;--dy:${Math.sin(a) * far}px`;
     $('#fx').append(c); setTimeout(() => c.remove(), 700);
   }
 }
+function burst(node) { const r = node.getBoundingClientRect(); sparkAt(r.left + r.width / 2, r.top + r.height / 2); }
+/* Every touch does something: an empty part of the page answers with a few sparks. */
+stage.addEventListener('pointerdown', e => { if (e.target === stage) { sparkAt(e.clientX, e.clientY, 5, 44); sfx.tap(); } });
+/* Things in the scenery that answer a tap with a wiggle and a note. */
+function boop(node, sound) { node.classList.remove('boop'); void node.offsetWidth; node.classList.add('boop'); sound(); }
 const wobble = node => { node.classList.add('no'); setTimeout(() => node.classList.remove('no'), 550); };
 
 /* ---------- dragging: the picture follows the finger; onDrop says whether it was accepted ---------- */
@@ -168,8 +176,9 @@ function choose({ prompt, praise, items, cls = '' }) {
   return live(new Promise(res => {
     const row = el('div', `choices n${items.length} ${cls}`); stage.append(row);
     let wrong = 0, openAt = Date.now() + 500, hinting = false, over = false;
-    const btns = items.map(it => {
+    const btns = items.map((it, i) => {
       const b = el('button', 'card', it.html); row.append(b);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) b.animate([{ transform: 'translateY(34px) rotate(-5deg) scale(.86)' }, { transform: 'none' }], { duration: 400, delay: i * 60, easing: 'cubic-bezier(.2, 1.3, .4, 1)', fill: 'backwards' });   // dealt onto the table, one after another
       b.addEventListener('pointerdown', async () => {
         if (over || Date.now() < openAt) return;
         if (it.ok) { over = true; b.classList.add('yes'); sfx.good(); burst(b); await say(praise); return res(wrong); }
@@ -181,6 +190,13 @@ function choose({ prompt, praise, items, cls = '' }) {
       return b;
     });
     ask(prompt);
+    (async () => {                                     // nothing touched for a while: ask again, then show where to look
+      for (let idle = 0, nudges = 0; !over;) {
+        const w = wrong; await wait(1000);
+        idle = hinting || w !== wrong || $('.guide').classList.contains('talk') ? 0 : idle + 1;
+        if (idle >= 7 && !over) { idle = 0; if (nudges++) btns[items.findIndex(x => x.ok)].classList.add('hint'); else say(prompt); }
+      }
+    })();
   }));
 }
 

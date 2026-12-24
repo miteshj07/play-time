@@ -106,7 +106,7 @@ const feedGame = { id: 'feed', name: 'Feed Jumbo', art: pic('banana'), group: 't
   async play(lvl) {
     const n = 1 + rand([2, 3, 3, 4, 5][lvl]), two = lvl >= 2, [fa, fb] = shuffle(FOODS);
     stage.className = 'feed';
-    const eater = el('div', 'eater', pic('elephant') + '<div class="plate"></div>'), pile = el('div', 'pile'), plate = $('.plate', eater);
+    const eater = el('div', 'eater', `<div class="jumbo">${JUMBO}</div><div class="plate"></div>`), pile = el('div', 'pile'), plate = $('.plate', eater);
     stage.append(eater, pile);
     for (let k = 0; k < n; k++) plate.append(el('i', '', pic(fa[0], 'ghost')));
     let got = 0, mistakes = 0;
