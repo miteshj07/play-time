@@ -162,6 +162,10 @@ button.card:active { transform: translateY(3px) scale(.97); box-shadow: var(--do
 .card.big b { flex: none; font-size: clamp(28px, 5vw, 48px); font-weight: 700; line-height: 1.2; }
 .card.yes { background: #E6F9EA; box-shadow: var(--lift), inset 0 0 0 6px var(--leaf); animation: cheer .55s; }
 .card.hint { animation: hint 1s ease-in-out infinite; }
+/* show me how: the hand that acts out a move. Its fingertip sits on the point it is given. */
+.hand { position: fixed; left: 0; top: 0; z-index: 30; width: clamp(64px, 11vmin, 104px); margin: -6px 0 0 calc(clamp(64px, 11vmin, 104px) * -.45); pointer-events: none; transform-origin: 45% 8%; filter: drop-shadow(0 5px 0 rgba(43, 35, 80, .22)); }
+.hand svg { display: block; width: 100%; }
+.hand.tap { position: absolute; left: 50%; top: 50%; z-index: 6; animation: handtap 1.5s ease-in-out 2 both; }
 .card.glow { box-shadow: var(--lift), inset 0 0 0 8px var(--sun); transform: scale(1.04); transition: transform .2s; }
 .card.counted { background: #FFF6D6; }
 .badge { position: absolute; right: -8px; top: -8px; width: clamp(40px, 6vw, 58px); height: clamp(40px, 6vw, 58px); border-radius: 50%; background: var(--tomato); color: #fff; font-style: normal; font-weight: 700; font-size: clamp(24px, 3.6vw, 36px); display: grid; place-items: center; box-shadow: 0 4px 0 var(--tomato2); animation: pop .4s; }
@@ -187,8 +191,8 @@ button.card:active { transform: translateY(3px) scale(.97); box-shadow: var(--do
 .bunch .pic { height: auto; aspect-ratio: 1; }
 
 /* a line of pictures: counting and patterns */
-.strip { display: flex; gap: 8px; align-items: center; justify-content: center; background: rgba(255, 252, 243, .7); border-radius: 24px; padding: 10px 16px; }
-.strip > * { flex: none; width: min(9vw, 13vh); height: min(9vw, 13vh); display: grid; place-items: center; }
+.strip { display: flex; gap: 8px; align-items: center; justify-content: center; max-width: 96vw; background: rgba(255, 252, 243, .7); border-radius: 24px; padding: 10px 16px; }
+.strip > * { flex: 1 1 0; min-width: 0; max-width: min(9vw, 13vh); height: auto; aspect-ratio: 1; display: grid; place-items: center; }   /* a long line shrinks to fit, it never runs off the screen */
 .strip .q { border: 4px dashed var(--grape); border-radius: 18px; background: #fff; font-size: min(6vw, 9vh); font-weight: 700; color: var(--grape2); }
 .strip .in { animation: pop .45s; }
 
@@ -339,6 +343,8 @@ header.plain h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 700; line-heig
 @keyframes hint { 50% { box-shadow: var(--lift), 0 0 0 10px var(--sun); } }
 @keyframes shake { 25%, 75% { transform: translateX(-7px) rotate(-1.5deg); } 50% { transform: translateX(7px) rotate(1.5deg); } }
 @keyframes pulse { 50% { transform: scale(1.18); } }
+@keyframes handtap { 0% { opacity: 0; transform: translate(18px, 26px); } 22% { opacity: 1; transform: none; } 34% { transform: scale(.84); } 46% { transform: none; } 58% { transform: scale(.84); } 72%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(18px, 26px); } }
+@keyframes handshow { 0%, 100% { opacity: 0; } 20%, 80% { opacity: 1; } }
 @keyframes ring { 30% { transform: scale(.94) translateY(6px); } }
 @keyframes rise { to { transform: translateY(calc(-100vh - 100%)); } }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
@@ -360,10 +366,24 @@ header.plain h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 700; line-heig
   .sun { left: 46%; width: 76px; }
   .c1, .f2, .f3 { display: none; }
   .round { width: 60px; height: 60px; }
+  /* phone: Jumbo and the greeting side by side, with Today's play across the full width below */
+  .sky { height: auto; flex-wrap: wrap; padding-top: 76px; }
+  .sky .jumbo { width: 116px; }
+  .invite { display: contents; }
+  #hello, #today { position: relative; }
+  #hello { flex: 1; min-width: 0; align-self: center; margin-left: 12px; font-size: 30px; }
+  #today { flex: 1 1 100%; margin: 12px 0 8px; }
+  #today b { font-size: 26px; }
+  .pickrow > span { min-width: 100%; }
+  .strip { gap: 4px; padding: 8px; }
+  .pal { gap: 5px; padding: 6px 8px; }
+  .ink { width: 9vw; height: 9vw; }
+  .ink.wipe { padding: 0 10px; font-size: 15px; }
 }
 /* Movement that is part of a game stays; decoration stops. */
 @media (prefers-reduced-motion: reduce) {
   #prize.asleep::after { animation: none; }
   .jb *, .rays, .cloud, .flower, .playmark, .hello-card, .finish-card, .card.hint, .tok.pulse, .dot.next { animation: none; }
   #fx { display: none; }
+  .hand.tap { animation-name: handshow; }
 }

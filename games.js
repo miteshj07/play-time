@@ -57,8 +57,9 @@ const shadowsGame = { id: 'shadows', name: 'Shadows', art: pic('magnifier'), gro
     const holes = shuffle(set).map(it => { const h = el('div', 'hole', pic(it[0], 'shade')); h.dataset.id = it[0]; top.append(h); return h; });
     let left = k, mistakes = 0;
     ask(k > 1 ? 'Put each one on its shadow.' : 'Where is its shadow?');
+    coach(() => { const p = $('.piece', bot); return p && { path: [p, holes.find(h => h.dataset.id === p.dataset.id)] }; }, novice);
     await live(new Promise(res => set.slice(0, k).forEach(it => {
-      const p = el('div', 'piece', pic(it[0])); bot.append(p);
+      const p = el('div', 'piece', pic(it[0])); p.dataset.id = it[0]; bot.append(p);
       drag(p, pt => {
         const h = holes.find(x => !x.classList.contains('filled') && inside(pt, x, 12));
         if (!h) return false;
@@ -88,6 +89,7 @@ const sortGame = { id: 'sort', name: 'Sort', art: pic('basket'), group: 'think',
     await ask(`${bins[0].title} here. ${bins[1].title} there.`);
     for (const t of list) {
       const node = el('div', 'piece', t.html); mid.append(node); say(cap(t.word) + '?');
+      coach(() => ({ path: [node, t.bin.node] }), novice && t === list[0]);
       await live(new Promise(res => drag(node, pt => {
         const b = bins.find(x => inside(pt, x.node, 16));
         if (!b) return false;
@@ -111,8 +113,9 @@ const feedGame = { id: 'feed', name: 'Feed Jumbo', art: pic('banana'), group: 't
     for (let k = 0; k < n; k++) plate.append(el('i', '', pic(fa[0], 'ghost')));
     let got = 0, mistakes = 0;
     ask(`Jumbo wants ${NUM[n]} ${n > 1 ? fa[2] : fa[1]}.`);
+    coach(() => { const p = $('.piece[data-ok]', pile); return got < n && p && { path: [p, $('.jumbo', eater)] }; }, novice);
     await live(new Promise(res => shuffle([...Array(n + 1).fill(fa), ...(two ? [fb, fb] : [])]).forEach(f => {
-      const p = el('div', 'piece food', pic(f[0])); pile.append(p);
+      const p = el('div', 'piece food', pic(f[0])); if (f === fa) p.dataset.ok = 1; pile.append(p);
       drag(p, pt => {
         if (got >= n || !inside(pt, eater, 10)) return false;
         if (f !== fa) { mistakes++; sfx.bad(); wobble(eater); say(`That is a ${f[1]}. Jumbo wants ${fa[2]}.`); return false; }
@@ -132,6 +135,7 @@ const countGame = { id: 'count', name: 'Count', art: pic('abacus'), group: 'thin
     const n = Math.max(lvl ? 2 : 1, 1 + rand([2, 3, 3, 4, 5, 5][lvl])), c = fresh(COUNTABLES, 'count'), row = el('div', 'choices n' + n);
     stage.append(row); let got = 0, saying = false;
     ask(n > 1 ? `Count the ${c[2]}! Touch each one.` : `Touch the ${c[1]}.`);
+    coach(() => { const b = $('.card:not(.counted)', row); return b && { tap: b }; }, true);
     await live(new Promise(res => { for (let k = 0; k < n; k++) {
       const b = el('button', 'card', pic(c[0])); row.append(b);
       b.addEventListener('pointerdown', () => {
@@ -194,6 +198,7 @@ const hideGame = { id: 'hide', name: 'Where is it?', art: pic('box'), group: 'th
     for (let k = 0; k < swaps; k++) { const [a, b] = shuffle(pos.map((_, i) => i)); [pos[a], pos[b]] = [pos[b], pos[a]]; put(); sfx.tap(); await wait(900); }
     let mistakes = 0, busy = false;
     ask(`Where is the ${it[1]}?`);
+    coach(() => !busy && { tap: slots[home] }, novice, 12000);
     await live(new Promise(res => slots.forEach((s, k) => s.addEventListener('pointerdown', () => {
       if (busy || s.classList.contains('up')) return;
       s.classList.add('up'); busy = true;
@@ -214,6 +219,7 @@ const pairsGame = { id: 'pairs', name: 'Pairs', art: `<span class="mini3">${pic(
     ask('Look carefully. Then find the pairs!');
     await wait(lvl ? 2600 : 3600);
     cards.forEach(c => c.classList.add('down')); sfx.tap(); busy = false;
+    coach(() => { const c = !busy && cards.find(x => x.classList.contains('down')); return c && { tap: c }; }, true);
     await live(new Promise(res => cards.forEach(c => c.addEventListener('pointerdown', () => {
       if (busy || !c.classList.contains('down')) return;
       c.classList.remove('down'); sfx.tap(); open.push(c);
@@ -245,11 +251,13 @@ const puzzleGame = { id: 'puzzle', name: 'Puzzle', art: pic('puzzle'), group: 't
     const spots = lists[0].flatMap((_, i) => lists.map(l => l[i]));   // take turns between the two sides
     let left = n, mistakes = 0;
     ask('Put the pieces together.');
+    coach(() => { const p = $('.ppiece:not([data-done])', stage); return p && { path: [p, p.to()] }; }, novice);
     await live(new Promise(res => shuffle([...Array(n).keys()]).forEach((cell, k) => {
       const c = cell % cols, r = Math.floor(cell / cols), p = el('div', 'ppiece'), at = spots[k % spots.length];
       const tx = bx + c * cw, ty = by + r * ch;        // where this piece belongs
       p.style.cssText = `left:${at.x}px;top:${at.y}px;width:${cw}px;height:${ch}px;background-image:url(img/${id}.svg);background-size:${s}px ${s}px;background-position:${-c * cw}px ${-r * ch}px`;
       stage.append(p);
+      p.to = () => { const o = stage.getBoundingClientRect(); return { x: o.left + tx + cw / 2, y: o.top + ty + ch / 2 }; };
       drag(p, pt => {
         const o = stage.getBoundingClientRect();
         if (Math.hypot(pt.x - o.left - (tx + cw / 2), pt.y - o.top - (ty + ch / 2)) > Math.min(cw, ch) * .6) { if (inside(pt, board)) { mistakes++; sfx.bad(); } return false; }
@@ -271,9 +279,10 @@ const popGame = { id: 'pop', name: 'Pop!', art: pic('balloon'), group: 'hands', 
     const need = lvl > 1 ? 5 : 4 + !lvl, fast = lvl >= 3, size = fast ? 112 : 150;
     let got = 0, mistakes = 0;
     ask(target ? `Pop the ${target} balloons!` : 'Pop the balloons!');
+    coach(() => { const b = $$('.bal', stage).find(x => !x.dataset.done && (!target || x.dataset.c === target)); return b && { tap: b }; }, true, 6000);
     const spawn = () => {
       const c = target && Math.random() < .5 ? target : pick(cols), b = el('button', 'bal', balloon(INK[c]));
-      b.style.cssText = `left:calc((100% - ${size}px) * ${Math.random().toFixed(2)});width:${size}px;animation-duration:${fast ? 5 : 7}s`;
+      b.style.cssText = `left:calc((100% - ${size}px) * ${Math.random().toFixed(2)});width:${size}px;animation-duration:${fast ? 5 : 7}s`; b.dataset.c = c;
       b.addEventListener('pointerdown', () => {
         if (b.dataset.done) return;
         if (target && c !== target) { mistakes++; wobble(b); sfx.bad(); sayGently(`That one is ${c}. Pop the ${target} ones!`); return; }
@@ -337,8 +346,20 @@ const traceGame = { id: 'trace', name: 'Trace', art: pic('pencil'), group: 'hand
     const goal = el('div', 'tok', pic(b)), mover = el('div', 'tok pulse', pic(a));
     let i = 0;
     stage.append(goal, mover); place(goal, pts[pts.length - 1]);
-    const paint = () => { B.clear(); B.path(pts, road + 12, 'rgba(43,35,80,.14)'); B.path(pts, road, '#fff'); if (i) B.path(pts.slice(0, i + 1), road, '#FFC83D'); place(mover, pts[i]); };
+    const paint = () => {
+      B.clear(); B.path(pts, road + 12, 'rgba(43,35,80,.14)'); B.path(pts, road, '#fff');
+      for (let k = 16; k < pts.length - 12; k += 15) {   // arrows on the road show which way to go
+        const p = pts[k], q = pts[k + 1];
+        B.x.save(); B.x.translate(p.x, p.y); B.x.rotate(Math.atan2(q.y - p.y, q.x - p.x)); B.path([{ x: -8, y: -13 }, { x: 6, y: 0 }, { x: -8, y: 13 }], 8, 'rgba(43,35,80,.32)'); B.x.restore();
+      }
+      if (i) B.path(pts.slice(0, i + 1), road, '#FFC83D'); place(mover, pts[i]);
+    };
     paint(); ask(`Take the ${WORD[a]} to the ${WORD[b]}!`);
+    coach(() => {
+      if (i === pts.length - 1) return null;
+      const o = B.c.getBoundingClientRect(), every = Math.ceil((pts.length - i) / 24);
+      return { path: pts.filter((_, k) => k >= i && ((k - i) % every === 0 || k === pts.length - 1)).map(p => ({ x: o.left + p.x, y: o.top + p.y })) };
+    }, true, 6000);
     await live(new Promise(res => B.follow(p => {
       if (!p || i === pts.length - 1) return;
       const n = advance(i, pts, p, R);
@@ -373,6 +394,7 @@ const dotsGame = { id: 'dots', name: 'Join the dots', art: `<span class="mini3">
       if (finger && !fin) B.path([pts[got], finger], 8, 'rgba(229,96,75,.45)');
     };
     paint(); ask('Touch dot one. Then join the dots!');
+    coach(() => fin ? null : got < 0 ? { tap: ds[0] } : { path: [ds[got], ds[got + 1]] }, true, 6000);
     await live(new Promise(res => B.follow(p => {
       if (fin) return;
       const nx = pts[got + 1];
@@ -391,9 +413,9 @@ const PENS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'black'];
 const drawGame = { id: 'draw', name: 'Draw', art: pic('crayon'), group: 'hands', max: 0,
   async play() {
     stage.className = 'paper';
-    const B = board(), last = {}; let ink = INK.blue;
+    const B = board(), last = {}; let ink = INK.blue, drawn = false;
     const seg = (a, b) => B.path([a, b], 16, ink);
-    B.c.addEventListener('pointerdown', e => { const p = B.at(e); last[e.pointerId] = p; seg(p, p); });
+    B.c.addEventListener('pointerdown', e => { const p = B.at(e); last[e.pointerId] = p; seg(p, p); drawn = true; });
     B.c.addEventListener('pointermove', e => { const a = last[e.pointerId]; if (!a) return; const p = B.at(e); seg(a, p); last[e.pointerId] = p; });
     for (const k of ['pointerup', 'pointercancel', 'pointerleave']) B.c.addEventListener(k, e => { delete last[e.pointerId]; });
     const pal = el('div', 'pal');
@@ -404,6 +426,7 @@ const drawGame = { id: 'draw', name: 'Draw', art: pic('crayon'), group: 'hands',
     });
     const wipe = el('button', 'ink wipe', 'Wipe'); wipe.addEventListener('pointerdown', B.clear); pal.append(wipe);
     stage.append(pal); ask('Draw anything you like!');
+    coach(() => { if (drawn) return null; const o = B.c.getBoundingClientRect(), q = (x, y) => ({ x: o.left + B.w * x, y: o.top + B.h * y }); return { path: [q(.3, .55), q(.42, .35), q(.55, .6), q(.7, .4)] }; }, true);
     $('#finish').hidden = false; await tapped($('#finish'));
     sfx.win(); party(16); await say('What a lovely picture!');
     return { mistakes: 0 };
@@ -418,6 +441,7 @@ const musicGame = { id: 'music', name: 'Music', art: pic('notes'), group: 'hands
     const hit = k => { sfx.key(NOTES[k]); bars[k].classList.remove('ring'); void bars[k].offsetWidth; bars[k].classList.add('ring'); };
     if (!len) {
       let taps = 0; ask('Play some music! Tap the colours.');
+      coach(() => taps < 10 && { tap: bars[taps % n] }, true, 6000);
       await live(new Promise(res => bars.forEach((b, k) => b.addEventListener('pointerdown', () => { hit(k); if (++taps === 10) res(); }))));
       await wait(600); sfx.win(); await say('What lovely music!');
       return { mistakes: 0 };
@@ -430,6 +454,7 @@ const musicGame = { id: 'music', name: 'Music', art: pic('notes'), group: 'hands
       if (k === seq[i]) { if (++i === seq.length) { mine = false; res(); } }
       else { mistakes++; mine = false; wobble(b); wait(1000).then(demo); }
     }))));
+    coach(() => mine && { tap: bars[seq[i]] }, novice);
     await demo(); await played;
     await wait(600); sfx.win(); await say('You played it!');
     return { mistakes: Math.min(mistakes, 3) };

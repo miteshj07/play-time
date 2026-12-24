@@ -156,6 +156,7 @@ function showGrown() {
       <div class="pickrow" id="setSlow"><span>Voice speed</span></div>
       <label>Voice <select id="setVoice"></select></label>
       <div class="pickrow"><button class="chip" id="testVoice">Hear the voice</button><button class="chip danger" id="wipeAll">Erase all progress</button></div>
+      <p class="fact" id="soundSays">No sound on an iPhone or iPad? Turn silent mode off (the switch on the side, or the bell in Control Centre) and turn the volume up.</p>
     </div>
     ${navigator.standalone || matchMedia('(display-mode: standalone)').matches ? '' : `<h2>Keep it on the Home Screen</h2>
     <p class="fact">iPad or iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open the Chrome menu, then Add to Home screen. After that it opens like any other app and works with no internet.</p>`}
@@ -181,7 +182,10 @@ function showGrown() {
   sel.append(new Option(best ? `Automatic (${best.name})` : 'Automatic', ''));
   voiceList().forEach(v => sel.append(new Option(`${v.name} (${v.lang})`, v.name)));
   sel.value = S.voice; sel.addEventListener('change', () => { S.voice = sel.value; save(); });
-  $('#testVoice').addEventListener('click', () => say('Hello! I am Jumbo. Can you find the dog?'));
+  $('#testVoice').addEventListener('click', () => {      // say what this device did, so a silent phone can be told from a broken one
+    spoke = false; sfx.good(); say('Hello! I am Jumbo. Can you find the dog?');
+    setTimeout(() => { $('#soundSays').textContent = (!synth ? 'This browser has no voice.' : spoke ? 'The voice started.' : 'The voice did not start.') + (AC && AC.state === 'running' ? ' The sounds are on.' : ' The sounds did not start.') + ' Heard nothing? Turn silent mode off (the switch on the side, or the bell in Control Centre), turn the volume up, or open Play Time in Safari.'; }, 1500);
+  });
   $('#wipeAll').addEventListener('click', () => { if (confirm('Erase all words, levels and stickers on this device?')) { S = FRESH(); save(); location.reload(); } });
   show('grown'); $('#grown').scrollTop = 0;
 }
@@ -249,6 +253,9 @@ async function selftest() {
     A(passed === 1 && $('#gate').hidden, 'the gate opens for the three numbers in order');
     gate(() => passed++); key(wanted()[0] % 9 + 1);
     A(passed === 1 && $('#gate').hidden, 'a wrong number closes the gate'); }
+  showHand({ tap: stage }); A($('#stage > .hand.tap'), 'the hand can show a tap');
+    showHand({ path: [{ x: 10, y: 10 }, stage] }); A($$('.hand').length === 1 && !$('#stage .hand'), 'one hand at a time, and it can show a drag');
+    coach(null); A(!$('.hand'), 'the hand leaves when the hint is cancelled');
   D().ms = 0; A(S.dayCap === 20 && !dayDone(), 'a new day is open, with a 20 minute limit');
     D().ms = 20 * 60000; A(dayDone(), "the day's play time runs out");
     D().more = 10 * 60000; A(!dayDone(), 'a grown-up can wake Jumbo for one more sitting');

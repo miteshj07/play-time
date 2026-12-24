@@ -102,4 +102,5 @@ const ICON = {
   say: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 19h8l11-9v28l-11-9H7z" fill="#2B2350"/><path d="M32 17c4 4 4 10 0 14M37 11c8 7 8 19 0 26" fill="none" stroke="#3B8FF0" stroke-width="4.5" stroke-linecap="round"/></svg>',
   star: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z" fill="#FFC83D" stroke="#E9A400" stroke-width="2.5" stroke-linejoin="round"/></svg>',
   lock: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 22v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#6B6485" stroke-width="5"/><rect x="9" y="21" width="30" height="22" rx="6" fill="#6B6485"/></svg>',
+  hand: '<svg viewBox="0 0 64 80" aria-hidden="true"><circle cx="29" cy="14" r="13" fill="#FFC83D" opacity=".6"/><path d="M22 13a7 7 0 0 1 14 0v22l14 3a9 9 0 0 1 7 10l-3 16a12 12 0 0 1-12 10H30a12 12 0 0 1-10-5L8 52a6 6 0 0 1 9-8l5 5z" fill="#fff" stroke="#2B2350" stroke-width="4" stroke-linejoin="round"/></svg>',
 };

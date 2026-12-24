@@ -82,7 +82,7 @@ function say(text) {            // resolves when the words are finished
     if (!synth || !S.sound) return setTimeout(res, quiet);
     const u = new SpeechSynthesisUtterance(text), v = bestVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-    u.rate = S.slow ? .72 : .9; u.pitch = 1.08;
+    u.rate = S.slow ? .72 : .9; u.pitch = 1.08; u.onstart = () => { spoke = true; };
     let over = false, began = 0;
     const end = () => { if (over) return; over = true; clearTimeout(t); if (speaking === u) guide.classList.remove('talk'); res(); };
     const t = setTimeout(end, 2000 + text.length * 120);   // some browsers never say when they have finished
@@ -96,7 +96,7 @@ let lastAsk = '';
 const ask = t => { lastAsk = t; return say(t); };
 let saidAt = 0;
 const sayGently = t => { if (Date.now() - saidAt > 2500) { saidAt = Date.now(); say(t); } };   // for hints that could repeat quickly
-function stopAll() { run++; speaking = null; if (synth) synth.cancel(); $('.guide').classList.remove('talk'); }
+function stopAll() { run++; speaking = null; if (synth) synth.cancel(); $('.guide').classList.remove('talk'); coach(null); }
 
 /* ---------- sounds, made on the spot ---------- */
 let AC = null;
@@ -111,11 +111,15 @@ function note(f, t = 0, d = .25, type = 'triangle', vol = .2) {
   o.connect(g); g.connect(AC.destination); o.start(s); o.stop(s + d + .05);
   return o;
 }
-/* iPad only lets sound start from a finished tap, so wake the sound up on every one. */
-for (const k of ['pointerup', 'touchend', 'click']) document.addEventListener(k, () => {
+/* iPhone and iPad only let sound and speech start from a finished tap, so wake both on the first taps. */
+let wakes = 0, spoke = false;
+function wake() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (Ctx && S.sound) { AC = AC || new Ctx(); if (AC.state !== 'running') AC.resume(); }
-}, true);
+  if (!S.sound) return;
+  if (Ctx) { AC = AC || new Ctx(); if (AC.state !== 'running') AC.resume(); }
+  if (synth && navigator.maxTouchPoints && wakes++ < 3 && !synth.speaking && !synth.pending) synth.speak(new SpeechSynthesisUtterance(''));   // the first words must be asked for inside a tap
+}
+for (const k of ['pointerup', 'touchend', 'click']) document.addEventListener(k, wake, true);
 const sfx = {
   tap: () => note(700, 0, .07, 'triangle', .1),
   good: () => [523, 659, 784].forEach((f, k) => note(f, k * .09, .32)),
@@ -171,11 +175,44 @@ function drag(node, onDrop) {
 }
 const inside = (p, node, pad = 0) => { const r = node.getBoundingClientRect(); return p.x > r.left - pad && p.x < r.right + pad && p.y > r.top - pad && p.y < r.bottom + pad; };
 
+/* ---------- show me how: a hand acts out the next move, and leaves as soon as a finger touches ---------- */
+let coachN = 0, touchAt = 0, hand = null, novice = false;
+const centre = n => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+document.addEventListener('pointerdown', () => { touchAt = Date.now(); if (hand) hand.remove(); }, true);
+document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons) touchAt = Date.now(); }, true);
+function showHand(m) {                                  // { tap: a thing on the page } or { path: [things or points] } to drag along
+  if (hand) hand.remove();
+  const h = hand = el('div', 'hand', ICON.hand);
+  if (m.tap) { h.classList.add('tap'); m.tap.append(h); h.addEventListener('animationend', () => h.remove()); return; }
+  const pts = m.path.map(p => p.nodeType ? centre(p) : p), far = [0];
+  for (let k = 1; k < pts.length; k++) far.push(far[k - 1] + Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y));
+  const all = far[far.length - 1] || 1, at = (p, s) => `translate(${p.x}px, ${p.y}px) scale(${s})`, end = pts[pts.length - 1];
+  document.body.append(h);
+  h.animate([{ transform: at(pts[0], 1.2), opacity: 0 }, { transform: at(pts[0], .9), opacity: 1, offset: .14 },
+    ...pts.slice(1).map((p, k) => ({ transform: at(p, .9), opacity: 1, offset: .14 + .7 * far[k + 1] / all })),
+    { transform: at(end, 1.2), opacity: 0 }],
+    { duration: clamp(1100 + all * 2.4, 1700, 3400), iterations: 2, easing: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'steps(4, jump-none)' : 'ease-in-out' }).onfinish = () => h.remove();
+}
+/* move() says what to do next, or nothing. It is acted out at once when `soon`, and again whenever no finger has touched for a while. */
+function coach(move, soon, gap = 9000) {
+  const n = ++coachN, r = run, began = Date.now(); let shown = 0;
+  if (hand) hand.remove();
+  if (move) (function tick() {
+    if (n !== coachN || r !== run) return;
+    if (Date.now() - Math.max(touchAt, shown, began) >= (soon && !shown && touchAt < began ? 1300 : gap)) {
+      const m = move(), things = m && (m.tap ? [m.tap] : m.path);
+      if (things && things.every(x => x && (!x.nodeType || x.isConnected))) { showHand(m); shown = Date.now(); }
+    }
+    setTimeout(tick, 400);
+  })();
+}
+
 /* ---------- tap the right picture: resolves with the number of wrong taps ---------- */
 function choose({ prompt, praise, items, cls = '' }) {
   return live(new Promise(res => {
     const row = el('div', `choices n${items.length} ${cls}`); stage.append(row);
     let wrong = 0, openAt = Date.now() + 500, hinting = false, over = false;
+    const right = () => btns[items.findIndex(x => x.ok)];
     const btns = items.map((it, i) => {
       const b = el('button', 'card', it.html); row.append(b);
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) b.animate([{ transform: 'translateY(34px) rotate(-5deg) scale(.86)' }, { transform: 'none' }], { duration: 400, delay: i * 60, easing: 'cubic-bezier(.2, 1.3, .4, 1)', fill: 'backwards' });   // dealt onto the table, one after another
@@ -185,11 +222,12 @@ function choose({ prompt, praise, items, cls = '' }) {
         if (hinting) return;                           // the hint is still being said: another wrong tap must not restart it
         wrong++; hinting = true; openAt = Date.now() + 500; wobble(b); sfx.bad();
         say((it.wrong ? it.wrong + ' ' : '') + prompt).then(() => { hinting = false; });
-        if (wrong >= 2) btns[items.findIndex(x => x.ok)].classList.add('hint');
+        if (wrong >= 2) { right().classList.add('hint'); showHand({ tap: right() }); }
       });
       return b;
     });
     ask(prompt);
+    coach(() => !over && { tap: right() }, (S.seen.taps = (S.seen.taps || 0) + 1) <= 3, 14000);   // the first three times ever, show that a picture is for tapping
     (async () => {                                     // nothing touched for a while: ask again, then show where to look
       for (let idle = 0, nudges = 0; !over;) {
         const w = wrong; await wait(1000);
@@ -209,6 +247,7 @@ const dayDone = () => S.dayCap > 0 && playedToday() >= S.dayCap * 60000 + (D().m
 async function playGame(game, rounds = 0) {             // rounds 0: keep going until the child leaves or time is up
   for (let i = 0; !rounds || i < rounds; i++) {
     stage.innerHTML = ''; stage.className = ''; $('#finish').hidden = true;
+    coach(null); novice = G(game.id, game.max).plays < 3;   // new to this game: show the move straight away
     const res = await game.play(G(game.id, game.max).lvl) || {};
     D().rounds++;
     const step = result(game.id, res.mistakes || 0, game.max);
