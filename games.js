@@ -16,7 +16,7 @@ async function teach(th, it) {
   await say(`Look! ${cap(it[1])}!`); await wait(250);
   await say(`Can you say ${it[1]}?`);
   await Promise.race([wait(3000), tapped(card)]);      // time for the child to say it
-  W(it[0]).n = 1; save(); row.remove();
+  W(it[0]).n = 1; WK().nw.push(it[0]); save(); row.remove();
 }
 function wordsGame(key) {
   const th = THEMES[key], q = th.q || (w => `Find the ${w}!`);

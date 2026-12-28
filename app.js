@@ -33,7 +33,40 @@ const sit = () => { if (!t0 || Date.now() - t0 > SITTING) t0 = Date.now(); };
 async function openGame(game) {
   if (timeUp()) return showDone('time');
   stopAll(); sit(); session = null; setGame(game); drawSteps(); show('play');
-  if (await playGame(game) === 'time') showDone('time', game.theme);
+  for (let was = null; ;) {                              // pick a level, play it, come back to the cards
+    const lvl = game.max ? await pickLevel(game, was) : undefined;   // a game with one level is free play
+    was = snap(game);
+    if (await playGame(game, game.max ? 3 : 0, lvl) === 'time') return showDone('time', game.theme);
+  }
+}
+
+/* ---------- the level cards: any level opened so far can be played again; three stars on one turn the next one over ---------- */
+const openTo = game => S.open ? game.max : topOf(G(game.id, game.max));
+const snap = game => { const g = G(game.id, game.max); return { open: openTo(game), lvl: g.lvl, st: Array.from({ length: game.max + 1 }, (_, k) => starsOf(g, k)) }; };
+function pickLevel(game, was) {                         // was: how the cards looked before the level just played
+  const now = snap(game), deck = el('div', 'levels');
+  stage.innerHTML = ''; stage.className = 'picking'; $('#finish').hidden = true; $('#steps').innerHTML = '';
+  stage.append(el('div', 'lvhead', `${game.art}<b>${game.name}</b>`), deck);
+  return live(new Promise(res => {
+    const openAt = Date.now() + 500;                     // a tap still on its way from the screen before does not pick a level
+    const cards = now.st.map((n, k) => {
+      const shut = k > now.open;
+      const b = el('button', `lv t${k % 6}${shut ? ' shut' : ''}${k === now.lvl ? ' next' : ''}${was && !shut && k > was.open ? ' fresh' : ''}`, shut ? ICON.lock : `<b>${k + 1}</b>${starRow(n, was ? was.st[k] : n)}`);
+      b.setAttribute('aria-label', shut ? `Level ${k + 1}, not open yet` : `Level ${k + 1}, ${n} of 3 stars`);
+      b.addEventListener('pointerdown', () => {
+        if (Date.now() < openAt) return;
+        if (!shut) { sfx.tap(); return res(k); }
+        wobble(b); sfx.bad(); sayGently('Not yet! Play this one first.'); showHand({ tap: cards[now.lvl] });
+      });
+      deck.append(b); return b;
+    });
+    const gap = parseFloat(getComputedStyle(deck).columnGap) || 0, wide = cards[0].offsetWidth + gap, fit = Math.floor((deck.clientWidth + gap) / wide);
+    if (fit > 0) deck.style.maxWidth = Math.ceil(cards.length / Math.ceil(cards.length / fit)) * wide + 'px';   // rows of even length: seven cards lie four and three, not six and one
+    const opened = was && now.open > was.open, starred = was && now.st.some((n, k) => n > was.st[k]);
+    if (opened) { party(); sfx.up(); }
+    ask(!was ? `${game.name}! Tap a card.` : opened ? 'Wow! A new level is open!' : now.lvl < was.lvl ? 'Let us try this one.' : starred ? 'Well done! You got a star!' : 'Well done! Tap a card.');
+    coach(() => ({ tap: cards[now.lvl] }), true, 8000);   // the hand points at the level Jumbo suggests
+  }));
 }
 
 /* Today's play: five short games that change from day to day. One for the hands, new words, two thinking games, one for fun. */
@@ -112,6 +145,34 @@ function picker(node, options, current, onPick) {      // a row of choices where
     node.append(b);
   });
 }
+/* ---------- the weekly review: what was played, how it went and what Play Time changed by itself. key: the Monday of the week ---------- */
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function review(key) {
+  const w = S.wk[key] || { g: {}, nw: [], miss: {} }, at = k => { const d = new Date(key + 'T12:00'); d.setDate(d.getDate() + k); return d; };
+  const days = Array.from({ length: 7 }, (_, k) => S.days[at(k).toLocaleDateString('en-CA')]).filter(d => d && d.rounds);
+  const mins = Math.round(days.reduce((a, d) => a + d.ms, 0) / 60000), todays = days.reduce((a, d) => a + (d.sessions || 0), 0);
+  const rows = GAMES.filter(g => w.g[g.id]).map(g => ({ g, lvl: G(g.id, g.max).lvl + 1, ...w.g[g.id] })).sort((a, b) => b.r - a.r);
+  const list = (f, say = x => x.g.name) => rows.filter(f).map(say).join(', ');
+  const idle = rows.length ? GAMES.filter(g => !w.g[g.id] && !S.off[g.id] && (!g.age || S.age >= 3)).map(g => g.name) : [];
+  const slips = Object.entries(w.miss).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => `${WORD[id] || id} (${n})`).join(', ');
+  const lines = [
+    ['', `Played on ${days.length} of 7 days, ${plural(mins, 'minute')} in all. Today's play finished ${plural(todays, 'time')}.`],
+    ['Going well', list(x => x.r >= 3 && x.c >= x.r * .7)],
+    ['Finding it hard', list(x => x.r >= 3 && x.m && x.m >= x.c)],
+    ['Moved up a level', list(x => x.up, x => `${x.g.name} (now level ${x.lvl})`)],
+    ['Made easier', list(x => x.dn)],
+    ['Left in the middle', list(x => x.q >= 2, x => `${x.g.name} (${plural(x.q, 'time')})`)],
+    ['Not opened', idle.length > 8 ? `${idle.length} games` : idle.join(', ')],
+    ['New words', w.nw.map(id => WORD[id] || id).join(', ')],
+    ['Slipped on', slips],
+  ].filter(l => l[1]);
+  const per = x => `${x.g.max ? `level ${x.lvl} of ${x.g.max + 1}, ` : ''}${plural(x.r, 'round')}, ${x.c} with no slips${x.m ? `, ${x.m} hard` : ''}${x.q ? `, left in the middle ${plural(x.q, 'time')}` : ''}, ${plural(Math.max(1, Math.round(x.s / 60)), 'minute')}`;
+  const title = `Week of ${at(0).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  return {
+    html: rows.length ? `${lines.map(([h, t]) => `<p class="fact">${h ? `<b>${h}:</b> ` : ''}${esc(t)}</p>`).join('')}<div class="wkrows">${rows.map(x => `<div><span>${x.g.name}</span><em>${per(x)}</em></div>`).join('')}</div>` : '<p class="fact">Nothing was played in this week.</p>',
+    text: [`Play Time review. ${title}. Age ${S.age}.`, ...lines.map(([h, t]) => (h ? h + ': ' : '') + t), '', 'Game by game:', ...rows.map(x => `${x.g.name}: ${per(x)}`)].join('\n'),
+  };
+}
 function showGrown() {
   stopAll();
   const known = [], learning = [], shaky = [];
@@ -137,7 +198,14 @@ function showGrown() {
     ${learning.length ? `<p class="chips">${learning.map(w => `<span>${w}</span>`).join('')}</p>` : ''}
     ${shaky.length ? `<p class="fact">Needs more practice: ${shaky.join(', ')}.</p>` : ''}
     <h2>Games</h2>
-    ${played.length ? `<div class="bars">${played.map(g => `<div><span>${g.name}</span><i><b style="width:${Math.round((S.g[g.id].lvl + 1) / (g.max + 1) * 100)}%"></b></i><em>${g.max ? `Step ${S.g[g.id].lvl + 1} of ${g.max + 1}` : 'Free play'}</em></div>`).join('')}</div>` : '<p class="fact">No games played yet.</p>'}
+    ${played.length ? `<div class="bars">${played.map(g => `<div><span>${g.name}</span><i><b style="width:${Math.round((topOf(S.g[g.id]) + 1) / (g.max + 1) * 100)}%"></b></i><em>${g.max ? `Level ${topOf(S.g[g.id]) + 1} of ${g.max + 1}` : 'Free play'}</em></div>`).join('')}</div>` : '<p class="fact">No games played yet.</p>'}
+    <p class="fact">Play Time adjusts itself as your child plays. Each round with no slips earns a star, and three stars on a level open the next one. After two hard rounds in a row Jumbo points back to an easier level. Words that were missed come back more often.</p>
+    <h2>Weekly review</h2>
+    <div class="pickrow" id="weekPick"></div>
+    <div id="weekBox"></div>
+    <div class="pickrow"><button class="chip" id="copyWeek">Copy this review</button></div>
+    <textarea id="weekText" readonly hidden></textarea>
+    <p class="fact">The record stays on this device. Nothing is sent anywhere unless you copy it yourself.</p>
     <h2>Try at home</h2>
     <ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul>
     <h2>Play together, away from the screen</h2>
@@ -150,6 +218,7 @@ function showGrown() {
     <div class="form">
       <label>Child's name <input id="setName" maxlength="16" autocomplete="off"></label>
       <div class="pickrow" id="setAge"><span>Age</span></div>
+      <div class="pickrow" id="setOpen"><span>Levels</span></div>
       <div class="pickrow" id="setCap"><span>Play time in one sitting</span></div>
       <div class="pickrow" id="setDay"><span>Play time in one day</span></div>
       <div class="pickrow" id="setSound"><span>Sound</span></div>
@@ -174,6 +243,17 @@ function showGrown() {
   $('#setName').value = S.name;
   $('#setName').addEventListener('input', e => { S.name = e.target.value.trim(); save(); });
   picker($('#setAge'), [['2 years', 2], ['3 years', 3]], S.age, v => { S.age = v; });
+  picker($('#setOpen'), [['Open one by one', false], ['All open', true]], S.open, v => { S.open = v; });
+  let shown = weekOf();
+  const weeks = [...new Set([weekOf(), ...Object.keys(S.wk).sort().reverse()])].slice(0, 4);
+  const drawWeek = k => { shown = k; $('#weekBox').innerHTML = review(k).html; $('#copyWeek').textContent = 'Copy this review'; $('#weekText').hidden = true; };
+  picker($('#weekPick'), weeks.map(k => [k === weekOf() ? 'This week' : k === weekOf(-1) ? 'Last week' : 'Week of ' + new Date(k + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), k]), shown, drawWeek);
+  drawWeek(shown);
+  $('#copyWeek').addEventListener('click', async () => {
+    const t = review(shown).text;
+    try { await navigator.clipboard.writeText(t); $('#copyWeek').textContent = 'Copied'; }
+    catch (e) { const box = $('#weekText'); box.hidden = false; box.value = t; box.select(); }   // no clipboard here: the words are shown to copy by hand
+  });
   picker($('#setCap'), [['10 minutes', 10], ['15 minutes', 15], ['20 minutes', 20], ['No limit', 0]], S.cap, v => { S.cap = v; });
   picker($('#setDay'), [['20 minutes', 20], ['30 minutes', 30], ['45 minutes', 45], ['No limit', 0]], S.dayCap, v => { S.dayCap = v; });
   picker($('#setSound'), [['On', true], ['Off', false]], S.sound, v => { S.sound = v; });
@@ -246,6 +326,20 @@ async function selftest() {
     A(result('t', 0, 3) === 0 && result('t', 0, 3) === 0 && result('t', 0, 3) === 1 && G('t').lvl === 1, 'three clean rounds raise the level');
     A(result('t', 2, 3) === 0 && result('t', 3, 3) === -1 && G('t').lvl === 0, 'two messy rounds in a row lower it');
     A(result('t', 1, 3) === 0 && G('t').lvl === 0, 'one slip changes nothing');
+    { const g = G('t');
+    A(topOf(g) === 1 && starsOf(g, 0) === 3 && starsOf(g, 1) === 0, 'a level that was opened stays open, and the one before keeps its stars');
+    A(result('t', 0, 3, 1) === 0 && starsOf(g, 1) === 1 && g.lvl === 0, 'a level picked from the cards earns its own stars');
+    A(result('t', 0, 3, 1) === 0 && result('t', 0, 3, 1) === 1 && g.lvl === 2 && topOf(g) === 2, 'the third star opens the next level');
+    A(rec('t').r === 9 && rec('t').c === 6 && rec('t').m === 2 && rec('t').up === 2 && rec('t').dn === 1, 'the week records rounds and level changes');
+    cur = { id: 't', t: Date.now(), q: true }; stopAll();
+    A(rec('t').q === 1 && !cur, 'leaving in the middle of a round is recorded');
+    pickLevel({ id: 't', name: 'Test', art: '', max: 3 }); coach(null);
+    A($$('.levels .lv').length === 4 && $$('.lv.shut').length === 1 && $('.lv.next b').textContent === '3', 'the cards show three open levels, one shut, and suggest level 3');
+    S.open = true; A(openTo({ id: 't', max: 3 }) === 3, 'a grown-up can open every level'); S.open = false;
+    stage.innerHTML = ''; stage.className = '';
+    result('sort', 0, 6); grade(L[1][0], false);
+    const rv = review(weekOf());
+    A(rv.text.includes('Sort: level 1 of 7, 1 round, 1 with no slips') && rv.text.includes(`Slipped on: ${L[0][1]} (1), ${L[1][1]} (1)`) && rv.html.includes('wkrows'), 'the weekly review lists games and missed words'); }
     const plan = planToday();
     A(plan.length === 5 && plan.every(p => p.game && p.rounds > 0), "today's play has five games");
     { let passed = 0; const wanted = () => $('#gateQ').textContent.match(/one|two|three|four|five|six|seven|eight|nine/g).map(w => NUM.indexOf(w)), key = n => $$('#gateOpts .chip')[n - 1].click();

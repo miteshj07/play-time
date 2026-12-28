@@ -139,6 +139,28 @@ input:focus, select:focus { outline: none; border-color: var(--blue); }
 #steps i { width: 38px; height: 12px; border-radius: 99px; background: rgba(43, 35, 80, .14); }
 #steps i.on { background: var(--leaf); }
 #steps i.now { background: var(--sun); box-shadow: 0 0 0 3px #fff; }
+#steps .stars { --s: 150px; background: var(--grain), var(--paper); border-radius: 99px; padding: 4px 14px; box-shadow: var(--down); }
+
+/* level cards: a card lying face up can be played; three stars on it turn the next one over */
+#stage.picking { gap: clamp(10px, 2.6vh, 24px); }
+.lvhead { display: flex; align-items: center; gap: 12px; font-size: clamp(22px, 3.4vw, 32px); line-height: 1.1; }
+.lvhead b { font-weight: 700; }
+.lvhead > .pic, .lvhead > .mini3, .lvhead > svg { width: clamp(46px, 9vh, 76px); height: clamp(46px, 9vh, 76px); filter: var(--cut); }
+.levels { --s: clamp(74px, min(21vw, 19vh), 150px); display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(10px, 1.6vw, 18px); width: 100%; max-width: 1040px; }
+.lv { position: relative; flex: none; width: var(--s); height: calc(var(--s) * 1.18); border-radius: calc(var(--s) * .2); background: var(--grain), var(--paper); box-shadow: var(--lift); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6%; transform: rotate(var(--r, 0deg)); }
+.lv:active { transform: rotate(var(--r, 0deg)) translateY(3px) scale(.96); box-shadow: var(--down); }
+.lv b { font-size: calc(var(--s) * .52); font-weight: 700; line-height: 1; color: var(--tomato); }
+.lv:nth-child(5n+2) b { color: var(--blue); } .lv:nth-child(5n+3) b { color: var(--leaf2); } .lv:nth-child(5n+4) b { color: var(--grape2); } .lv:nth-child(5n) b { color: #E8791C; }
+.stars { display: flex; gap: calc(var(--s) * .03); justify-content: center; }
+.star { width: calc(var(--s) * .22); }
+.star svg { display: block; width: 100%; fill: rgba(43, 35, 80, .14); }
+.star.on svg { fill: var(--sun); stroke: var(--sun2); stroke-width: 2.5; stroke-linejoin: round; }
+.star.new { animation: starin .7s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.lv.shut { background: var(--grain), var(--grape); }
+.lv.shut svg { width: 42%; }
+.lv.shut svg path { stroke: #fff; } .lv.shut svg rect { fill: #fff; }
+.lv.next { box-shadow: var(--lift), 0 0 0 6px var(--sun); animation: bob 1.7s ease-in-out infinite; }
+.lv.fresh { animation: faceup .7s cubic-bezier(.2, 1.3, .4, 1) backwards, bob 1.7s ease-in-out .7s infinite; }
 #stage { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 2.5vh, 26px); padding: 10px; touch-action: none; --p: min(21vw, 30vh); }
 #stage.paper { background: var(--grain), #fff; border-radius: 28px; margin: 6px 12px 12px; box-shadow: var(--down); }
 #finish { position: absolute; right: 22px; top: calc(var(--sat) + 112px); z-index: 4; }
@@ -308,6 +330,13 @@ header.plain h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 700; line-heig
 .bars i { display: block; height: 14px; border-radius: 99px; background: #E1DCEE; overflow: hidden; }
 .bars b { display: block; height: 100%; background: var(--grape); border-radius: 99px; }
 .bars em { font-style: normal; font-size: 16px; color: var(--soft); text-align: right; }
+.fact b { font-weight: 600; }
+.wkrows { margin: 12px 0; background: #fff; border-radius: 20px; padding: 6px 16px; }
+.wkrows > div { display: grid; grid-template-columns: 8.5em 1fr; gap: 12px; padding: 8px 0; }
+.wkrows > div + div { border-top: 2px solid #EEE9F8; }
+.wkrows span { font-weight: 600; }
+.wkrows em { font-style: normal; font-size: 17px; color: var(--soft); }
+#weekText { width: 100%; height: 11em; margin-top: 10px; border: 0; border-radius: 16px; padding: 12px; font: inherit; font-size: 16px; }
 #report ul { padding-left: 1.2em; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
 .form { display: flex; flex-direction: column; gap: 14px; background: #fff; border-radius: 24px; padding: 18px; }
 .form label { display: flex; flex-direction: column; gap: 6px; }
@@ -343,6 +372,9 @@ header.plain h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 700; line-heig
 @keyframes hint { 50% { box-shadow: var(--lift), 0 0 0 10px var(--sun); } }
 @keyframes shake { 25%, 75% { transform: translateX(-7px) rotate(-1.5deg); } 50% { transform: translateX(7px) rotate(1.5deg); } }
 @keyframes pulse { 50% { transform: scale(1.18); } }
+@keyframes starin { from { transform: scale(0) rotate(-140deg); } }
+@keyframes bob { 50% { transform: rotate(var(--r, 0deg)) translateY(-7px); } }
+@keyframes faceup { from { transform: rotateY(90deg) scale(.8); } }
 @keyframes handtap { 0% { opacity: 0; transform: translate(18px, 26px); } 22% { opacity: 1; transform: none; } 34% { transform: scale(.84); } 46% { transform: none; } 58% { transform: scale(.84); } 72%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(18px, 26px); } }
 @keyframes handshow { 0%, 100% { opacity: 0; } 20%, 80% { opacity: 1; } }
 @keyframes ring { 30% { transform: scale(.94) translateY(6px); } }
@@ -379,11 +411,12 @@ header.plain h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 700; line-heig
   .pal { gap: 5px; padding: 6px 8px; }
   .ink { width: 9vw; height: 9vw; }
   .ink.wipe { padding: 0 10px; font-size: 15px; }
+  .wkrows > div { grid-template-columns: 1fr; gap: 0; }
 }
 /* Movement that is part of a game stays; decoration stops. */
 @media (prefers-reduced-motion: reduce) {
   #prize.asleep::after { animation: none; }
-  .jb *, .rays, .cloud, .flower, .playmark, .hello-card, .finish-card, .card.hint, .tok.pulse, .dot.next { animation: none; }
+  .jb *, .rays, .cloud, .flower, .playmark, .hello-card, .finish-card, .card.hint, .tok.pulse, .dot.next, .lv.next, .lv.fresh, .star.new { animation: none; }
   #fx { display: none; }
   .hand.tap { animation-name: handshow; }
 }

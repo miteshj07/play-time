@@ -11,12 +11,21 @@ const stage = $('#stage');
 
 /* ---------- saved on this device only ---------- */
 const KEY = 'playtime2';
-const FRESH = () => ({ name: '', age: 2, cap: 10, dayCap: 20, voice: '', slow: false, sound: true, setup: false, w: {}, g: {}, days: {}, stickers: [], seen: {}, off: {} });
+const FRESH = () => ({ name: '', age: 2, cap: 10, dayCap: 20, voice: '', slow: false, sound: true, open: false, setup: false, w: {}, g: {}, days: {}, wk: {}, stickers: [], seen: {}, off: {} });
 let S = FRESH();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode: play without saving */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
 const day = (off = 0) => { const d = new Date(); d.setDate(d.getDate() + off); return d.toLocaleDateString('en-CA'); };   // 2026-12-24
 const D = () => S.days[day()] || (S.days[day()] = { ms: 0, rounds: 0, sessions: 0 });
+
+/* ---------- the week's record, for the grown-ups' review: what was played, how it went, what changed. Eight weeks are kept. ---------- */
+const weekOf = (off = 0) => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + off * 7); return d.toLocaleDateString('en-CA'); };   // the Monday the week starts on
+function WK() {
+  const k = weekOf();
+  if (!S.wk[k]) { S.wk[k] = { g: {}, nw: [], miss: {} }; Object.keys(S.wk).sort().slice(0, -8).forEach(old => delete S.wk[old]); }
+  return S.wk[k];
+}
+const rec = id => WK().g[id] || (WK().g[id] = { r: 0, c: 0, m: 0, q: 0, s: 0, up: 0, dn: 0 });   // rounds, clean, messy, left in the middle, seconds, levels up, levels down
 
 /* ---------- words: each has a strength from 0 (new) to 4 (knows it well) ---------- */
 const W = id => S.w[id] || (S.w[id] = { s: 0, n: 0, d: '' });
@@ -39,15 +48,27 @@ function nextWord(list, lastId) {
   const pool = open.length > 1 ? open.filter(x => x[0] !== lastId) : open;
   return weighted(pool, pool.map(x => 5 - W(x[0]).s + (W(x[0]).d !== day() ? 1 : 0)));
 }
-function grade(id, clean) { const w = W(id); w.n++; w.d = day(); w.s = clamp(w.s + (clean ? 1 : -1), 0, 4); save(); }
+function grade(id, clean) { const w = W(id); w.n++; w.d = day(); w.s = clamp(w.s + (clean ? 1 : -1), 0, 4); if (!clean) WK().miss[id] = (WK().miss[id] || 0) + 1; save(); }
 
-/* ---------- levels: three clean rounds make a game one step harder, two messy rounds in a row one step easier ---------- */
+/* ---------- levels: a clean round earns one of a level's three stars, and the third star opens the next level.
+   Jumbo suggests a level (lvl): the next one after the third star or three clean rounds, the one before after two messy rounds in a row. ---------- */
 const G = (id, max = 0) => S.g[id] || (S.g[id] = { lvl: S.age >= 3 && max >= 2 ? 1 : 0, ok: 0, bad: 0, plays: 0 });
-function result(id, mistakes, max) {
-  const g = G(id, max); let step = 0; g.plays++;
-  if (!mistakes) { g.bad = 0; if (++g.ok >= 3 && g.lvl < max) { g.lvl++; g.ok = 0; step = 1; } }
-  else if (mistakes >= 2) { g.ok = 0; if (++g.bad >= 2 && g.lvl > 0) { g.lvl--; g.bad = 0; step = -1; } }
-  else g.bad = 0;
+const topOf = g => Math.max(g.top || 0, g.lvl);          // the highest level opened so far: it never closes again
+const starsOf = (g, k) => k < topOf(g) ? 3 : g.st && g.st[k] || 0;
+function result(id, mistakes, max, at) {                // at: the level that was played, when it was picked from the cards
+  const g = G(id, max), w = rec(id), here = at == null || at === g.lvl; let step = 0;
+  if (at == null) at = g.lvl;
+  g.plays++; w.r++;
+  if (!mistakes) {
+    const st = g.st || (g.st = {}), third = st[at] === 2;
+    st[at] = Math.min(3, (st[at] || 0) + 1); w.c++;
+    if (here) g.bad = 0;
+    if (at < max && (third && at >= g.lvl || here && ++g.ok >= 3)) { g.lvl = at + 1; g.ok = g.bad = 0; step = 1; w.up++; }
+  } else if (mistakes >= 2) {
+    w.m++;
+    if (here) { g.ok = 0; if (++g.bad >= 2 && g.lvl > 0) { g.lvl--; g.bad = 0; step = -1; w.dn++; } }
+  } else if (here) g.bad = 0;
+  g.top = topOf(g);
   save(); return step;
 }
 
@@ -96,7 +117,12 @@ let lastAsk = '';
 const ask = t => { lastAsk = t; return say(t); };
 let saidAt = 0;
 const sayGently = t => { if (Date.now() - saidAt > 2500) { saidAt = Date.now(); say(t); } };   // for hints that could repeat quickly
-function stopAll() { run++; speaking = null; if (synth) synth.cancel(); $('.guide').classList.remove('talk'); coach(null); }
+let cur = null;                                         // the round being played, so that leaving in the middle of it can be recorded
+const secs = t => Math.min(180, Math.round((Date.now() - t) / 1000));   // ponytail: a round left open in the background counts as three minutes at most
+function stopAll() {
+  run++; speaking = null; if (synth) synth.cancel(); $('.guide').classList.remove('talk'); coach(null);
+  if (cur) { const w = rec(cur.id); if (cur.q) w.q++; w.s += secs(cur.t); cur = null; save(); }
+}
 
 /* ---------- sounds, made on the spot ---------- */
 let AC = null;
@@ -244,16 +270,25 @@ const SITTING = 2 * 3600e3;                             // a gap this long start
 const timeUp = () => S.cap > 0 && t0 > 0 && Date.now() - t0 > S.cap * 60000 && Date.now() - t0 < SITTING;
 const playedToday = () => D().ms + (since ? Date.now() - since : 0);
 const dayDone = () => S.dayCap > 0 && playedToday() >= S.dayCap * 60000 + (D().more || 0);   // today's play time is used up: Jumbo sleeps until tomorrow
-async function playGame(game, rounds = 0) {             // rounds 0: keep going until the child leaves or time is up
+const STAR = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z"/></svg>';
+const starRow = (n, from = n) => `<span class="stars">${[0, 1, 2].map(i => `<span class="star${i < n ? ' on' : ''}${i >= from && i < n ? ' new' : ''}">${STAR}</span>`).join('')}</span>`;   // stars from `from` up have just been earned
+async function playGame(game, rounds = 0, at) {         // rounds 0: keep going until the child leaves or time is up. at: the level picked from the cards
+  const g = G(game.id, game.max);
   for (let i = 0; !rounds || i < rounds; i++) {
     stage.innerHTML = ''; stage.className = ''; $('#finish').hidden = true;
-    coach(null); novice = G(game.id, game.max).plays < 3;   // new to this game: show the move straight away
-    const res = await game.play(G(game.id, game.max).lvl) || {};
+    const lvl = at == null ? g.lvl : at, had = starsOf(g, lvl);
+    if (at != null) $('#steps').innerHTML = starRow(had);   // the level's three stars stay in view while it is played
+    coach(null); novice = g.plays < 3;                   // new to this game: show the move straight away
+    const t = Date.now(); cur = { id: game.id, t, q: game.max > 0 };   // free play has no middle to leave in
+    const res = await game.play(lvl) || {};
+    rec(game.id).s += secs(t); cur = null;
     D().rounds++;
-    const step = result(game.id, res.mistakes || 0, game.max);
-    if (step > 0) { party(); sfx.up(); await say('Wow! You are so good at this. Here comes something new!'); }
-    await wait(450);
-    if (!rounds && (timeUp() || dayDone())) return 'time';
+    const step = result(game.id, res.mistakes || 0, game.max, lvl), now = starsOf(g, lvl);
+    if (at == null && step > 0) { party(); sfx.up(); await say('Wow! You are so good at this. Here comes something new!'); }
+    if (at != null && now > had) { $('#steps').innerHTML = starRow(now, had); sfx.drop(); }
+    await wait(at != null && now > had ? 900 : 450);
+    if ((!rounds || at != null) && (timeUp() || dayDone())) return 'time';
+    if (at != null && had < 3 && now === 3) break;        // the third star: back to the cards, where the next level opens
   }
   return 'done';
 }
