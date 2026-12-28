@@ -304,7 +304,8 @@ function showGrown() {
 }
 
 /* ---------- buttons that are always there ---------- */
-for (const k of ['pointerup', 'click']) $('#back').addEventListener(k, () => { if (Date.now() - homeAt > 500) goHome(); });   // a second finger makes no click while a palm rests on the screen
+$('#back').addEventListener('click', goHome);
+$('#back').addEventListener('pointerup', e => { if (!e.isPrimary) goHome(); });   // a second finger makes no click while a palm rests on the screen
 $('#home').addEventListener('click', e => { if (Date.now() - homeAt < 500) e.stopPropagation(); }, true);   // the second tap of a double tap on Home opens nothing
 $('#again').addEventListener('click', () => say(lastAsk));
 $('#today').addEventListener('click', startToday);
