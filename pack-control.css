@@ -1,0 +1,84 @@
+/* Play Time pack "control": Freeze!, Fish not shark, Jumbo says, Switch! Every class here begins with ctl-. */
+
+/* ---------- Freeze! ---------- */
+.ctl-fz { flex: 1; align-self: stretch; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.4vh, 12px); padding-bottom: clamp(8px, 3vh, 30px); --h: clamp(84px, min(26vw, 19vh), 168px); }
+.ctl-band { flex: none; height: var(--h); display: flex; align-items: center; justify-content: center; gap: clamp(6px, 2.4vw, 30px); }
+.ctl-note { flex: none; width: calc(var(--h) * .36); height: calc(var(--h) * .36); transition: transform .18s; }
+.ctl-note.ctl-hop { transform: translateY(-36%) rotate(-8deg); }
+.ctl-still .ctl-note { opacity: .3; filter: grayscale(1); }
+.ctl-sign { position: relative; flex: none; height: 100%; aspect-ratio: 24 / 25; margin: 0 calc(var(--h) * .26); transition: transform .18s; }
+.ctl-sign.ctl-hop { transform: translateY(-5%); }
+/* Jumbo's raised hand: it is there only while the music is off */
+.ctl-palm { position: absolute; left: 72%; bottom: 14%; width: 62%; height: 62%; opacity: 0; transform-origin: 30% 90%; }
+.ctl-still .ctl-palm { opacity: 1; animation: ctl-up .3s cubic-bezier(.2, 1.5, .4, 1); }
+.ctl-field { position: relative; flex: 1; min-height: 0; display: grid; border-radius: 28px; background: rgba(255, 255, 255, .5); }
+.ctl-still .ctl-field { background: rgba(43, 35, 80, .2); }
+.ctl-bub { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; touch-action: none; }
+.ctl-bub svg { display: block; width: var(--b); height: var(--b); transition: transform .2s, opacity .2s; }
+.ctl-bub[data-out] svg { transform: scale(1.4); opacity: 0; }
+.ctl-gone.ctl-still .ctl-bub svg { opacity: 0; transition: none; }
+.ctl-gold { position: absolute; z-index: 3; top: 50%; width: var(--b); height: var(--b); margin-top: calc(var(--b) / -2); }
+.ctl-gold svg { filter: drop-shadow(0 6px 0 rgba(43, 35, 80, .16)); }
+@media (prefers-reduced-motion: no-preference) {
+  .ctl-bub:not([data-out]) svg { animation: ctl-bob 3.2s ease-in-out var(--d, 0s) infinite; }
+  .ctl-still .ctl-bub svg { animation-play-state: paused; }
+}
+@keyframes ctl-bob { 50% { transform: translateY(-5%) scale(1.03); } }
+@keyframes ctl-up { from { transform: scale(.6) rotate(-25deg); } }
+
+/* ---------- Fish, not shark ---------- */
+.ctl-sea { position: relative; flex: 1; align-self: stretch; min-height: 0; overflow: hidden; border-radius: 28px; background: var(--grain), linear-gradient(#C4E7FF, #7CC6F5); box-shadow: var(--down); --f: min(46vw, 44vh); }
+.ctl-waves { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ctl-weed, .ctl-shell { position: absolute; bottom: 6px; width: clamp(44px, 12vmin, 96px); height: clamp(44px, 12vmin, 96px); }
+.ctl-weed { left: 10px; }
+.ctl-shell { right: 12px; width: clamp(34px, 9vmin, 70px); height: clamp(34px, 9vmin, 70px); }
+/* the ones that were tapped collect here */
+.ctl-net { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: min(94%, 620px); height: clamp(46px, 9vh, 72px); display: flex; gap: 6px; align-items: center; justify-content: center; padding: 6px 14px; border-radius: 99px; background: rgba(255, 252, 243, .7); }
+.ctl-net i { flex: 1 1 0; min-width: 0; max-width: clamp(34px, 9vh, 60px); aspect-ratio: 1; }
+.ctl-swim { position: absolute; left: 50%; top: 57%; width: var(--f); height: var(--f); margin: calc(var(--f) / -2) 0 0 calc(var(--f) / -2); padding: calc(var(--f) * .08); touch-action: none; transition: transform .35s ease-out, opacity .3s; }
+.ctl-swim .pic { filter: var(--cut); }
+.ctl-swim.ctl-away { transform: translateX(42%) scale(.9); }
+.ctl-swim.ctl-off { transform: translateX(-70vw); opacity: 0; transition: transform .45s ease-in, opacity .45s; }
+.ctl-swim[data-done] { transform: scale(1.2); opacity: 0; }
+
+/* ---------- Jumbo says ---------- */
+.ctl-js { flex: 1; align-self: stretch; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 3vh, 30px); --f: min(38vw, 25vh); }
+.ctl-js.ctl-small { --f: min(19vw, 13vh); }
+.ctl-faces { flex: none; display: flex; align-items: flex-end; justify-content: center; gap: clamp(14px, 7vw, 100px); }
+/* the one who is speaking stands out; the other steps back */
+.ctl-face { width: var(--f); height: var(--f); padding: 5%; border-radius: 50%; opacity: .45; transform: scale(.8); }
+.ctl-face.ctl-on { opacity: 1; transform: none; background: radial-gradient(closest-side, rgba(255, 200, 61, .6) 70%, rgba(255, 200, 61, 0)); }
+.ctl-js .ctl-cards { --s: min(40vw, 38vh); }
+.ctl-cards .card { transition: none; }   /* the mark on a card comes and goes at once: it never lingers into the next order */
+.ctl-lock .card { opacity: .45; filter: grayscale(.8); }
+@media (prefers-reduced-motion: no-preference) {
+  .ctl-monkey.talk .pic { animation: ctl-chat .28s ease-in-out infinite alternate; }
+}
+/* a phone on its side: the play area is too low for faces above cards, so they stand side by side */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ctl-js { flex-direction: row; --f: min(19vw, 30vh); }
+  .ctl-js.ctl-small { --f: min(10vw, 16vh); }
+  .ctl-js .ctl-cards { --s: min(26vw, 44vh); }
+  .ctl-faces { gap: 2vw; }
+}
+@keyframes ctl-chat { to { transform: translateY(-5%) rotate(4deg); } }
+
+/* ---------- Switch! ---------- */
+.ctl-sw { flex: 1; align-self: stretch; min-height: 0; display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: clamp(8px, 1.6vw, 20px); padding: 4px 4px clamp(8px, 3vh, 26px); --p: min(22vw, 32vh); --m: min(17vw, 26vh); }
+.ctl-box { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 2vh, 18px); padding: clamp(8px, 2vh, 18px) 8px; border: 5px solid rgba(43, 35, 80, .22); border-radius: 30px; background: rgba(255, 255, 255, .72); }
+.ctl-box.ctl-glow { border-color: var(--sun); box-shadow: 0 0 0 6px var(--sun); }
+.ctl-mark { flex: none; width: var(--m); height: var(--m); filter: drop-shadow(0 4px 0 rgba(43, 35, 80, .16)); }
+.ctl-tray { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-content: flex-start; }
+.ctl-mini { width: calc(var(--m) * .36); height: calc(var(--m) * .36); animation: ctl-land .4s; }
+.ctl-mid { min-width: 0; min-height: 0; display: grid; place-items: center; }
+/* a card: its colour fills it, or (from the fourth level) the shape itself is coloured on plain paper */
+.ctl-cd { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 18%; background: var(--grain), var(--ctl-ink, var(--paper)); }
+.ctl-cd.ctl-plain { box-shadow: inset 0 0 0 3px rgba(43, 35, 80, .14); }
+.ctl-cd svg { display: block; width: 76%; height: 76%; }
+@media (orientation: portrait) {
+  .ctl-sw { grid-template: "a b" 1.1fr "m m" 1fr / 1fr 1fr; --p: min(36vw, 22vh); --m: min(30vw, 17vh); }
+  .ctl-box:first-child { grid-area: a; }
+  .ctl-box:last-child { grid-area: b; }
+  .ctl-mid { grid-area: m; }
+}
+@keyframes ctl-land { 40% { transform: scale(1.15); } }

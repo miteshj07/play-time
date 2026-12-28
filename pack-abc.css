@@ -1,0 +1,59 @@
+/* Play Time pack "abc": Letters, My name and the ABC train. Every class here begins with abc-. */
+
+/* one colour for every letter of a round, so the colour never gives the answer away */
+.abc-c0 { --abc: #F0483E; } .abc-c1 { --abc: #2A6FC9; } .abc-c2 { --abc: #2A8F47; } .abc-c3 { --abc: #7446D3; } .abc-c4 { --abc: #D9502F; }
+.abc-let { font-size: calc(var(--s) * .7); font-weight: 600; line-height: 1; color: var(--abc, var(--ink)); }
+
+/* the thing to look at, above the choices: it lies flat with a yellow edge, so it does not look like a card to tap */
+.abc-show { --m: min(56vw, 27vh); --s: var(--m); flex: none; width: var(--m); height: var(--m); display: grid; place-items: center; padding: calc(var(--m) * .08); border-radius: clamp(18px, 3vw, 32px); background: var(--grain), #FFF6D6; box-shadow: var(--down), inset 0 0 0 5px var(--sun); }
+.choices.abc-pick { --s: min(38vw, 31vh); }
+.choices.abc-pick.n3 { --s: min(29vw, 31vh); }
+
+/* names: wide cards in one column, every name on show printed at the same size */
+.abc-word, .choices.abc-names { --s: min(88vw, 640px); --h: min(24vh, 210px); }
+.abc-show.abc-word { --h: min(19vh, 160px); width: var(--s); height: var(--h); padding: 0 4%; }
+.choices.abc-names { --c: 1; }
+.choices.abc-names.n3 { --h: min(18vh, 160px); }
+.abc-names .card { height: var(--h); padding: 2% 5%; }
+.abc-names .card .pic { width: auto; height: 88%; aspect-ratio: 1; }
+.abc-name { font-size: min(calc(var(--h) * .6), calc(var(--s) * 1.15 / var(--n))); font-weight: 600; line-height: 1.1; white-space: nowrap; }
+.abc-name i { font-style: normal; color: var(--abc); }
+
+/* a phone held sideways leaves a low, wide play area: smaller cards, and three names side by side */
+@media (orientation: landscape) and (max-height: 500px) {
+  .abc-show { --m: 21vh; }
+  .choices.abc-pick, .choices.abc-pick.n3 { --s: min(29vw, 27vh); }
+  .abc-word, .choices.abc-names { --h: 20vh; }
+  .abc-show.abc-word { --h: 17vh; }
+  .choices.abc-names.n3 { --c: 3; --s: 30vw; --h: 30vh; }
+}
+
+/* letter tiles to drag, and the places they go */
+.abc-tray { flex: none; display: grid; grid-template-columns: repeat(var(--cols), var(--t)); gap: 10px; justify-content: center; margin-bottom: 4vh; }
+.abc-tile { position: relative; z-index: 2; width: var(--t); height: var(--t); display: grid; place-items: center; border-radius: 22%; background: var(--grain), var(--paper); box-shadow: var(--lift); font-size: calc(var(--t) * .68); font-weight: 600; line-height: 1; touch-action: none; cursor: grab; transition: transform .25s; }
+.abc-tile.held { z-index: 9; cursor: grabbing; box-shadow: 0 16px 16px rgba(43, 35, 80, .3); }
+.abc-tile[data-done] { visibility: hidden; }
+.abc-board { flex: none; display: flex; gap: 4px; padding: 8px; border-radius: 20px; background: rgba(255, 252, 243, .75); box-shadow: var(--down); }
+.abc-slot { flex: none; width: var(--u); height: calc(var(--u) * 1.5); display: grid; place-items: center; border-radius: calc(var(--u) * .2); background: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 3px rgba(43, 35, 80, .16); font-size: calc(var(--u) * 1.05); font-weight: 600; line-height: 1; color: rgba(43, 35, 80, .22); }
+.abc-slot.abc-next { box-shadow: inset 0 0 0 4px var(--sun2), 0 0 0 4px var(--sun); }
+.abc-slot.abc-in { background: #fff; box-shadow: inset 0 0 0 3px var(--leaf); color: var(--ink); animation: abc-pop .4s; }
+.abc-done .abc-slot { background: #E6F9EA; }
+.abc-hint { box-shadow: var(--lift), 0 0 0 9px var(--sun); }
+
+/* the train: the engine pulls to the left, so the wagons read in order from left to right */
+.abc-rail { flex: none; width: 100%; display: flex; justify-content: center; border-bottom: 5px solid rgba(43, 35, 80, .2); }
+.abc-train { display: flex; align-items: flex-end; gap: 6px; background: linear-gradient(var(--ink), var(--ink)) no-repeat 60% calc(100% - var(--u) * .3) / 80% 5px; transition: transform 1.4s ease-in; }
+.abc-train.abc-off { transform: translateX(-130vw); }
+.abc-loco { flex: none; width: calc(var(--u) * .6); height: calc(var(--u) * .6); }
+.abc-wag { position: relative; flex: none; width: calc(var(--u) - 6px); height: calc(var(--u) * .74); margin-bottom: calc(var(--u) * .13); display: grid; place-items: center; border-radius: calc(var(--u) * .14); background: var(--grain), var(--w, var(--tomato)); box-shadow: inset 0 calc(var(--u) * -.07) 0 rgba(0, 0, 0, .16); color: #fff; font-size: calc(var(--u) * .58); font-weight: 600; line-height: 1; touch-action: none; }
+.abc-wag:nth-child(3) { --w: #2A6FC9; } .abc-wag:nth-child(4) { --w: #2A8F47; } .abc-wag:nth-child(5) { --w: #7446D3; }
+.abc-wag::before, .abc-wag::after { content: ""; position: absolute; bottom: calc(var(--u) * -.13); width: calc(var(--u) * .24); height: calc(var(--u) * .24); border-radius: 50%; background: radial-gradient(#fff 0 26%, var(--ink) 30%); }
+.abc-wag::before { left: 9%; } .abc-wag::after { right: 9%; }
+.abc-gap:not(.abc-in) { background: rgba(255, 255, 255, .7); box-shadow: none; outline: 4px dashed rgba(43, 35, 80, .3); outline-offset: -4px; }
+.abc-gap.abc-hint { outline-color: var(--sun2); box-shadow: 0 0 0 9px var(--sun); }
+.abc-wag.abc-in { animation: abc-pop .4s; }
+.abc-wag.abc-lit { top: calc(var(--u) * -.08); box-shadow: inset 0 calc(var(--u) * -.07) 0 rgba(0, 0, 0, .16), 0 0 0 5px var(--sun); }
+
+@keyframes abc-pop { 40% { transform: scale(1.12); } }
+@keyframes abc-hint { 50% { box-shadow: var(--lift), 0 0 0 15px var(--sun); } }
+@media (prefers-reduced-motion: no-preference) { .abc-tile.abc-hint, .abc-slot.abc-hint { animation: abc-hint 1s ease-in-out infinite; } }

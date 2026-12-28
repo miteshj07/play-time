@@ -21,7 +21,7 @@ async function teach(th, it) {
 function wordsGame(key) {
   const th = THEMES[key], q = th.q || (w => `Find the ${w}!`);
   return { id: 'w_' + key, name: th.name, art: th.icon ? pic(th.icon) : form('star', INK.yellow), group: 'words', max: 4, theme: key,
-    async play(lvl) {
+    play: async lvl => ({ mistakes: await asks([2, 2, 3, 4, 4][lvl], async () => {
       const it = nextWord(th.items, lastOf[key]); lastOf[key] = it[0];
       if (!W(it[0]).n) await teach(th, it);
       const n = [2, 2, 3, 4, 6][lvl] - 1;              // level 0: two pictures ... level 4: six
@@ -33,24 +33,23 @@ function wordsGame(key) {
       const items = shuffle([{ html: art(th, it[0]), ok: true }, ...shuffle(pool).slice(0, n).map(o => ({ html: art(src, o[0]), wrong: `That is ${naming(src, o[1])}.` }))]);
       const mistakes = await choose({ prompt: q(it[1]), praise: `Yes! ${cap(it[1])}!`, items });
       grade(it[0], !mistakes);
-      return { mistakes };
-    } };
+      return mistakes;
+    }) }) };
 }
 
 /* ---------- who says moo? ---------- */
 const soundsGame = { id: 'sounds', name: 'Who says it?', art: pic('cow'), group: 'think', max: 4,
-  async play(lvl) {
+  play: async lvl => ({ mistakes: await asks([2, 2, 3, 3, 4][lvl], () => {
     const pool = SOUNDS.slice(0, 4 + lvl * 3), t = fresh(pool, 'sounds'), n = [2, 2, 3, 3, 4][lvl];
     const opts = shuffle([t, ...shuffle(pool.filter(x => x !== t)).slice(0, n - 1)]);
-    const mistakes = await choose({ prompt: `Who says ${t[1]}?`, praise: `Yes! The ${t[0]} says ${t[1]}!`,
+    return choose({ prompt: `Who says ${t[1]}?`, praise: `Yes! The ${t[0]} says ${t[1]}!`,
       items: opts.map(o => ({ html: pic(o[0]), ok: o === t, wrong: `The ${o[0]} says ${o[1]}.` })) });
-    return { mistakes };
-  } };
+  }) }) };
 
 /* ---------- drag each picture onto its shadow ---------- */
 const shadowsGame = { id: 'shadows', name: 'Shadows', art: pic('magnifier'), group: 'think', max: 4,
-  async play(lvl) {
-    const [k, n] = [[1, 2], [2, 2], [3, 3], [4, 4], [4, 4]][lvl];                      // pictures to place, shadows shown
+  play: async lvl => ({ mistakes: await asks(lvl ? 6 : 2, async () => {      // one picture and two shadows would be a coin toss: the first level asks three times
+    const [k, n] = [[1, 2], [2, 3], [3, 3], [4, 4], [4, 4]][lvl];                      // pictures to place, shadows shown
     const src = lvl === 4 ? THEMES[pick(['animals', 'rides'])].items.slice(0, 14) : PICS();   // last level: one family, so the shapes are alike
     const set = shuffle(src).slice(0, n), top = el('div', 'row'), bot = el('div', 'row');
     stage.append(top, bot);
@@ -69,9 +68,9 @@ const shadowsGame = { id: 'shadows', name: 'Shadows', art: pic('magnifier'), gro
         return true;
       });
     })));
-    await wait(1000); sfx.win(); await say('You found every shadow!');
-    return { mistakes: Math.min(mistakes, 3) };
-  } };
+    await wait(1000); sfx.win(); if (k > 1) await say('You found every shadow!');
+    return Math.min(mistakes, 3);
+  }) }) };
 
 /* ---------- sort into two bins: first by kind, then by colour, then by size ---------- */
 const sortGame = { id: 'sort', name: 'Sort', art: pic('basket'), group: 'think', max: 6,
@@ -156,7 +155,7 @@ const countGame = { id: 'count', name: 'Count', art: pic('abacus'), group: 'thin
 
 /* ---------- opposites: one new pair at a time, shown and named before it is asked ---------- */
 const oppGame = { id: 'opposites', name: 'Opposites', art: `<span class="mini3 bs">${pic('ball')}${pic('ball')}</span>`, group: 'think', max: OPP.length - 1,
-  async play(lvl) {
+  play: async lvl => ({ mistakes: await asks(2, async () => {
     const open = OPP.slice(0, lvl + 1), newest = open[lvl], o = S.seen['o_' + newest.a] ? fresh(open, 'opp') : newest;
     const made = o.make(), cards = [{ html: made[0], w: o.a }, { html: made[1], w: o.b }], side = rand(2), want = cards[side], cls = o.wide ? 'wide' : '';
     if (!S.seen['o_' + o.a]) {
@@ -165,14 +164,13 @@ const oppGame = { id: 'opposites', name: 'Opposites', art: `<span class="mini3 b
       for (let k = 0; k < 2; k++) { shown[k].classList.add('glow'); await say(cap(cards[k].w) + '.'); await wait(450); shown[k].classList.remove('glow'); }
       row.remove(); S.seen['o_' + o.a] = 1; save();
     }
-    const mistakes = await choose({ prompt: o.q ? o.q[side] : `Which one is ${want.w}?`, praise: `Yes! ${cap(want.w)}!`, cls,
+    return choose({ prompt: o.q ? o.q[side] : `Which one is ${want.w}?`, praise: `Yes! ${cap(want.w)}!`, cls,
       items: shuffle(cards).map(c => ({ html: c.html, ok: c === want, wrong: o.q ? 'Try the other one.' : `That one is ${c.w}.` })) });
-    return { mistakes };
-  } };
+  }) }) };
 
 /* ---------- what comes next? ---------- */
 const patternGame = { id: 'patterns', name: 'What comes next?', art: `<span class="mini3">${blob('red')}${blob('blue')}${blob('red')}</span>`, group: 'think', max: 4, age: 3,
-  async play(lvl) {
+  play: async lvl => ({ mistakes: await asks(lvl < 4 ? 2 : 3, async () => {   // few answers to pick from, so a round asks more than once
     const unit = ['AB', 'AB', 'AAB', 'ABB', 'ABC'][lvl].split('');
     const syms = lvl === 0 ? shuffle(['red', 'blue', 'yellow', 'green']).slice(0, 3).map(c => blob(c)) : shuffle(PICS()).slice(0, 3).map(x => pic(x[0]));
     const at = ch => syms[ch.charCodeAt(0) - 65], cut = rand(unit.length), want = at(unit[cut]);
@@ -182,12 +180,12 @@ const patternGame = { id: 'patterns', name: 'What comes next?', art: `<span clas
     const mistakes = await choose({ prompt: 'What comes next?', praise: 'Yes! That one comes next!',
       items: opts.map(o => ({ html: o, ok: o === want, wrong: 'Look at the line again.' })) });
     $('.q', strip).outerHTML = `<span class="in">${want}</span>`; await wait(700);
-    return { mistakes };
-  } };
+    return mistakes;
+  }) }) };
 
 /* ---------- where is it? a picture hides under a box; later the boxes swap places ---------- */
-const hideGame = { id: 'hide', name: 'Where is it?', art: pic('box'), group: 'think', max: 4,
-  async play(lvl) {
+const hideGame = { id: 'hide', name: 'Hide and find', art: pic('box'), group: 'think', max: 4,
+  play: async lvl => ({ mistakes: await asks([2, 3, 3, 3, 4][lvl], async () => {
     const [n, swaps] = [[2, 0], [3, 0], [3, 1], [3, 2], [4, 3]][lvl], it = fresh(PICS(), 'hide'), home = rand(n), pos = [...Array(n).keys()];
     const row = el('div', 'boxes'); stage.append(row);
     const slots = pos.map(k => { const s = el('button', 'slot up', (k === home ? pic(it[0], 'prize') : '') + pic('box', 'lid')); row.append(s); return s; });
@@ -206,8 +204,8 @@ const hideGame = { id: 'hide', name: 'Where is it?', art: pic('box'), group: 'th
       mistakes++; sfx.bad(); setTimeout(() => { s.classList.remove('up'); busy = false; }, 900);
     }))));
     await say(`Yes! Here is the ${it[1]}!`);
-    return { mistakes };
-  } };
+    return mistakes;
+  }) }) };
 
 /* ---------- pairs: look, remember, find two the same ---------- */
 const pairsGame = { id: 'pairs', name: 'Pairs', art: `<span class="mini3">${pic('star')}${pic('star')}</span>`, group: 'think', max: 3, age: 3,
@@ -309,7 +307,10 @@ function board() {
   const follow = move => {                           // call move() for every touch that is down
     let down = 0;
     c.addEventListener('pointerdown', e => { down++; move(at(e)); });
-    c.addEventListener('pointermove', e => { if (down) move(at(e)); });
+    c.addEventListener('pointermove', e => {
+      if (down && e.pointerType === 'mouse' && !e.buttons) { down = 0; return move(null); }   // the mouse button was let go outside the board
+      if (down) move(at(e));
+    });
     for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, () => { down = Math.max(0, down - 1); move(null); });
   };
   const path = (pts, width, colour) => { x.strokeStyle = colour; x.lineWidth = width; x.beginPath(); pts.forEach((p, k) => k ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); x.stroke(); };
@@ -427,7 +428,7 @@ const drawGame = { id: 'draw', name: 'Draw', art: pic('crayon'), group: 'hands',
     const wipe = el('button', 'ink wipe', 'Wipe'); wipe.addEventListener('pointerdown', B.clear); pal.append(wipe);
     stage.append(pal); ask('Draw anything you like!');
     coach(() => { if (drawn) return null; const o = B.c.getBoundingClientRect(), q = (x, y) => ({ x: o.left + B.w * x, y: o.top + B.h * y }); return { path: [q(.3, .55), q(.42, .35), q(.55, .6), q(.7, .4)] }; }, true);
-    $('#finish').hidden = false; await tapped($('#finish'));
+    $('#finish').hidden = false; await Promise.race([tapped($('#finish')), (async () => { while (!timeUp() && !dayDone()) await wait(5000); })()]);   // a drawing has no end of its own, so the limit ends it
     sfx.win(); party(16); await say('What a lovely picture!');
     return { mistakes: 0 };
   } };
@@ -461,3 +462,12 @@ const musicGame = { id: 'music', name: 'Music', art: pic('notes'), group: 'hands
   } };
 
 const GAMES = [...Object.keys(THEMES).map(wordsGame), soundsGame, shadowsGame, sortGame, feedGame, countGame, oppGame, hideGame, puzzleGame, pairsGame, patternGame, popGame, traceGame, dotsGame, drawGame, musicGame];
+/* The shelf each of these sits on, the level each age begins at (ages 2, 3, 4, 5), and what it builds. Newer games (the pack-*.js files) say these themselves. */
+const SET = {
+  sounds: ['music', [0, 1, 2, 3], 'Listening and animal sounds'], shadows: ['think', [0, 1, 2, 3], 'Matching shapes by eye'], sort: ['think', [0, 1, 3, 4], 'Sorting by kind, colour and size'],
+  opposites: ['think', [0, 1, 4, 6], 'Describing words'], puzzle: ['think', [0, 1, 2, 2], 'Fitting parts into a whole'], feed: ['numbers', [0, 1, 3, 4], 'Counting out a number of things'],
+  count: ['numbers', [0, 1, 3, 4], 'Counting one by one'], patterns: ['numbers', [0, 0, 1, 3], 'Seeing what repeats'], hide: ['memory', [0, 1, 2, 3], 'Remembering where a thing went'],
+  pairs: ['memory', [0, 0, 1, 2], 'Remembering where things are'], pop: ['hands', [0, 1, 2, 3], 'Aiming a finger, and waiting for the right one'], trace: ['hands', [0, 2, 4, 6], 'The strokes that come before writing'],
+  dots: ['hands', [0, 0, 2, 3], 'Drawing lines to a target, in number order'], draw: ['hands'], music: ['music', [0, 1, 2, 3], 'Listening and copying a tune'],
+};
+GAMES.forEach(g => { const [group, from, skill] = SET[g.id] || ['words', [0, 1, 2, 3], 'New words']; Object.assign(g, { group, from, skill }); });

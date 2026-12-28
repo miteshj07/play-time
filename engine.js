@@ -6,17 +6,27 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const rand = n => Math.floor(Math.random() * n), pick = a => a[rand(a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const cap = s => s[0].toUpperCase() + s.slice(1), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const stage = $('#stage');
 
 /* ---------- saved on this device only ---------- */
-const KEY = 'playtime2';
-const FRESH = () => ({ name: '', age: 2, cap: 10, dayCap: 20, voice: '', slow: false, sound: true, open: false, setup: false, w: {}, g: {}, days: {}, wk: {}, stickers: [], seen: {}, off: {} });
+/* Each child has their own record. KIDS lists the records and says whose turn it is; with one child nothing more is asked. */
+const KIDS = (() => { try { const k = JSON.parse(localStorage.getItem('playtime.kids')); if (k && k.list.includes(k.on)) return k; } catch (e) { /* none saved yet */ } return { on: 'playtime2', list: ['playtime2'] }; })();
+const KEY = KIDS.on, AGES = [2, 3, 4, 5];
+const FRESH = () => ({ name: '', age: 2, face: '', all: false, cap: 10, dayCap: 20, voice: '', slow: false, sound: true, open: false, setup: false, w: {}, g: {}, days: {}, wk: {}, stickers: [], seen: {}, off: {} });
 let S = FRESH();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode: play without saving */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
 const day = (off = 0) => { const d = new Date(); d.setDate(d.getDate() + off); return d.toLocaleDateString('en-CA'); };   // 2026-12-24
 const D = () => S.days[day()] || (S.days[day()] = { ms: 0, rounds: 0, sessions: 0 });
+const kidOf = key => { let s = {}; try { s = JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { /* unreadable: shown as new */ } return { key, name: s.name || '', age: s.age || 2, face: s.face || '' }; };
+const keepKids = () => { try { localStorage.setItem('playtime.kids', JSON.stringify(KIDS)); } catch (e) { /* private mode */ } };
+function turnOf(key) {                                  // another child's turn: their own age, words, levels and stickers
+  save(); KIDS.on = key; if (!KIDS.list.includes(key)) KIDS.list.push(key);
+  keepKids(); try { sessionStorage.setItem('playtime.picked', '1'); } catch (e) { /* private mode */ }
+  location.reload();
+}
+function dropKid(key) { KIDS.list = KIDS.list.filter(k => k !== key); try { localStorage.removeItem(key); } catch (e) { /* private mode */ } keepKids(); }   // not for the child who is playing: that record is in use
 
 /* ---------- the week's record, for the grown-ups' review: what was played, how it went, what changed. Eight weeks are kept. ---------- */
 const weekOf = (off = 0) => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + off * 7); return d.toLocaleDateString('en-CA'); };   // the Monday the week starts on
@@ -29,7 +39,7 @@ const rec = id => WK().g[id] || (WK().g[id] = { r: 0, c: 0, m: 0, q: 0, s: 0, up
 
 /* ---------- words: each has a strength from 0 (new) to 4 (knows it well) ---------- */
 const W = id => S.w[id] || (S.w[id] = { s: 0, n: 0, d: '' });
-const startWords = () => S.age >= 3 ? 4 : 3;
+const startWords = () => [3, 4, 10, 14][clamp(S.age, 2, 5) - 2];   // four and five year olds know the easy words already: more are open from the start
 /* Words open one at a time: the next arrives only when every word before it is solid (strength 2 or more). */
 function unlocked(list) {
   let n = Math.min(list.length, startWords());
@@ -52,10 +62,13 @@ function grade(id, clean) { const w = W(id); w.n++; w.d = day(); w.s = clamp(w.s
 
 /* ---------- levels: a clean round earns one of a level's three stars, and the third star opens the next level.
    Jumbo suggests a level (lvl): the next one after the third star or three clean rounds, the one before after two messy rounds in a row. ---------- */
-const G = (id, max = 0) => S.g[id] || (S.g[id] = { lvl: S.age >= 3 && max >= 2 ? 1 : 0, ok: 0, bad: 0, plays: 0 });
+/* A game says where each age begins (from: [age 2, 3, 4, 5]): an older child skips the first steps, which stay open to go back to. */
+const startAt = (id, max) => { const g = GAMES.find(x => x.id === id), f = g && g.from; return Math.min(max, f ? f[clamp(S.age, 2, 5) - 2] || 0 : S.age >= 3 && max >= 2 ? 1 : 0); };
+const G = (id, max = 0) => S.g[id] || (S.g[id] = { lvl: startAt(id, max), s0: startAt(id, max), ok: 0, bad: 0, plays: 0 });   // s0: the levels below it were skipped for the child's age, not won
+const forAge = g => S.all || (g.age || 2) <= S.age || !!(S.g[g.id] || {}).plays;      // a game for older children waits until the age goes up, or a grown-up shows them all; one already played stays on the shelf
 const topOf = g => Math.max(g.top || 0, g.lvl);          // the highest level opened so far: it never closes again
-const starsOf = (g, k) => k < topOf(g) ? 3 : g.st && g.st[k] || 0;
-function result(id, mistakes, max, at) {                // at: the level that was played, when it was picked from the cards
+const starsOf = (g, k) => k >= (g.s0 || 0) && k < topOf(g) ? 3 : g.st && g.st[k] || 0;
+function result(id, mistakes, max, at) {                // at: the level that was played, when it was lifted from the cards
   const g = G(id, max), w = rec(id), here = at == null || at === g.lvl; let step = 0;
   if (at == null) at = g.lvl;
   g.plays++; w.r++;
@@ -75,7 +88,7 @@ function result(id, mistakes, max, at) {                // at: the level that wa
 /* ---------- leaving a game cancels everything it was waiting for ---------- */
 let run = 0;
 const live = p => { const r = run; return new Promise(res => p.then(v => { if (r === run) res(v); })); };
-const wait = ms => live(new Promise(r => setTimeout(r, ms)));
+const wait = ms => live(new Promise(r => setTimeout(() => document.hidden ? document.addEventListener('visibilitychange', r, { once: true }) : r(), ms)));   // locked, or another app in front: the game holds where it is
 const tapped = node => live(new Promise(r => node.addEventListener('pointerdown', r, { once: true })));
 
 /* ---------- the voice: one sentence at a time, never talking over itself ---------- */
@@ -100,7 +113,7 @@ function say(text) {            // resolves when the words are finished
   return live(new Promise(res => {
     if (!text) return res();
     const quiet = Math.min(2200, 400 + text.length * 40);          // with no voice: time to read the words instead
-    if (!synth || !S.sound) return setTimeout(res, quiet);
+    if (!synth || !S.sound || document.hidden) return setTimeout(res, quiet);
     const u = new SpeechSynthesisUtterance(text), v = bestVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
     u.rate = S.slow ? .72 : .9; u.pitch = 1.08; u.onstart = () => { spoke = true; };
@@ -120,7 +133,7 @@ const sayGently = t => { if (Date.now() - saidAt > 2500) { saidAt = Date.now(); 
 let cur = null;                                         // the round being played, so that leaving in the middle of it can be recorded
 const secs = t => Math.min(180, Math.round((Date.now() - t) / 1000));   // ponytail: a round left open in the background counts as three minutes at most
 function stopAll() {
-  run++; speaking = null; if (synth) synth.cancel(); $('.guide').classList.remove('talk'); coach(null);
+  run++; speaking = null; if (synth) synth.cancel(); $('.guide').classList.remove('talk'); coach(null); if (lifted) lifted.off();
   if (cur) { const w = rec(cur.id); if (cur.q) w.q++; w.s += secs(cur.t); cur = null; save(); }
 }
 
@@ -173,29 +186,50 @@ function sparkAt(x, y, n = 9, far = 110) {
   }
 }
 function burst(node) { const r = node.getBoundingClientRect(); sparkAt(r.left + r.width / 2, r.top + r.height / 2); }
+let deaf = false;                                       // the second tap of a double tap on a level card is not an answer
+stage.addEventListener('pointerdown', e => { if (deaf) e.stopImmediatePropagation(); }, true);
 /* Every touch does something: an empty part of the page answers with a few sparks. */
 stage.addEventListener('pointerdown', e => { if (e.target === stage) { sparkAt(e.clientX, e.clientY, 5, 44); sfx.tap(); } });
 /* Things in the scenery that answer a tap with a wiggle and a note. */
 function boop(node, sound) { node.classList.remove('boop'); void node.offsetWidth; node.classList.add('boop'); sound(); }
 const wobble = node => { node.classList.add('no'); setTimeout(() => node.classList.remove('no'), 550); };
 
-/* ---------- dragging: the picture follows the finger; onDrop says whether it was accepted ---------- */
+/* ---------- dragging: the picture follows the finger; onDrop says whether it was accepted.
+   Children under three tap more than they drag, so a piece that is tapped is lifted up too: the next touch says where it goes. ---------- */
+let lifted = null;
 function drag(node, onDrop) {
-  let sx = 0, sy = 0, id = null;
+  let sx = 0, sy = 0, x0 = 0, y0 = 0, far = 0, id = null;
+  node.classList.add('dragme');
   node.addEventListener('pointerdown', e => {
     if (node.dataset.done || id !== null) return;
+    if (lifted) lifted.off();                       // picked up again: it follows the finger, and no longer waits for a touch
     const m = new DOMMatrix(getComputedStyle(node).transform);     // if it is still gliding home, pick it up where it is
-    id = e.pointerId; sx = e.clientX - m.m41; sy = e.clientY - m.m42;
+    id = e.pointerId; sx = e.clientX - m.m41; sy = e.clientY - m.m42; x0 = e.clientX; y0 = e.clientY; far = 0;
     try { node.setPointerCapture(id); } catch (err) { /* a touch is captured anyway */ }
     node.classList.add('held'); node.style.transition = 'none'; sfx.tap();
   });
-  node.addEventListener('pointermove', e => { if (e.pointerId === id) node.style.transform = `translate(${e.clientX - sx}px,${e.clientY - sy}px) scale(1.1)`; });
+  node.addEventListener('pointermove', e => { if (e.pointerId !== id) return; far = Math.max(far, Math.hypot(e.clientX - x0, e.clientY - y0)); node.style.transform = `translate(${e.clientX - sx}px,${e.clientY - sy}px) scale(1.1)`; });
   const end = e => {
     if (e.pointerId !== id) return;
     id = null; node.classList.remove('held');
-    const r = node.getBoundingClientRect(), p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    if (far < 10 && e.type === 'pointerup') {       // a tap, not a drag: it waits, glowing, for a touch on the place it should go
+      const r0 = run, off = () => { document.removeEventListener('pointerdown', go, true); node.classList.remove('picked'); if (lifted && lifted.node === node) lifted = null; };
+      const go = ev => {
+        if (r0 !== run || !node.isConnected || node.dataset.done) return off();
+        if (node.contains(ev.target)) return;        // touched again: still lifted up
+        off();
+        if (ev.target.closest && ev.target.closest('.dragme')) return;   // another piece was touched: that one is lifted up instead
+        const r = node.getBoundingClientRect();
+        node.style.transform = `translate(${ev.clientX - r.left - r.width / 2}px,${ev.clientY - r.top - r.height / 2}px)`;
+        if (!onDrop({ x: ev.clientX, y: ev.clientY })) node.style.transform = '';
+      };
+      node.style.transition = ''; node.style.transform = ''; if (lifted) lifted.off();
+      lifted = { node, off }; node.classList.add('picked'); document.addEventListener('pointerdown', go, true);
+      return;
+    }
+    const r = node.getBoundingClientRect(), p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };   // measured before the glide is switched back on
     node.style.transition = '';
-    if (!onDrop(p)) node.style.transform = '';      // not accepted: glide back
+    if (e.type === 'pointercancel' || !r.width || !onDrop(p)) node.style.transform = '';      // not accepted, or the touch was taken away, or the game was left: glide back
   };
   node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end);
 }
@@ -220,7 +254,7 @@ function showHand(m) {                                  // { tap: a thing on the
     { duration: clamp(1100 + all * 2.4, 1700, 3400), iterations: 2, easing: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'steps(4, jump-none)' : 'ease-in-out' }).onfinish = () => h.remove();
 }
 /* move() says what to do next, or nothing. It is acted out at once when `soon`, and again whenever no finger has touched for a while. */
-function coach(move, soon, gap = 9000) {
+function coach(move, soon, gap = 7000) {
   const n = ++coachN, r = run, began = Date.now(); let shown = 0;
   if (hand) hand.remove();
   if (move) (function tick() {
@@ -237,13 +271,14 @@ function coach(move, soon, gap = 9000) {
 function choose({ prompt, praise, items, cls = '' }) {
   return live(new Promise(res => {
     const row = el('div', `choices n${items.length} ${cls}`); stage.append(row);
-    let wrong = 0, openAt = Date.now() + 500, hinting = false, over = false;
+    let wrong = 0, openAt = Date.now() + 500, hinting = false, over = false, asking = S.age < 4;   // under four, touches made while Jumbo is still asking are play, not answers
     const right = () => btns[items.findIndex(x => x.ok)];
     const btns = items.map((it, i) => {
       const b = el('button', 'card', it.html); row.append(b);
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) b.animate([{ transform: 'translateY(34px) rotate(-5deg) scale(.86)' }, { transform: 'none' }], { duration: 400, delay: i * 60, easing: 'cubic-bezier(.2, 1.3, .4, 1)', fill: 'backwards' });   // dealt onto the table, one after another
       b.addEventListener('pointerdown', async () => {
         if (over || Date.now() < openAt) return;
+        if (asking) return sfx.tap();
         if (it.ok) { over = true; b.classList.add('yes'); sfx.good(); burst(b); await say(praise); return res(wrong); }
         if (hinting) return;                           // the hint is still being said: another wrong tap must not restart it
         wrong++; hinting = true; openAt = Date.now() + 500; wobble(b); sfx.bad();
@@ -252,7 +287,7 @@ function choose({ prompt, praise, items, cls = '' }) {
       });
       return b;
     });
-    ask(prompt);
+    ask(prompt).then(() => { asking = false; });
     coach(() => !over && { tap: right() }, (S.seen.taps = (S.seen.taps || 0) + 1) <= 3, 14000);   // the first three times ever, show that a picture is for tapping
     (async () => {                                     // nothing touched for a while: ask again, then show where to look
       for (let idle = 0, nudges = 0; !over;) {
@@ -264,6 +299,14 @@ function choose({ prompt, praise, items, cls = '' }) {
   }));
 }
 
+/* With two pictures a guess is right half the time, so a round asks three times there (twice with three or four pictures, once with more):
+   one lucky tap must not earn a star. one() asks a single question on an empty stage and resolves with its wrong taps. */
+async function asks(choices, one) {
+  let m = 0;
+  for (let k = choices <= 2 ? 3 : choices <= 4 ? 2 : 1; k--;) { stage.innerHTML = ''; m += await one(); if (k) await wait(300); }
+  return m;
+}
+
 /* ---------- one game, round after round ---------- */
 let t0 = 0, since = 0;                                  // when this sitting began; when the game screen was last opened
 const SITTING = 2 * 3600e3;                             // a gap this long starts a new sitting
@@ -272,7 +315,7 @@ const playedToday = () => D().ms + (since ? Date.now() - since : 0);
 const dayDone = () => S.dayCap > 0 && playedToday() >= S.dayCap * 60000 + (D().more || 0);   // today's play time is used up: Jumbo sleeps until tomorrow
 const STAR = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z"/></svg>';
 const starRow = (n, from = n) => `<span class="stars">${[0, 1, 2].map(i => `<span class="star${i < n ? ' on' : ''}${i >= from && i < n ? ' new' : ''}">${STAR}</span>`).join('')}</span>`;   // stars from `from` up have just been earned
-async function playGame(game, rounds = 0, at) {         // rounds 0: keep going until the child leaves or time is up. at: the level picked from the cards
+async function playGame(game, rounds = 0, at) {         // rounds 0: keep going until the child leaves or time is up. at: the level lifted from the cards
   const g = G(game.id, game.max);
   for (let i = 0; !rounds || i < rounds; i++) {
     stage.innerHTML = ''; stage.className = ''; $('#finish').hidden = true;

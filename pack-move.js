@@ -1,0 +1,87 @@
+/* Two games that happen away from the screen. Jumbo asks, the child does it in the room, then taps the thumb.
+   Nothing here can be checked by the app, so nothing can be wrong: at the end a grown-up or the child says how it went, and that moves the level. */
+(() => {
+  for (const id of 'clap nose foot hello raisedhand ear mouth eyes hug chair dancer frog rabbit elephant bird cat duck giraffe snail runner walker yoga footprints leg muscle thumbsup happy tired thinking magnifier spoon cup shoe ball book socks teddy bottle plate bowl cap toothbrush gem pencil wheel rock shirt fork bell sofa coat glass'.split(' '))
+    if (!ALL_PICS.includes(id)) ALL_PICS.push(id);
+
+  const root = cls => { const r = el('div', 'mov-root fit ' + (cls || '')); stage.append(r); return r; };
+  /* One thing to do. pics: what to show. Resolves when the thumb is tapped; the thumb only comes once there has been time to do it. */
+  async function task(text, pics, hold, first) {
+    stage.innerHTML = '';
+    const r = root(), card = el('div', 'mov-card n' + pics.length, pics.join('')), btn = el('button', 'mov-btn', pic('thumbsup') + '<b>Done!</b>');
+    r.append(card);
+    await ask(text);
+    await wait(hold);
+    r.append(btn); sfx.drop();
+    if (first) say('Tap the thumb when you have done it.');
+    coach(() => btn.isConnected && { tap: btn }, false, 12000);
+    await tapped(btn);
+    sfx.good(); burst(btn); await wait(350);
+  }
+  /* How did it go? The answer is the only measure there is. */
+  async function verdict(question, good, hard) {
+    stage.innerHTML = '';
+    const r = root('mov-ask'), row = el('div', 'mov-row');
+    const a = el('button', 'mov-btn', pic(good[0]) + `<b>${good[1]}</b>`), b = el('button', 'mov-btn', pic(hard[0]) + `<b>${hard[1]}</b>`);
+    a.dataset.ok = 1; row.append(a, b); r.append(row);
+    ask(question);
+    const easy = await live(new Promise(res => { a.addEventListener('pointerdown', () => res(true), { once: true }); b.addEventListener('pointerdown', () => res(false), { once: true }); }));
+    sfx.win(); await say(easy ? 'Well done!' : 'That is all right. Good try!');
+    return easy;
+  }
+  const two = (pool, key) => { const a = fresh(pool, key); let b; do b = pick(pool); while (b === a); return [a, b]; };
+  const low = s => s[0].toLowerCase() + s.slice(1, -1);          // "Clap your hands." -> "clap your hands"
+
+  const BODY = [['Clap your hands.', 'clap'], ['Touch your nose.', 'nose'], ['Stamp your feet.', 'foot'], ['Wave hello.', 'hello'], ['Reach up high.', 'raisedhand'], ['Touch your ears.', 'ear'],
+    ['Open your mouth wide.', 'mouth'], ['Blink your eyes.', 'eyes'], ['Give yourself a hug.', 'hug'], ['Sit down. Now stand up.', 'chair'], ['Turn around.', 'dancer']];
+  const ANIMAL = [['Jump like a frog.', 'frog'], ['Hop like a rabbit.', 'rabbit'], ['Stomp like an elephant.', 'elephant'], ['Flap your arms like a bird.', 'bird'], ['Crawl like a cat.', 'cat'],
+    ['Waddle like a duck.', 'duck'], ['Stretch up tall like a giraffe.', 'giraffe'], ['Curl up small like a snail.', 'snail']];
+  const COUNTED = [['Jump', 'frog'], ['Clap', 'clap'], ['Stamp your feet', 'foot'], ['Touch your toes', 'footprints'], ['Turn around', 'dancer']];
+  const ONE = BODY.filter(x => !x[0].includes('. '));            // one-sentence actions join up into "this, then that"
+  const STEADY = [['Stand on one foot. Count to five.', 'yoga'], ['Walk on your tiptoes.', 'footprints'], ['Walk backwards, three steps.', 'walker'], ['Hop on one foot, three times.', 'leg'],
+    ['Run on the spot.', 'runner'], ['Stand still like a statue. Count to five.', 'yoga'], ['Walk in a straight line, heel to toe.', 'footprints']];
+
+  const moveGame = { id: 'move', name: 'Move with Jumbo', art: pic('dancer'), group: 'hands', max: 5, age: 2, from: [0, 1, 3, 4], skill: 'Moving the whole body',
+    together: ['Put a line of tape on the floor and walk along it, then walk it backwards.', 'Roll a ball to each other, then try a gentle throw and catch with a soft toy.', 'Play statues: dance to a song and freeze when it stops.'],
+    async play(lvl) {
+      const n = lvl < 3 ? 3 : 2;                                   // three small things, or two longer ones
+      for (let k = 0; k < n; k++) {
+        if (lvl === 0) { const a = fresh(BODY, 'movB'); await task(a[0], [pic(a[1])], 3000, novice && !k); }
+        else if (lvl === 1) { const a = fresh(ANIMAL, 'movA'); await task(a[0], [pic(a[1])], 4000, false); }
+        else if (lvl === 2) { const a = fresh(COUNTED, 'movC'), c = 2 + rand(2); await task(`${a[0]} ${NUM[c]} times. ${cap(NUM.slice(1, c + 1).join(', '))}.`, Array(c).fill(pic(a[1])), 3500, false); }
+        else if (lvl === 3) { const [a, b] = two(ONE, 'movB'); await task(`${a[0].slice(0, -1)}, then ${low(b[0])}.`, [pic(a[1]), pic(b[1])], 5000, false); }
+        else if (lvl === 4) { const a = fresh(STEADY, 'movS'); await task(a[0], [pic(a[1])], 6000, false); }
+        else { const [a, b] = two(ONE, 'movB'), c = fresh(ANIMAL, 'movA'); await task(`${a[0].slice(0, -1)}, then ${low(b[0])}, then ${low(c[0])}.`, [pic(a[1]), pic(b[1]), pic(c[1])], 7000, false); }
+      }
+      return { mistakes: await verdict('Was that easy, or hard?', ['happy', 'Easy'], ['tired', 'Hard']) ? 0 : 2 };
+    } };
+
+  const THING = 'spoon cup shoe ball book socks teddy bottle plate bowl cap toothbrush'.split(' ');
+  const COLOUR = ['red', 'blue', 'yellow', 'green', 'orange', 'pink', 'white', 'black'];
+  const KIND = [['something round', form('circle', INK.blue)], ['something soft', pic('teddy')], ['something hard', pic('rock')], ['something long', pic('pencil')], ['something shiny', pic('gem')], ['something that rolls', pic('wheel')], ['something square', form('square', INK.green)]];
+  const USE = [['something you can wear', 'shirt'], ['something you eat with', 'fork'], ['something you can read', 'book'], ['something that makes a sound', 'bell'], ['something you drink from', 'glass'], ['something to sit on', 'sofa'], ['something that keeps you warm', 'coat']];
+  const BOTH = [['small', 'red'], ['soft', 'white'], ['big', 'blue'], ['round', 'yellow'], ['long', 'green'], ['small', 'black']];
+  Object.assign(WORD, { teddy: 'teddy', bottle: 'bottle', plate: 'plate', bowl: 'bowl', cap: 'cap', toothbrush: 'toothbrush', ...WORD });   // only the ones not named already
+  const a = w => (/^[aeiou]/.test(w) ? 'an ' : /s$/.test(w) ? '' : 'a ') + w;      // a spoon, an egg, socks
+
+  const findGame = { id: 'findit', name: 'Find it at home', art: pic('magnifier'), group: 'me', max: 6, age: 2, from: [0, 1, 3, 4], skill: 'Finding real things from a clue',
+    together: ['Take turns: your child names a colour and you find something of that colour.', 'At tidy-up time ask for things by clue: "Bring me something soft."', 'On a walk, look for three round things and three red things.'],
+    async play(lvl) {
+      const n = lvl < 4 ? 2 : 1; let found = 0;
+      for (let k = 0; k < n; k++) {
+        let text, pics;
+        if (lvl === 0) { const t = fresh(THING, 'finT'); text = `Find ${a(WORD[t])}.`; pics = [pic(t)]; }
+        else if (lvl === 1) { const c = fresh(COLOUR, 'finC'); text = `Find something ${c}.`; pics = [blob(c)]; }
+        else if (lvl === 2) { const t = fresh(KIND, 'finK'); text = `Find ${t[0]}.`; pics = [t[1]]; }
+        else if (lvl === 3) { const t = fresh(USE, 'finU'); text = `Find ${t[0]}.`; pics = [pic('magnifier')]; }
+        else if (lvl === 4) { const [x, y] = two(THING, 'finT'); text = `Find ${a(WORD[x])} and ${a(WORD[y])}.`; pics = [pic(x), pic(y)]; }
+        else if (lvl === 5) { const c = fresh(COLOUR.slice(0, 4), 'finC'), m = 2 + rand(2); text = `Find ${NUM[m]} things that are ${c}.`; pics = Array(m).fill(blob(c)); }
+        else { const t = fresh(BOTH, 'finB'); text = `Find something ${t[0]} and ${t[1]}.`; pics = [blob(t[1])]; }
+        await task(text + ' Bring it here, or point to it.', pics, 4000, novice && !k);
+        if (await verdict('Did you find it?', ['thumbsup', 'Found it!'], ['thinking', 'Not this time'])) found++;
+      }
+      return { mistakes: found === n ? 0 : n === 1 || !found ? 2 : 1 };
+    } };
+
+  GAMES.push(moveGame, findGame);
+})();

@@ -7,12 +7,26 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Play Time">
 <meta name="theme-color" content="#7CC6F5">
-<meta name="description" content="Calm learning games for ages 2 and 3. Free, no ads, no account, works with no internet.">
+<meta name="description" content="Calm learning games that grow with a child from age 2 to 5. Free, no ads, no account, works with no internet.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Play Time</title>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="pack-listen.css">
+<link rel="stylesheet" href="pack-sounds.css">
+<link rel="stylesheet" href="pack-abc.css">
+<link rel="stylesheet" href="pack-write.css">
+<link rel="stylesheet" href="pack-count.css">
+<link rel="stylesheet" href="pack-sums.css">
+<link rel="stylesheet" href="pack-think.css">
+<link rel="stylesheet" href="pack-plan.css">
+<link rel="stylesheet" href="pack-memory.css">
+<link rel="stylesheet" href="pack-control.css">
+<link rel="stylesheet" href="pack-hands.css">
+<link rel="stylesheet" href="pack-music.css">
+<link rel="stylesheet" href="pack-feel.css">
+<link rel="stylesheet" href="pack-move.css">
 </head>
 <body>
 
@@ -23,8 +37,16 @@
     <p>Jumbo the elephant has games for little hands and growing minds. Sit together for the first few days: it works best with you beside your child.</p>
     <label for="kid">Who is playing?</label>
     <input id="kid" maxlength="16" placeholder="Child's name (you can skip this)" autocomplete="off">
-    <div class="pickrow" id="ages"><span>Age</span><button class="chip on" data-age="2">2 years</button><button class="chip" data-age="3">3 years</button></div>
-    <button class="go" id="startBtn">Start playing</button>
+    <div class="pickrow" id="ages"><span>Age</span><button class="chip on" data-age="2">2</button><button class="chip" data-age="3">3</button><button class="chip" data-age="4">4</button><button class="chip" data-age="5">5</button></div>
+    <div class="pickrow" id="faces"><span>Picture</span></div>
+    <div class="pickrow center wide"><button class="chip" id="welcomeBack" hidden>Back</button><button class="go" id="startBtn">Start playing</button></div>
+  </div>
+</main>
+
+<main id="who" hidden>
+  <div class="hello-card">
+    <h1>Who is playing?</h1>
+    <div id="kids"></div>
   </div>
 </main>
 
@@ -41,6 +63,7 @@
     <button class="flower f2 toy" aria-label="Flower"><svg viewBox="-30 -30 60 92" aria-hidden="true"><path d="M0 16v44" stroke="#1E6C34" stroke-width="5" stroke-linecap="round"/><path d="M0 44q14-2 16-14-14 0-16 14" fill="#2A8F47"/><g class="petals" fill="#FFFDF7"><circle cy="-15" r="11"/><circle cx="14" cy="-5" r="11"/><circle cx="9" cy="12" r="11"/><circle cx="-9" cy="12" r="11"/><circle cx="-14" cy="-5" r="11"/></g><circle r="8" fill="#FFC83D"/></svg></button>
     <button class="flower f3 toy" aria-label="Flower"><svg viewBox="-30 -30 60 92" aria-hidden="true"><path d="M0 16v44" stroke="#1E6C34" stroke-width="5" stroke-linecap="round"/><path d="M0 44q14-2 16-14-14 0-16 14" fill="#2A8F47"/><g class="petals" fill="#B79BFF"><circle cy="-15" r="11"/><circle cx="14" cy="-5" r="11"/><circle cx="9" cy="12" r="11"/><circle cx="-9" cy="12" r="11"/><circle cx="-14" cy="-5" r="11"/></g><circle r="8" fill="#FFC83D"/></svg></button>
     <div class="topright">
+      <button class="pill" id="whoBtn" hidden></button>
       <button class="pill" id="bookBtn"><i data-icon="star"></i><span>Stickers</span></button>
       <button class="pill quiet" id="parentBtn"><i data-icon="lock"></i><span>Grown-ups</span></button>
     </div>
@@ -72,6 +95,7 @@
     <section class="tog"><h2>Now play together</h2><p id="together"></p></section>
     <div class="pickrow center">
       <button class="chip" id="doneMore">Grown-ups: back to the games</button>
+      <button class="chip" id="doneWho" hidden>Someone else's turn</button>
     </div>
   </div>
 </main>
@@ -104,6 +128,20 @@
 <script src="content.js"></script>
 <script src="engine.js"></script>
 <script src="games.js"></script>
+<script src="pack-listen.js"></script>
+<script src="pack-sounds.js"></script>
+<script src="pack-abc.js"></script>
+<script src="pack-write.js"></script>
+<script src="pack-count.js"></script>
+<script src="pack-sums.js"></script>
+<script src="pack-think.js"></script>
+<script src="pack-plan.js"></script>
+<script src="pack-memory.js"></script>
+<script src="pack-control.js"></script>
+<script src="pack-hands.js"></script>
+<script src="pack-music.js"></script>
+<script src="pack-feel.js"></script>
+<script src="pack-move.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

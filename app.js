@@ -2,6 +2,8 @@
 /* Play Time screens: home, today's play, the finish, the sticker book and the grown-ups' corner. */
 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+/* A page or an engine saved before this release can meet this script once, on the first opening after the update: fetch them afresh. */
+if ((!$('#who') || typeof KIDS === 'undefined') && location.hash !== '#new') { location.hash = 'new'; location.reload(); }
 let scr = '', session = null;
 function show(id) {
   if (scr === 'play' && id !== 'play' && since) { D().ms += Date.now() - since; since = 0; save(); }   // minutes played today
@@ -10,25 +12,31 @@ function show(id) {
 }
 
 /* ---------- home ---------- */
-const GROUPS = [['words', 'Words'], ['think', 'Thinking'], ['hands', 'Hands and music']];
+const GROUPS = [['words', 'Words'], ['letters', 'Letters and sounds'], ['numbers', 'Numbers and shapes'], ['think', 'Thinking'], ['memory', 'Memory and attention'], ['hands', 'Busy hands'], ['music', 'Music and listening'], ['me', 'Feelings and me']];
+const JUMP = { words: 'w_animals', letters: 'letters', numbers: 'count', think: 'puzzle', memory: 'hide', hands: 'draw', music: 'music', me: 'faces' };   // whose picture stands for a shelf in the row that jumps to it
 function renderHome() {
   $('#hello').textContent = S.name ? `Hi ${S.name}!` : 'Hi there!';
   $('#todaySub').textContent = D().sessions ? 'All done today. See you tomorrow!' : 'Five little games, about seven minutes';
-  const shelves = $('#shelves'); shelves.innerHTML = '';
+  $('#whoBtn').hidden = KIDS.list.length < 2; $('#whoBtn').innerHTML = `<i>${pic(S.face || 'elephant')}</i><span>${esc(S.name || 'Me')}</span>`;
+  const shelves = $('#shelves'), jump = el('nav', 'jump'); shelves.innerHTML = ''; shelves.append(jump);
   for (const [g, title] of GROUPS) {
     const sec = el('section', 'shelf ' + g, `<h2>${title}</h2>`), row = el('div', 'tiles');
-    GAMES.filter(x => x.group === g && !S.off[x.id]).forEach((game, k) => {
-      const b = el('button', 'block t' + k % 6, `${game.art}<b>${game.name}</b>${game.age ? '<em class="age">3+</em>' : ''}`);
+    GAMES.filter(x => x.group === g && !S.off[x.id] && forAge(x)).forEach((game, k) => {
+      const b = el('button', 'block t' + k % 6, `${game.art}<b>${game.name}</b>${(game.age || 2) > S.age ? `<em class="age">${game.age}+</em>` : ''}`);
       b.addEventListener('click', () => openGame(game)); row.append(b);
     });
-    if (row.children.length) { sec.append(row); shelves.append(sec); }
+    if (!row.children.length) continue;
+    sec.append(row); shelves.append(sec);
+    const j = el('button', g, (GAMES.find(x => x.id === JUMP[g]) || {}).art || ''); j.setAttribute('aria-label', title); jump.append(j);
+    j.addEventListener('click', () => { say(title); sec.scrollIntoView({ behavior: 'smooth' }); });
   }
 }
-function goHome() { stopAll(); session = null; if (dayDone()) return showDone('sleep'); renderHome(); show('home'); }
+let homeAt = 0;
+function goHome() { stopAll(); session = null; homeAt = Date.now(); if (dayDone()) return showDone('sleep'); renderHome(); show('home'); }
 
 /* ---------- playing ---------- */
 const drawSteps = (done = 0) => { $('#steps').innerHTML = session ? session.plan.map((_, k) => `<i class="${k < done ? 'on' : k === done ? 'now' : ''}"></i>`).join('') : ''; };
-const setGame = g => { $('#play').dataset.group = g.group; $('#bubble').textContent = ''; };
+const setGame = g => { $('#play').dataset.group = g.group; $('#bubble').textContent = ''; lastAsk = ''; };   // the repeat button must not say the last game's question
 const sit = () => { if (!t0 || Date.now() - t0 > SITTING) t0 = Date.now(); };
 async function openGame(game) {
   if (timeUp()) return showDone('time');
@@ -36,7 +44,7 @@ async function openGame(game) {
   for (let was = null; ;) {                              // pick a level, play it, come back to the cards
     const lvl = game.max ? await pickLevel(game, was) : undefined;   // a game with one level is free play
     was = snap(game);
-    if (await playGame(game, game.max ? 3 : 0, lvl) === 'time') return showDone('time', game.theme);
+    if (await playGame(game, game.max ? 3 : 0, lvl) === 'time') return showDone('time', game.theme, game.together);
   }
 }
 
@@ -55,7 +63,7 @@ function pickLevel(game, was) {                         // was: how the cards lo
       b.setAttribute('aria-label', shut ? `Level ${k + 1}, not open yet` : `Level ${k + 1}, ${n} of 3 stars`);
       b.addEventListener('pointerdown', () => {
         if (Date.now() < openAt) return;
-        if (!shut) { sfx.tap(); return res(k); }
+        if (!shut) { sfx.tap(); deaf = true; setTimeout(() => { deaf = false; }, 500); return res(k); }
         wobble(b); sfx.bad(); sayGently('Not yet! Play this one first.'); showHand({ tap: cards[now.lvl] });
       });
       deck.append(b); return b;
@@ -64,26 +72,22 @@ function pickLevel(game, was) {                         // was: how the cards lo
     if (fit > 0) deck.style.maxWidth = Math.ceil(cards.length / Math.ceil(cards.length / fit)) * wide + 'px';   // rows of even length: seven cards lie four and three, not six and one
     const opened = was && now.open > was.open, starred = was && now.st.some((n, k) => n > was.st[k]);
     if (opened) { party(); sfx.up(); }
-    ask(!was ? `${game.name}! Tap a card.` : opened ? 'Wow! A new level is open!' : now.lvl < was.lvl ? 'Let us try this one.' : starred ? 'Well done! You got a star!' : 'Well done! Tap a card.');
+    ask(!was ? `${game.name.replace(/!$/, '')}! Tap a card.` : opened ? 'Wow! A new level is open!' : now.lvl < was.lvl ? 'Let us try this one.' : starred ? 'Well done! You got a star!' : 'Well done! Tap a card.');
     coach(() => ({ tap: cards[now.lvl] }), true, 8000);   // the hand points at the level Jumbo suggests
   }));
 }
 
-/* Today's play: five short games that change from day to day. One for the hands, new words, two thinking games, one for fun. */
+/* Today's play: five short games that change from day to day, one from each part of the library, all right for the child's age:
+   one for the hands, one for words (letters too from age 4), one for numbers, one for thinking or memory, one to end on with music or feelings. */
+const SLOTS = [[['hands'], 2], [['words'], 4], [['numbers'], 3], [['think', 'memory'], 3], [['music', 'me'], 2]];
 function planToday() {
-  const n = Math.floor(Date.now() / 864e5) + D().sessions, older = S.age >= 3;
-  const build = on => {
-    const rot = (list, off = 0) => { list = list.filter(on); return list[(n + off) % list.length]; };
-    const ids = [
-      [rot(['pop', 'trace', older ? 'dots' : 'pop', 'trace']), 2],
-      [rot(Object.keys(THEMES).map(k => 'w_' + k)), 4],
-      [rot(['shadows', 'sort', 'feed', 'opposites', 'count', 'puzzle']), 3],
-      [rot(older ? ['hide', 'sounds', 'patterns', 'pairs'] : ['hide', 'sounds'], 1), 3],
-      [rot(['music', 'pop', 'music']), 2],
-    ];
-    if (ids[4][0] === ids[0][0]) ids[4][0] = on('music') ? 'music' : undefined;
-    return ids.filter(x => x[0]).map(([id, rounds]) => ({ game: GAMES.find(g => g.id === id), rounds }));
-  };
+  const again = Object.values(S.days).reduce((a, d) => a + Math.max(0, (d.sessions || 0) - 1), 0) + (D().sessions ? 1 : 0);   // second goes on earlier days count too, or tomorrow would bring the same five
+  const n = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) + again;   // the day where the child is, not in London
+  const build = on => SLOTS.map(([groups, rounds], k) => {
+    if (k === 1 && S.age >= 4) groups = ['words', 'letters'];
+    const list = groups.flatMap(gr => GAMES.filter(g => g.group === gr && g.max && (g.age || 2) <= S.age && on(g.id)).map((g, i, all) => ({ g, at: (i + .5) / all.length }))).sort((a, b) => a.at - b.at).map(x => x.g);   // the shelves of a slot are dealt into each other, so letters do not come eight days running
+    return list.length && { game: list[(n + k) % list.length], rounds };
+  }).filter(Boolean);
   const plan = build(id => !S.off[id]);
   return plan.length ? plan : build(() => true);         // everything put away: play the usual five
 }
@@ -97,24 +101,37 @@ async function startToday() {
     setGame(plan[i].game); drawSteps(i);
     await playGame(plan[i].game, plan[i].rounds);
     drawSteps(i + 1); sfx.up(); await wait(500);
+    if (timeUp() || dayDone()) break;                    // the limit holds here too: finish early, still with a sticker
   }
-  showDone('won', (plan.find(p => p.game.theme) || plan[0]).game.theme);
+  showDone('won', (plan.find(p => p.game.theme) || plan[0]).game.theme, plan.flatMap(p => p.game.together || []));
 }
 
 /* ---------- the finish: a sticker, and something to do together away from the screen ---------- */
 let doneKind = '', doneAt = 0, doneDay = '';
-function showDone(kind, themeKey) {                     // won: Today's play is finished. time: this sitting is over. sleep: today's play time is used up.
+function showDone(kind, themeKey, ideas = []) {         // won: Today's play is finished. time: this sitting is over. sleep: today's play time is used up. ideas: things to do together that go with the games just played
   stopAll(); if (kind === 'time' && dayDone()) kind = 'sleep';
+  /* stickers: the special ones first, then pictures from the word games; after that they come again */
   const won = kind === 'won', sleep = kind === 'sleep'; let st = 'elephant';
-  if (won) { const left = STICKERS.filter(s => !S.stickers.includes(s)); st = pick(left.length ? left : STICKERS); if (left.length) S.stickers.push(st); D().sessions++; save(); }
+  if (won) { const fresh = l => l.filter(s => !S.stickers.includes(s)); st = pick([fresh(STICKERS), fresh(['animals', 'rides', 'food', 'outside'].flatMap(k => THEMES[k].items.map(x => x[0]))), STICKERS].find(l => l.length)); S.stickers.push(st); D().sessions++; save(); }
   $('#prize').innerHTML = won ? pic(st) : JUMBO; $('#prize').classList.toggle('asleep', !won); $('#done').classList.toggle('night', sleep);
   $('#doneTitle').textContent = won ? 'All done for today!' : sleep ? 'Jumbo is sleeping' : 'Jumbo is having a rest';
   $('#doneMore').textContent = sleep ? 'Grown-ups: wake Jumbo' : 'Grown-ups: back to the games';
-  $('#together').textContent = pick(TOGETHER[themeKey] || TOGETHER[pick(Object.keys(TOGETHER))]);
+  $('#together').textContent = pick([...ideas, ...(TOGETHER[themeKey] || (ideas.length ? [] : TOGETHER[pick(Object.keys(TOGETHER))]))]);
+  $('#doneWho').hidden = KIDS.list.length < 2;
   doneKind = kind; doneAt = Date.now(); doneDay = day();
   session = null; show('done');
   if (won) { party(60); sfx.up(); }
   say(won ? 'All done! Here is your sticker. See you tomorrow!' : sleep ? 'Jumbo is sleepy. He is going to sleep now. Bye bye, Jumbo! See you tomorrow!' : 'Jumbo is tired. Time for a break. Now let us play for real!');
+}
+/* ---------- who is playing? Asked only when more than one child uses this device ---------- */
+function showWho() {
+  stopAll(); $('#kids').innerHTML = '';
+  KIDS.list.map(kidOf).forEach(k => {
+    const b = el('button', 'kid' + (k.key === KEY ? ' on' : ''), `${pic(k.face || 'elephant')}<b>${esc(k.name || 'Friend')}</b>`);
+    b.addEventListener('click', () => { if (k.key !== KEY) return turnOf(k.key); if (S.setup) goHome(); else show('welcome'); });
+    $('#kids').append(b);
+  });
+  show('who'); say('Who is playing?');
 }
 function showBook() {
   stopAll();
@@ -153,7 +170,7 @@ function review(key) {
   const mins = Math.round(days.reduce((a, d) => a + d.ms, 0) / 60000), todays = days.reduce((a, d) => a + (d.sessions || 0), 0);
   const rows = GAMES.filter(g => w.g[g.id]).map(g => ({ g, lvl: G(g.id, g.max).lvl + 1, ...w.g[g.id] })).sort((a, b) => b.r - a.r);
   const list = (f, say = x => x.g.name) => rows.filter(f).map(say).join(', ');
-  const idle = rows.length ? GAMES.filter(g => !w.g[g.id] && !S.off[g.id] && (!g.age || S.age >= 3)).map(g => g.name) : [];
+  const idle = rows.length ? GAMES.filter(g => !w.g[g.id] && !S.off[g.id] && forAge(g)).map(g => g.name) : [];
   const slips = Object.entries(w.miss).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => `${WORD[id] || id} (${n})`).join(', ');
   const lines = [
     ['', `Played on ${days.length} of 7 days, ${plural(mins, 'minute')} in all. Today's play finished ${plural(todays, 'time')}.`],
@@ -174,7 +191,7 @@ function review(key) {
   };
 }
 function showGrown() {
-  stopAll();
+  stopAll(); save();
   const known = [], learning = [], shaky = [];
   for (const t of Object.values(THEMES)) for (const [id, w] of t.items) {
     const x = S.w[id]; if (!x || !x.n) continue;
@@ -188,6 +205,7 @@ function showGrown() {
     'Ask a question with one of them, then wait five seconds before helping. The waiting is where the talking starts.',
     'When your child points at something, say its name slowly, then say it again in a short sentence.',
   ] : ['Play a first session together, and ideas to try at home will appear here.'];
+  const shelf = GAMES.filter(g => g.max && !S.off[g.id] && forAge(g)), full = shelf.filter(g => S.g[g.id] && starsOf(S.g[g.id], g.max) === 3);
   $('#report').innerHTML = `
     <h1>${esc(S.name || 'Your child')}: this week</h1>
     <div class="week">${week}</div>
@@ -198,8 +216,9 @@ function showGrown() {
     ${learning.length ? `<p class="chips">${learning.map(w => `<span>${w}</span>`).join('')}</p>` : ''}
     ${shaky.length ? `<p class="fact">Needs more practice: ${shaky.join(', ')}.</p>` : ''}
     <h2>Games</h2>
-    ${played.length ? `<div class="bars">${played.map(g => `<div><span>${g.name}</span><i><b style="width:${Math.round((topOf(S.g[g.id]) + 1) / (g.max + 1) * 100)}%"></b></i><em>${g.max ? `Level ${topOf(S.g[g.id]) + 1} of ${g.max + 1}` : 'Free play'}</em></div>`).join('')}</div>` : '<p class="fact">No games played yet.</p>'}
-    <p class="fact">Play Time adjusts itself as your child plays. Each round with no slips earns a star, and three stars on a level open the next one. After two hard rounds in a row Jumbo points back to an easier level. Words that were missed come back more often.</p>
+    ${played.length ? GROUPS.map(([k, title]) => { const list = played.filter(g => g.group === k); return list.length ? `<h3>${title}</h3><div class="bars">${list.map(g => `<div><span>${g.name}${g.skill ? `<small>${g.skill}</small>` : ''}</span><i><b style="width:${Math.round((topOf(S.g[g.id]) + 1) / (g.max + 1) * 100)}%"></b></i><em>${g.max ? `Level ${topOf(S.g[g.id]) + 1} of ${g.max + 1}` : 'Free play'}</em></div>`).join('')}</div>` : ''; }).join('') : '<p class="fact">No games played yet.</p>'}
+    <p class="fact">Play Time adjusts itself as your child plays. Every game begins at a level that suits the age you set. Each round with no slips earns a star, and three stars on a level open the next one. After two hard rounds in a row Jumbo points back to an easier level. Words that were missed come back more often.</p>
+    ${S.age < 5 && !S.all && full.length * 2 > shelf.length ? `<p class="fact"><b>Ready for more:</b> every star is won in ${full.length} of ${shelf.length} games. Set the age to ${S.age + 1} below to open new ones.</p>` : ''}
     <h2>Weekly review</h2>
     <div class="pickrow" id="weekPick"></div>
     <div id="weekBox"></div>
@@ -212,12 +231,18 @@ function showGrown() {
     <ul id="ideas"></ul>
     <button class="chip" id="moreIdeas">Show other ideas</button>
     <h2>Games on the home screen</h2>
-    <p class="fact">Tap a game to put it away. Games that are put away are also left out of Today's play.</p>
+    <p class="fact">Tap a game to put it away. Games that are put away are also left out of Today's play. Games for older children are listed too: they appear when the age, or Games for older children in Settings, allows it.</p>
     <p class="chips toggles" id="gameList"></p>
+    <h2>Children on this device</h2>
+    <div class="wkrows" id="kidList"></div>
+    <div class="pickrow"><button class="chip" id="addKid">Add a child</button></div>
+    <p class="fact">Each child has their own age, levels, words and stickers. With more than one child, Play Time asks who is playing when it opens. There is no account and no password, and the records stay on this device.</p>
     <h2>Settings</h2>
     <div class="form">
       <label>Child's name <input id="setName" maxlength="16" autocomplete="off"></label>
       <div class="pickrow" id="setAge"><span>Age</span></div>
+      <p class="fact">The age decides which games are on the home screen and the level each new game begins at. Levels already reached are kept when you change it, and games already played stay.</p>
+      <div class="pickrow" id="setAll"><span>Games for older children</span></div>
       <div class="pickrow" id="setOpen"><span>Levels</span></div>
       <div class="pickrow" id="setCap"><span>Play time in one sitting</span></div>
       <div class="pickrow" id="setDay"><span>Play time in one day</span></div>
@@ -242,10 +267,18 @@ function showGrown() {
   });
   $('#setName').value = S.name;
   $('#setName').addEventListener('input', e => { S.name = e.target.value.trim(); save(); });
-  picker($('#setAge'), [['2 years', 2], ['3 years', 3]], S.age, v => { S.age = v; });
+  picker($('#setAge'), AGES.map(a => [`${a} years`, a]), S.age, v => { S.age = v; for (const id in S.g) if (!S.g[id].plays) delete S.g[id]; });   // games not played yet begin where the new age begins
+  picker($('#setAll'), [['Hidden', false], ['Shown', true]], S.all, v => { S.all = v; });
+  KIDS.list.map(kidOf).forEach(k => {
+    const me = k.key === KEY, row = el('div', '', `<span>${esc(k.name || 'No name yet')}, ${k.age} years</span>`), b = el(me ? 'em' : 'button', me ? '' : 'chip danger', me ? 'playing now' : 'Remove');
+    if (!me) b.addEventListener('click', () => { if (confirm(`Remove ${k.name || 'this child'} and all their progress from this device?`)) { dropKid(k.key); showGrown(); } });
+    row.append(b); $('#kidList').append(row);
+  });
+  $('#addKid').hidden = KIDS.list.length >= 6;
+  $('#addKid').addEventListener('click', () => turnOf('playtime2.' + Date.now().toString(36)));   // a new, empty record: the welcome screen asks the name and age
   picker($('#setOpen'), [['Open one by one', false], ['All open', true]], S.open, v => { S.open = v; });
   let shown = weekOf();
-  const weeks = [...new Set([weekOf(), ...Object.keys(S.wk).sort().reverse()])].slice(0, 4);
+  const weeks = [...new Set([weekOf(), ...Object.keys(S.wk).sort().reverse()])];
   const drawWeek = k => { shown = k; $('#weekBox').innerHTML = review(k).html; $('#copyWeek').textContent = 'Copy this review'; $('#weekText').hidden = true; };
   picker($('#weekPick'), weeks.map(k => [k === weekOf() ? 'This week' : k === weekOf(-1) ? 'Last week' : 'Week of ' + new Date(k + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), k]), shown, drawWeek);
   drawWeek(shown);
@@ -266,33 +299,48 @@ function showGrown() {
     spoke = false; sfx.good(); say('Hello! I am Jumbo. Can you find the dog?');
     setTimeout(() => { $('#soundSays').textContent = (!synth ? 'This browser has no voice.' : spoke ? 'The voice started.' : 'The voice did not start.') + (AC && AC.state === 'running' ? ' The sounds are on.' : ' The sounds did not start.') + ' Heard nothing? Turn silent mode off (the switch on the side, or the bell in Control Centre), turn the volume up, or open Play Time in Safari.'; }, 1500);
   });
-  $('#wipeAll').addEventListener('click', () => { if (confirm('Erase all words, levels and stickers on this device?')) { S = FRESH(); save(); location.reload(); } });
+  $('#wipeAll').addEventListener('click', () => { if (confirm(`Erase ${S.name || 'this child'}'s words, levels, stickers and settings?${KIDS.list.length > 1 ? " The other children's records stay." : ''}`)) { S = FRESH(); save(); location.reload(); } });
   show('grown'); $('#grown').scrollTop = 0;
 }
 
 /* ---------- buttons that are always there ---------- */
-$('#back').addEventListener('click', goHome);
+for (const k of ['pointerup', 'click']) $('#back').addEventListener(k, () => { if (Date.now() - homeAt > 500) goHome(); });   // a second finger makes no click while a palm rests on the screen
+$('#home').addEventListener('click', e => { if (Date.now() - homeAt < 500) e.stopPropagation(); }, true);   // the second tap of a double tap on Home opens nothing
 $('#again').addEventListener('click', () => say(lastAsk));
 $('#today').addEventListener('click', startToday);
 $('#bookBtn').addEventListener('click', showBook);
+$('#whoBtn').addEventListener('click', showWho);
+$('#doneWho').addEventListener('click', () => gate(showWho));   // or a sleeping Jumbo could be passed by playing as a brother or sister
 $('#parentBtn').addEventListener('click', () => gate(showGrown));
 $('#doneMore').addEventListener('click', () => gate(() => {   // a grown-up decides: one more sitting
   t0 = 0; if (dayDone()) D().more = playedToday() - S.dayCap * 60000 + (S.cap || 10) * 60000;
   save(); goHome();
 }));
 $('#prize').addEventListener('pointerdown', () => { if ($('#prize').classList.contains('asleep')) { note(98, 0, .7, 'sine', .12); note(78, .6, .9, 'sine', .1); say('Shh. Jumbo is sleeping.'); } });
+let left = 0, rest = false, stale = false;               // when the app was last put away, whether a rest was due then, and whether another tab has saved since
+window.addEventListener('storage', e => { if (e.key === KEY || e.key === 'playtime.kids') stale = true; });
 document.addEventListener('visibilitychange', () => {   // leaving with the device's own Home button still counts the minutes; coming back after a real break opens the games again
-  if (document.hidden) { if (since) { D().ms += Date.now() - since; since = 0; save(); } return; }
+  if (document.hidden) { if (synth) synth.cancel(); left = Date.now(); rest = timeUp(); if (since) { D().ms += Date.now() - since; since = 0; save(); } return; }
+  if (stale) return location.reload();
+  const away = left ? Date.now() - left : 0;
+  if (t0 && !rest) t0 = away > 1800e3 ? Date.now() : t0 + away;   // time away is not part of the sitting; a long one starts a new sitting
+  if (away > 1800e3 && KIDS.list.length > 1 && !['grown', 'welcome'].includes(scr)) return showWho();   // it may be another child now
   if (scr === 'play') since = Date.now();
   if (scr === 'done' && !dayDone() && !timeUp() && (day() !== doneDay || Date.now() - doneAt > 1800e3)) goHome();
 });
 $('#bookBack').addEventListener('click', goHome);
 $('#grownBack').addEventListener('click', goHome);
 $('#gate').addEventListener('click', e => { if (e.target.id === 'gate') $('#gate').hidden = true; });
-$$('#ages .chip').forEach(b => b.addEventListener('click', () => $$('#ages .chip').forEach(x => x.classList.toggle('on', x === b))));
+['lion', 'rabbit', 'panda', 'fox', 'penguin', 'unicorn', 'dino', 'tiger'].forEach((f, k) => { const b = el('button', 'chip face' + (k ? '' : ' on'), pic(f)); b.dataset.face = f; b.setAttribute('aria-label', f); $('#faces').append(b); });
+for (const row of ['#ages', '#faces']) $$(row + ' .chip').forEach(b => b.addEventListener('click', () => $$(row + ' .chip').forEach(x => x.classList.toggle('on', x === b))));
 $('#startBtn').addEventListener('click', () => {
-  S.name = $('#kid').value.trim(); S.age = +$('#ages .chip.on').dataset.age; S.setup = true; save(); goHome();
+  S.name = $('#kid').value.trim(); S.age = +$('#ages .chip.on').dataset.age; S.face = $('#faces .chip.on').dataset.face; S.setup = true;
+  if (S.age >= 4) { S.cap = 15; S.dayCap = 30; }          // older children get a little longer: still well inside one hour a day
+  save();
+  goHome();
 });
+$('#welcomeBack').hidden = KIDS.list.length < 2;        // a child added by mistake: go back to the others
+$('#welcomeBack').addEventListener('click', () => { dropKid(KEY); KIDS.on = KIDS.list[0]; keepKids(); location.reload(); });
 for (const k of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(k, e => e.preventDefault());
 // ponytail: turning the iPad mid-round can misplace a puzzle or a tracing road until the next round; redraw on resize if that annoys.
 
@@ -301,12 +349,15 @@ $$('[data-icon]').forEach(n => { n.innerHTML = ICON[n.dataset.icon]; });
 $$('.jumbo, .guide').forEach(n => { n.innerHTML = JUMBO; });
 const TOOT = () => { note(196, 0, .22, 'sawtooth', .1); note(294, .13, .4, 'sawtooth', .1); };
 $$('.toy').forEach(n => n.addEventListener('pointerdown', () => boop(n, n.classList.contains('jumbo') ? TOOT : () => sfx.key(pick([523, 659, 784, 1047])))));
-if (S.setup) goHome(); else show('welcome');
+let picked = false; try { picked = !!sessionStorage.getItem('playtime.picked'); sessionStorage.removeItem('playtime.picked'); } catch (e) { /* private mode */ }   // good for one reload only: the one turnOf makes
+if (KIDS.list.length > 1 && !picked) showWho(); else if (!S.setup) show('welcome'); else goHome();
 
 /* As a web page: keep a copy of every file so it opens with no internet. */
-const ASSETS = ['./', 'app.css', 'content.js', 'engine.js', 'games.js', 'app.js', 'icon.png', 'icon-192.png', 'manifest.webmanifest', 'privacy.html', 'font/Fredoka.ttf', ...ALL_PICS.map(id => `img/${id}.svg`)];
+const ASSETS = ['font/Fredoka.ttf', ...ALL_PICS.map(id => `img/${id}.svg`)];   // the page and its scripts are saved by sw.js
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // ask the browser not to clear the child's progress
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+if ('serviceWorker' in navigator && location.protocol === 'https:') {   // not on a local preview, which must always show the newest files
+  const had = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && (scr === 'home' || scr === 'who')) location.reload(); });   // a new release has arrived: show it now, but never in the middle of a game
   navigator.serviceWorker.register('sw.js');
   window.addEventListener('load', () => caches.open('playtime-v2').then(c => ASSETS.forEach(u => c.match(u).then(hit => hit || c.add(u).catch(() => {})))));
 }
@@ -328,6 +379,7 @@ async function selftest() {
     A(result('t', 1, 3) === 0 && G('t').lvl === 0, 'one slip changes nothing');
     { const g = G('t');
     A(topOf(g) === 1 && starsOf(g, 0) === 3 && starsOf(g, 1) === 0, 'a level that was opened stays open, and the one before keeps its stars');
+    A(starsOf({ lvl: 2, s0: 2 }, 1) === 0 && starsOf({ lvl: 3, s0: 2 }, 2) === 3, 'a level skipped for the age shows no stars, a level that was passed shows three');
     A(result('t', 0, 3, 1) === 0 && starsOf(g, 1) === 1 && g.lvl === 0, 'a level picked from the cards earns its own stars');
     A(result('t', 0, 3, 1) === 0 && result('t', 0, 3, 1) === 1 && g.lvl === 2 && topOf(g) === 2, 'the third star opens the next level');
     A(rec('t').r === 9 && rec('t').c === 6 && rec('t').m === 2 && rec('t').up === 2 && rec('t').dn === 1, 'the week records rounds and level changes');
@@ -358,6 +410,12 @@ async function selftest() {
     A(planToday().length && planToday().every(p => !S.off[p.game.id]), "today's play leaves out games that are put away");
     S.off = {};
     A(new Set(GAMES.map(g => g.id)).size === GAMES.length, 'game ids are unique');
+    GROUPS.forEach(([g]) => A(GAMES.some(x => x.id === JUMP[g] && x.group === g), g + ' has no picture in the jump row'));
+    GAMES.forEach(g => A(GROUPS.some(x => x[0] === g.group) && (!g.age || AGES.includes(g.age)) && (!g.from || g.from.length === 4 && g.from.every((v, k) => v >= 0 && v <= g.max && (!k || v >= g.from[k - 1]))), g.id + ' has a wrong shelf, age or starting level'));
+    for (const a of AGES) { S.age = a; const p = planToday(); A(p.length === 5 && p.every(x => (x.game.age || 2) <= a), "today's play suits age " + a); }
+    S.age = 5; A(G('count', 5).lvl === 4 && startAt('nothing', 3) === 1 && startWords() === 14, 'an older child starts further on');
+    S.age = 2; delete S.g.count; A(G('count', 5).lvl === 0 && !forAge({ age: 3 }) && forAge({}), 'a two year old starts at the beginning, without the games for older children');
+    A(kidOf('nobody').age === 2 && KIDS.list.includes(KEY), 'each child has a record');
     Object.entries(THEMES).forEach(([k, t]) => A(new Set(t.items.map(x => x[0])).size === t.items.length, k + ' repeats a word'));
     [...SOUNDS, ...FOODS, ...COUNTABLES, ...[...TRIPS.flat(), ...WHOLE].map(id => [id])].forEach(x => A(ALL_PICS.includes(x[0]), 'no picture listed for ' + x[0]));
     Object.values(HUES).join(' ').split(' ').forEach(id => A(WORD[id], 'no word for ' + id));

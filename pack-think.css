@@ -1,0 +1,45 @@
+/* Play Time pack "think": Odd one out, Spot the difference, What comes first?, What goes together? Every class begins with thk-. */
+
+/* odd one out */
+.thk-flip { transform: scaleX(-1); }                      /* the same picture, looking the other way */
+.thk-trio .pic { width: 31%; height: 31%; }
+
+/* spot the difference: two paper panels, a ring round each difference that has been found */
+.thk-spot { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-bottom: 14px; }
+.thk-rings { display: flex; gap: 10px; height: 34px; }
+.thk-rings i { width: 34px; height: 34px; border-radius: 50%; border: 5px solid rgba(43, 35, 80, .28); background: rgba(255, 255, 255, .6); }
+.thk-rings i.thk-on { border-color: var(--leaf2); background: var(--leaf); animation: pop .4s; }
+.thk-pair { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.thk-pair.thk-tall { flex-direction: column; }
+.thk-panel { display: grid; grid-template-columns: repeat(var(--thk-c), var(--thk-s)); gap: 8px; padding: 10px; background: var(--grain), var(--paper); border-radius: 26px; box-shadow: var(--lift); }
+.thk-cell { position: relative; width: var(--thk-s); height: var(--thk-s); padding: 8%; display: grid; place-items: center; border-radius: 22%; background: rgba(43, 35, 80, .05); touch-action: none; }
+.thk-cell::after { content: ""; position: absolute; inset: 1%; border-radius: 50%; pointer-events: none; }
+.thk-cell.thk-found::after { border: 6px solid var(--leaf); }
+.thk-cell.thk-hint::after { border: 6px solid var(--sun); }
+
+/* what comes first: a line of places joined by arrows, and the cards that wait below it */
+.thk-seq { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-bottom: 14px; }
+.thk-line { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.thk-arrow { flex: none; width: var(--thk-a); height: var(--thk-a); }
+.thk-line .hole { position: relative; display: grid; place-items: center; transition: transform .2s, box-shadow .2s; }   /* a picture shown smaller sits in the middle */
+.thk-line .hole.thk-now { box-shadow: 0 0 0 6px var(--sun); transform: scale(1.05); }       /* the part of the story Jumbo is telling */
+.thk-line .hole.thk-hint { border-color: var(--sun2); background: #FFF6D6; }
+.thk-line .hole.thk-ask::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--p) * .5); font-weight: 700; color: var(--grape2); }
+.thk-line ~ .choices { --s: min(29vw, 32vh); }             /* "what comes next?": the cards leave room for the line above them, even on a phone held sideways */
+.thk-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.thk-out { opacity: .3; transition: opacity .4s; }
+
+/* what goes together: the thing asked about sits in a ringed window above the cards; in the joining rounds each thing has a place for its partner */
+.thk-with { flex: none; padding: 10px; border-radius: 32%; background: rgba(255, 255, 255, .75); box-shadow: 0 0 0 6px var(--sun); }
+.thk-with ~ .choices { margin-bottom: 30px; }             /* lifts the cards off the bottom edge of the screen */
+.thk-join { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 14px; }
+.thk-mates { display: flex; gap: 6px; }
+.thk-duo { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px; border-radius: 26px; background: var(--grain), var(--paper); box-shadow: var(--lift); }
+.thk-duo > .pic { width: var(--p); height: var(--p); padding: 6%; }
+.thk-duo.thk-hint { box-shadow: var(--lift), 0 0 0 6px var(--sun); }
+.thk-duo.thk-done { background: #E6F9EA; }
+.thk-join .thk-tray { gap: 6px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .thk-cell.thk-hint::after, .thk-line .hole.thk-hint { animation: pulse 1s ease-in-out infinite; }
+}

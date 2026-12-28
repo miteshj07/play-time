@@ -22,7 +22,7 @@ const form = (id, c) => `<svg class="pic form" viewBox="0 0 100 100" fill="${c |
 /* Word themes. Words are listed easiest first: the app opens them one at a time in this order. */
 const THEMES = {
   animals: { name: 'Animals', icon: 'dog', the: 1, items: parse('dog cat cow fish bird duck horse elephant monkey rabbit lion tiger frog pig sheep bear butterfly bee turtle giraffe rooster goat zebra camel parrot peacock mouse owl penguin snake whale deer') },
-  food: { name: 'Food', icon: 'apple', the: 1, items: parse('apple banana mango milk egg bread rice orange grapes carrot tomato roti watermelon strawberry potato corn pineapple cheese cookie cake icecream=ice_cream lemon pear cherries coconut broccoli') },
+  food: { name: 'Food', icon: 'apple', the: 1, items: parse('apple banana mango milk egg bread rice orange grapes carrot tomato roti watermelon strawberry potato corn pineapple cheese cookie=biscuit cake icecream=ice_cream lemon pear cherries coconut broccoli') },
   home: { name: 'My home', icon: 'house', the: 1, items: parse('ball cup spoon bed chair book door key phone clock bag umbrella toothbrush soap bucket balloon teddy=teddy_bear bulb=light tv=T_V pencil scissors bell candle basket broom bat kite drum mirror window sofa bathtub plate bottle gift') },
   rides: { name: 'Things that go', icon: 'car', the: 1, items: parse('car bus train cycle plane=aeroplane auto=auto_rickshaw boat truck scooter tractor ambulance fireengine=fire_engine helicopter rocket ship bike=motorbike police=police_car taxi') },
   body: { name: 'My body', icon: 'hand', the: 1, q: w => `Where is the ${w}?`, items: parse('eye ear nose mouth hand foot leg tooth tongue') },
@@ -37,7 +37,7 @@ const EXTRA = parse('chick rose greenapple=green_apple redheart=red_heart yellow
 const WORD = Object.fromEntries([...Object.values(THEMES).flatMap(t => t.items), ...EXTRA]);
 
 const SOUNDS = [['cow', 'moo'], ['dog', 'woof woof'], ['cat', 'meow'], ['duck', 'quack quack'], ['sheep', 'baa'], ['pig', 'oink oink'], ['lion', 'roar'], ['rooster', 'cock-a-doodle-doo'], ['horse', 'neigh'], ['bee', 'buzz'], ['frog', 'ribbit'], ['bird', 'tweet tweet'], ['snake', 'hiss'], ['owl', 'hoo hoo'], ['mouse', 'squeak squeak'], ['monkey', 'ooh ooh, aah aah']];
-const FOODS = [['banana', 'banana', 'bananas'], ['mango', 'mango', 'mangoes'], ['carrot', 'carrot', 'carrots'], ['cookie', 'cookie', 'cookies'], ['strawberry', 'strawberry', 'strawberries'], ['tomato', 'tomato', 'tomatoes'], ['pear', 'pear', 'pears'], ['lemon', 'lemon', 'lemons']];
+const FOODS = [['banana', 'banana', 'bananas'], ['mango', 'mango', 'mangoes'], ['carrot', 'carrot', 'carrots'], ['cookie', 'biscuit', 'biscuits'], ['strawberry', 'strawberry', 'strawberries'], ['tomato', 'tomato', 'tomatoes'], ['pear', 'pear', 'pears'], ['lemon', 'lemon', 'lemons']];
 const COUNTABLES = [['duck', 'duck', 'ducks'], ['ball', 'ball', 'balls'], ['car', 'car', 'cars'], ['star', 'star', 'stars'], ['frog', 'frog', 'frogs'], ['bee', 'bee', 'bees'], ['balloon', 'balloon', 'balloons'], ['fish', 'fish', 'fish'], ['flower', 'flower', 'flowers'], ['banana', 'banana', 'bananas']];
 const HUES = { red: 'apple strawberry tomato fireengine rose cherries redheart', yellow: 'banana sun lemon chick star corn yellowheart', green: 'frog leaf tree greenapple turtle broccoli greenheart', blue: 'whale water pants blueheart dolphin', orange: 'orange carrot tiger basketball orangeheart', purple: 'grapes eggplant purpleheart umbrella' };
 

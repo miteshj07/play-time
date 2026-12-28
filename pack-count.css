@@ -1,0 +1,73 @@
+/* Pack "count": Quick look, Who has more?, Numbers, Fair shares. Every class here starts with cnt-. */
+
+/* a thing Jumbo has counted stays lit */
+.cnt-on { animation: pop .4s; filter: drop-shadow(0 0 3px var(--sun2)) drop-shadow(0 0 7px var(--sun)); }
+
+/* ---------- dots and numerals on a card ---------- */
+.cnt-dots { fill: var(--blue); }
+.cnt-num { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--s) * .04); width: 100%; height: 100%; }
+.numeral.cnt-two, .cnt-dotted .numeral { font-size: calc(var(--s) * .5); }   /* two digits, or dots underneath: a smaller numeral */
+.cnt-pips { display: grid; gap: calc(var(--s) * .03); }
+.cnt-pips i { display: block; width: calc(var(--s) * .11); height: calc(var(--s) * .11); border-radius: 50%; background: var(--tomato); }
+.cnt-pips i.cnt-on { background: var(--sun2); filter: none; }
+
+/* ---------- Quick look: the things, and the leaf that covers them ---------- */
+.cnt-pond { position: relative; flex: none; overflow: hidden; border-radius: 28px; background: rgba(255, 252, 243, .78); box-shadow: var(--down); }
+.cnt-pond > .pic { position: absolute; }
+.cnt-cell { position: absolute; border: 3px solid rgba(43, 35, 80, .28); background: #fff; margin: 0; }
+.cnt-leaf { position: absolute; inset: 0; z-index: 3; border-radius: 28px; background: var(--grain), var(--leaf); box-shadow: inset 0 0 0 6px var(--leaf2); transform: translateY(-104%); transition: transform .45s cubic-bezier(.3, 1.1, .5, 1); }
+.cnt-leaf svg { display: block; width: 100%; height: 100%; }
+.cnt-leaf path { fill: none; stroke: var(--leaf2); stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cnt-hid .cnt-leaf { transform: none; }
+
+/* ---------- Who has more? a card for each friend: the friend above, the plate below ---------- */
+.choices.cnt-more { grid-template-columns: repeat(2, auto); }
+.cnt-more .card { width: auto; height: auto; padding: 8px; }
+.cnt-side { display: flex; flex-direction: column; gap: 6px; }
+.cnt-face { display: block; }
+.cnt-plate { position: relative; display: block; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 3px rgba(43, 35, 80, .1); }
+.cnt-plate .pic { position: absolute; }
+.cnt-big { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; line-height: 1; color: var(--blue); transition: inset .4s, transform .4s; }
+.cnt-late { opacity: 0; transition: opacity .4s .2s; }
+.cnt-shown .cnt-big { inset: 0 0 72% 0; transform: scale(.55); }
+.cnt-shown .cnt-late { opacity: 1; }
+
+/* ---------- Numbers: groups to count, and number tiles to put with them ---------- */
+.cnt-match { display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 3vh, 28px); --g: min(28vw, 36vh); --t: min(15vw, 19vh); }
+.cnt-groups, .cnt-tiles { display: flex; justify-content: center; align-items: center; gap: clamp(10px, 2vw, 24px); }
+.cnt-group { position: relative; flex: none; width: var(--g); height: var(--g); display: grid; place-items: center; border-radius: 26px; background: rgba(255, 255, 255, .6); border: 4px dashed rgba(43, 35, 80, .22); }
+.cnt-group.cnt-done { background: #fff; border: 4px solid var(--leaf); }
+.cnt-group.cnt-hint { border-color: var(--sun2); box-shadow: 0 0 0 6px var(--sun); }
+.cnt-group > .pic { position: absolute; width: 30%; height: 30%; }
+.cnt-frame { display: block; width: 90%; }
+.cnt-frame rect { fill: #fff; stroke: rgba(43, 35, 80, .4); stroke-width: 1.5; }
+.cnt-frame circle { fill: var(--blue); }
+.cnt-tiles { --p: var(--t); --s: var(--t); }
+.cnt-tile { background: var(--grain), var(--paper); border-radius: 24%; box-shadow: inset 0 0 0 4px rgba(59, 143, 240, .3); }
+.cnt-line { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; width: min(96%, 900px); padding: 10px 14px; border-radius: 24px; background: rgba(255, 252, 243, .75); }
+.cnt-line span { aspect-ratio: 1; display: grid; place-items: center; border-radius: 22%; background: #fff; box-shadow: var(--down); font-weight: 700; font-size: min(5.2vw, 8vh); line-height: 1; color: var(--blue); }
+.cnt-line .cnt-gap { border: 4px dashed var(--grape); box-shadow: none; color: var(--grape2); }
+.cnt-line .cnt-in { background: #E6F9EA; box-shadow: inset 0 0 0 4px var(--leaf); color: var(--leaf3); animation: pop .45s; }
+
+/* ---------- Fair shares: the pile to deal from, and a plate under each friend ---------- */
+.cnt-share { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.cnt-pile { display: flex; flex-wrap: wrap; align-content: flex-start; padding: 6px; border-radius: 26px; background: rgba(255, 252, 243, .78); box-shadow: var(--down); }
+.cnt-gone { flex: none; width: var(--p); height: var(--p); }
+.cnt-friends { display: flex; justify-content: center; align-items: flex-start; gap: 8px; }
+.cnt-friend { display: flex; flex-direction: column; gap: 6px; }
+.cnt-dish { display: grid; justify-content: center; align-content: start; padding: 6px 0; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 3px rgba(43, 35, 80, .1), var(--down); }
+.cnt-dish.cnt-give { box-shadow: inset 0 0 0 5px var(--sun), var(--down); }
+.cnt-dish:not(.cnt-give) .cnt-bis, .cnt-basket .cnt-bis { pointer-events: none; }   /* only the pile, and the fullest plate when a share needs putting right, give pieces */
+.cnt-basket { position: relative; display: grid; place-items: center; }
+.cnt-basket > .pic { width: 92%; height: auto; aspect-ratio: 1; }
+.cnt-basket .cnt-bis { position: absolute; left: 50%; top: 50%; width: calc(var(--p) * .6); height: calc(var(--p) * .6); margin: calc(var(--p) * -.52) 0 0 calc(var(--p) * -.3); }
+
+/* upright screens: the groups down one side and the numbers down the other; on a phone the number row folds in two */
+@media (orientation: portrait) {
+  .cnt-match { flex-direction: row; --g: min(46vw, 21vh); --t: min(30vw, 17vh); }
+  .cnt-groups, .cnt-tiles { flex-direction: column; }
+}
+@media (max-width: 600px) {
+  .cnt-line { grid-template-columns: repeat(5, 1fr); }
+  .cnt-line span { font-size: 9vw; }
+}

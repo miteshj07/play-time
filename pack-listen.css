@@ -1,0 +1,41 @@
+/* Play Time pack "listen": Listen and do, Where is it?, Clue hunt, Story time. Every class here begins with lis-. */
+
+.lis-k { display: block; }
+
+/* Listen and do: things to put in places */
+.lis-put { --p: min(19vw, 22vh); --q: min(36vw, 30vh); display: flex; flex-direction: column; align-items: center; gap: clamp(16px, 5vh, 44px); }
+.lis-put.lis-two { --p: min(30vw, 24vh); }
+.lis-bin { position: relative; flex: none; width: var(--q); height: var(--q); border-radius: 28px; background: rgba(255, 255, 255, .55); border: 4px dashed rgba(43, 35, 80, .2); }
+.lis-bin > .pic, .lis-bin > svg { position: absolute; left: 10%; top: 20%; width: 80%; height: 78%; }
+/* the thing that was put in: it sits at the opening, and the part below the rim is cut away, so it looks out from inside */
+.lis-in { position: absolute; left: 29%; top: calc(var(--rim) - 27%); width: 42%; height: 42%; clip-path: inset(0 0 36% 0); animation: pop .4s; }
+.lis-glow { box-shadow: 0 0 0 8px var(--sun); }
+@media (orientation: portrait) {
+  .lis-put { --p: min(28vw, 15vh); }
+  .lis-put .row:first-child { display: grid; grid-template-columns: repeat(2, var(--p)); gap: 6px 20px; }
+}
+
+/* Where is it?: scenes to tap, and a scene with glowing places to carry an animal to */
+.lis-scene { display: block; width: 100%; height: 100%; }
+.card .lis-scene { width: 112%; height: 112%; flex: none; }
+.lis-where { --p: min(17vw, 20vh); display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 2.5vh, 22px); }
+.lis-room { position: relative; width: min(94vw, calc(46vh * var(--w) / 100)); aspect-ratio: var(--w) / 100; }
+.lis-room > div:first-child { position: absolute; inset: 0; }
+.lis-spot { position: absolute; border-radius: 24%; border: 4px dashed rgba(43, 35, 80, .32); background: rgba(255, 255, 255, .5); }
+.lis-spot.lis-full { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .lis-spot { animation: lis-shine 1.6s ease-in-out infinite alternate; }
+}
+@keyframes lis-shine { from { background: rgba(255, 255, 255, .35); } to { background: rgba(255, 236, 170, .85); } }
+@media (orientation: portrait) {
+  .lis-where { --p: min(28vw, 16vh); }
+  .choices.lis-rooms { --c: 1; --s: min(64vw, 19vh); }   /* three in a column must stay clear of the bottom edge of a phone */
+  .choices.lis-rooms.n2 { --s: min(64vw, 30vh); }
+}
+
+/* Story time: the pictures of the story sit in a strip above the answers */
+.lis-tale { display: flex; justify-content: center; align-items: center; gap: clamp(8px, 2vw, 20px); min-width: min(60vw, 420px); min-height: calc(min(19vw, 17vh) + 16px); padding: 8px 20px; border-radius: 26px; background: rgba(255, 255, 255, .5); box-shadow: var(--down); }
+.lis-told { flex: none; width: min(19vw, 17vh); height: min(19vw, 17vh); animation: pop .4s; }
+@media (prefers-reduced-motion: no-preference) {
+  .lis-listen { animation: pulse 1.6s ease-in-out infinite; }
+}

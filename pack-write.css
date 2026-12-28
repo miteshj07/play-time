@@ -1,0 +1,23 @@
+/* Play Time pack: writing numerals and capital letters. The glyph itself is drawn on the canvas; these are the things around it. */
+.wri-fit { position: absolute; inset: 0; display: flex; align-items: stretch; gap: 10px; padding: 10px; pointer-events: none; }
+.wri-fit.wri-tall { flex-direction: column; }
+.wri-pad { flex: 1 1 0; min-width: 0; min-height: 0; }
+
+/* the green dot: where the finger goes. It starts each stroke and waits wherever the writing has reached. */
+.wri-dot { position: absolute; z-index: 3; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; background: var(--leaf); box-shadow: 0 0 0 4px #fff, 0 5px 0 4px rgba(43, 35, 80, .2); display: grid; place-items: center; font-weight: 700; font-size: calc(var(--d) * .6); line-height: 1; color: var(--ink); pointer-events: none; }
+@keyframes wri-here { 50% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: no-preference) {
+  .wri-dot.wri-go { animation: pulse 1s ease-in-out infinite; }
+  .wri-dot.wri-go.boop { animation: wri-here .45s 2, pulse 1s ease-in-out .9s infinite; }
+}
+
+/* write numbers: the paper where that many things arrive, beside the numeral on a wide screen and below it on a tall one */
+.wri-tray { flex: none; align-self: center; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; width: calc(var(--u) * 3 + 20px); height: calc(var(--u) * 3 + 20px); padding: 10px; border-radius: 28px; background: var(--grain), var(--paper); box-shadow: var(--down); }
+.wri-tall .wri-tray { width: calc(var(--u) * 5 + 20px); height: calc(var(--u) * 2 + 20px); }
+.wri-tray i { display: block; width: var(--u); height: var(--u); padding: 3%; animation: pop .4s; }
+
+/* write letters, last level: the child's name across the top, one box for each letter. The letter being written has a yellow ring; written ones turn green. */
+.wri-name { flex: none; display: flex; justify-content: center; gap: 6px; margin-bottom: 8px; }
+.wri-name b { flex: none; width: var(--u); height: calc(var(--u) * 1.16); border-radius: calc(var(--u) * .24); background: rgba(255, 252, 243, .6); display: grid; place-items: center; font-size: calc(var(--u) * .74); font-weight: 700; line-height: 1; color: rgba(43, 35, 80, .3); }
+.wri-name b.wri-now { background: var(--grain), var(--paper); box-shadow: 0 0 0 4px var(--sun), var(--down); color: rgba(43, 35, 80, .55); }
+.wri-name b.wri-done { background: var(--grain), var(--paper); box-shadow: var(--down); color: var(--leaf2); }

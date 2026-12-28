@@ -1,0 +1,72 @@
+/* Play Time memory pack: Fireflies, Cups, Shopping list, Who is missing? Every class here begins with mem-. */
+
+/* ---------- fireflies: a night pond; the pads never leave, so the places stay in view while the lights are out ---------- */
+.mem-pond { flex: 1 1 0; align-self: stretch; min-height: 0; display: grid; grid-template-columns: repeat(var(--c), var(--s)); gap: calc(var(--s) * .1); place-content: center; border-radius: 28px; background: var(--grain), #27407F; box-shadow: var(--down); }
+.mem-pad { position: relative; width: var(--s); height: var(--s); border-radius: 50%; touch-action: none; }
+.mem-pad svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.mem-leaf { filter: drop-shadow(0 5px 0 rgba(0, 0, 0, .25)); }
+.mem-pad .mem-bug { inset: 10%; width: 80%; height: 80%; overflow: visible; opacity: 0; transition: opacity .25s; }
+.mem-lit .mem-bug { opacity: 1; }
+.mem-halo { transform-box: fill-box; transform-origin: center; }
+.mem-pad.mem-hint { box-shadow: 0 0 0 8px var(--sun); }
+
+/* ---------- cups: each cup owns a tall strip of the table, so a touch above or beside a cup still counts ---------- */
+.mem-table { position: relative; flex: none; height: calc(var(--s) * 1.75); }
+.mem-table::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 13%; border-radius: 99px; background: var(--grain), #C99A6B; box-shadow: var(--down); }
+.mem-slot { position: absolute; top: 0; bottom: 0; width: var(--w); touch-action: none; transition: left var(--t) cubic-bezier(.45, 0, .55, 1), transform calc(var(--t) / 2) ease-in-out; }
+.mem-slot.mem-over { z-index: 2; transform: translateY(-15%); }
+.mem-cup, .mem-treat { position: absolute; left: 50%; display: block; }
+.mem-cup { bottom: 7%; width: var(--s); height: var(--s); margin-left: calc(var(--s) / -2); filter: drop-shadow(0 5px 0 rgba(43, 35, 80, .18)); transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); }
+.mem-treat { bottom: 9%; width: calc(var(--s) * .56); height: calc(var(--s) * .56); margin-left: calc(var(--s) * -.28); opacity: 0; transition: opacity .15s .25s; }   /* gone once the cup is down, so nothing peeks out */
+.mem-up .mem-cup { transform: translateY(-62%); }
+.mem-up .mem-treat { opacity: 1; transition-delay: 0s; }
+.mem-hint .mem-cup { filter: drop-shadow(0 0 5px var(--sun)) drop-shadow(0 0 12px var(--sun)); }
+/* the curtain's stripes run down, so it can be drawn shut from the top without stretching them */
+.mem-curtain { position: absolute; inset: 0; z-index: 5; border-radius: 0 0 26px 26px; background: var(--grain), repeating-linear-gradient(90deg, #F0483E 0 7%, #D93A31 7% 14%); box-shadow: var(--down); pointer-events: none; transform-origin: 50% 0; transform: scaleY(0); transition: transform .5s ease-in-out; }
+.mem-shut .mem-curtain { transform: none; }
+
+/* ---------- shopping list: a shelf of things to tap, and the basket they land in ---------- */
+.mem-shop { position: relative; flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.mem-shelf { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--s) * .1); width: calc(var(--c) * var(--s) * 1.1 - var(--s) * .1); }
+.mem-wait .mem-shelf { visibility: hidden; }
+.mem-item { position: relative; flex: none; width: var(--s); height: var(--s); padding: calc(var(--s) * .07); touch-action: none; }
+.mem-item::after { content: ""; position: absolute; left: -7%; right: -7%; bottom: -5%; height: 7%; border-radius: 5px; background: var(--grain), #C99A6B; box-shadow: 0 3px 0 rgba(43, 35, 80, .16); }   /* each thing stands on its piece of the plank; side by side they make one shelf */
+.mem-item .pic { filter: drop-shadow(0 4px 0 rgba(43, 35, 80, .14)); }
+.mem-gone .pic { visibility: hidden; }
+.mem-back .pic { animation: mem-back .6s; }
+.mem-item.mem-hint .pic { filter: drop-shadow(0 0 5px var(--sun)) drop-shadow(0 0 12px var(--sun)); }
+.mem-basket { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; height: var(--b); padding: 0 18px 0 8px; border-radius: 99px; background: rgba(255, 252, 243, .7); }
+.mem-basket > .pic { flex: none; width: var(--b); height: var(--b); }
+.mem-mini { flex: 0 1 calc(var(--b) * .7); min-width: 0; aspect-ratio: 1; animation: mem-pop .4s; }
+.mem-want { position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--b) + 18px); display: grid; place-items: center; }
+.mem-want .card { padding: calc(var(--s) * .09); }
+
+/* ---------- who is missing? a rug of animals, a cloud that covers every one of them, and the answer cards below. The rug is blue: the dog, cat, camel and giraffe were lost on an orange one. ---------- */
+.mem-rug { position: relative; flex: none; box-sizing: content-box; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; width: calc(var(--c) * var(--a)); min-height: calc(var(--r) * var(--a)); padding: 8px 18px; border: 5px solid #2F7BD6; border-radius: 30px; background: var(--grain), repeating-linear-gradient(90deg, #8EC1F7 0 36px, #7AB4F2 36px 72px); box-shadow: var(--down); }
+.mem-seat { flex: none; width: var(--a); height: var(--a); padding: calc(var(--a) * .06); }
+.mem-seat .pic { filter: drop-shadow(0 4px 0 rgba(43, 35, 80, .16)); }
+.mem-away { visibility: hidden; }
+.mem-hi { animation: mem-hop .45s; }
+.mem-cloud { position: absolute; inset: -20px -28px; z-index: 3; border-radius: 80px; background: #fff; box-shadow: 0 7px 0 rgba(43, 35, 80, .12); pointer-events: none; opacity: 0; transform: translateY(-30%) scale(.7); transition: transform .6s cubic-bezier(.3, 1.2, .5, 1), opacity .3s; }
+.mem-cloud::before, .mem-cloud::after { content: ""; position: absolute; top: 0; aspect-ratio: 1.7; max-height: 55%; border-radius: 50%; background: #fff; }   /* bumps sized from the width, so a tall cloud does not grow ears */
+.mem-cloud::before { left: 8%; width: 42%; transform: translateY(-30%); }
+.mem-cloud::after { right: 9%; width: 34%; transform: translateY(-25%); }
+.mem-fog .mem-cloud { opacity: 1; transform: none; }
+.mem-hold { visibility: hidden; }
+.choices.mem-pick { --s: min(27vw, 32vh); }
+@media (orientation: portrait) {
+  .choices.mem-pick { --s: min(29vw, 24vh); }
+  .choices.n2.mem-pick { --s: min(38vw, 24vh); }
+}
+
+@keyframes mem-hop { 40% { transform: translateY(-18%) scale(1.06, .96); } 70% { transform: translateY(0) scale(.97, 1.04); } }
+@keyframes mem-back { 35% { transform: translateY(20%) rotate(-7deg); } 70% { transform: translateY(-4%); } }
+@keyframes mem-pop { from { transform: scale(.4); } 60% { transform: scale(1.12); } }
+@keyframes mem-glow { 50% { transform: scale(1.14); } }
+@keyframes mem-ring { 50% { box-shadow: 0 0 0 16px var(--sun); } }
+@keyframes mem-nod { 50% { transform: translateY(-7%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .mem-lit .mem-halo { animation: mem-glow 1.5s ease-in-out infinite; }
+  .mem-pad.mem-hint { animation: mem-ring 1s ease-in-out infinite; }
+  .mem-hint .mem-cup, .mem-item.mem-hint .pic { animation: mem-nod 1s ease-in-out infinite; }
+}

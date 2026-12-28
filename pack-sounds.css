@@ -1,0 +1,53 @@
+/* Play Time pack "sounds": Rhyme time, Starts like, Robot talk, Clap the word. Every class here starts with snd-. */
+
+/* the picture a question is about, above the choices */
+.snd-top { flex: none; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 20px); }
+.snd-top.snd-col { flex-direction: column; gap: clamp(6px, 1.4vh, 12px); }
+@media (orientation: landscape) and (max-height: 480px) {   /* a phone on its side: the lamps go beside the drum, so the cards keep clear of the bottom edge. The lamps take no room, so the drum stays in the middle as they come on */
+  .snd-top.snd-col { flex-direction: row; }
+  .snd-top.snd-col .snd-lamps { width: 0; justify-content: flex-start; }
+}
+.snd-top .card { --s: min(24vw, 20vh); }
+.snd-key { background: var(--grain), #FFF6D6; box-shadow: var(--down), inset 0 0 0 5px var(--sun); }
+.snd-top.boop .card, .snd-key.boop { animation: hop .45s; }
+/* choices that share the play area with that picture are a little smaller */
+.snd-under.n6 { --s: min(26vw, 22vh); }
+@media (orientation: portrait) {
+  .snd-under.n4 { --s: min(40vw, 27vh); }
+  .snd-under.n5 { --s: min(29vw, 26vh); }
+  .snd-under.n6 { --s: min(38vw, 17vh); }   /* three rows: kept clear of the bottom edge */
+}
+
+/* Robot talk: two blocks beside the robot, one for each part of the word. They light as a part is said and close up when the word is whole. */
+.snd-part { flex: none; width: calc(min(24vw, 20vh) * .82); height: calc(min(24vw, 20vh) * .82); padding: 1.2%; border-radius: 20px; border: 4px dashed rgba(43, 35, 80, .25); background: rgba(255, 255, 255, .55); transition: transform .3s, background .2s; }
+.snd-part.snd-on { background: var(--sun); border: 4px solid var(--sun2); transform: scale(1.14); }
+.snd-joined .snd-part { background: #E6F9EA; border: 4px solid var(--leaf); }
+.snd-joined .snd-part:last-child { transform: translateX(calc(-1 * clamp(8px, 2vw, 20px))); }
+
+/* Clap the word: the word's picture, a row of lamps (one comes on for each beat) and a big drum to tap */
+.snd-set { flex: none; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 2vh, 18px); }
+.snd-set .card { --s: min(30vw, 20vh); }
+.snd-lamps { --l: clamp(30px, 6vh, 52px); flex: none; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.6vw, 16px); height: var(--l); }
+.snd-lamp { flex: none; width: var(--l); height: var(--l); border-radius: 50%; background: var(--blue); box-shadow: var(--down); animation: pop .3s; }
+.snd-lamp.snd-mine { background: var(--sun); }
+.snd-lamp.snd-ring { background: rgba(255, 255, 255, .6); box-shadow: inset 0 0 0 4px rgba(43, 35, 80, .28); animation: none; }
+.snd-lamp.snd-ring.snd-mine { background: var(--sun); box-shadow: inset 0 0 0 4px var(--sun2); }
+.snd-drum { flex: none; width: min(56vw, 34vh); height: min(56vw, 34vh); padding: 11%; border-radius: 50%; background: var(--grain), var(--paper); box-shadow: var(--lift); }
+.snd-beat.boop { animation: snd-thump .24s; }
+@keyframes snd-thump { 35% { transform: scale(.93); } }
+.snd-dots { display: flex; align-items: center; justify-content: center; gap: 6%; height: 100%; }
+.snd-dots i { flex: none; width: 25%; aspect-ratio: 1; border-radius: 50%; background: var(--blue); box-shadow: var(--down); }
+
+/* sorting: mats in a row across the top, the picture to sort waits below them */
+.snd-sort { align-self: stretch; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3%; padding-bottom: 5vh; --p: min(24vw, 20vh); }
+.snd-mats { flex: 1; min-height: 0; display: flex; justify-content: center; gap: clamp(8px, 2vw, 22px); }
+.snd-mat { flex: 1 1 0; min-width: 0; max-width: 430px; display: flex; flex-direction: column; align-items: center; gap: 4%; padding: 2.5% 1.5%; background: rgba(255, 255, 255, .72); border: 5px solid rgba(43, 35, 80, .22); border-radius: 28px; }
+.snd-mat.snd-lit { border-color: var(--sun); box-shadow: 0 0 0 6px var(--sun); background: #FFF6D6; }
+.snd-head { flex: none; width: 100%; height: 46%; padding-bottom: 3%; border-bottom: 4px dashed rgba(43, 35, 80, .2); }
+.snd-tray { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 3%; }
+.snd-mini { flex: 0 1 auto; width: 30%; max-height: 100%; aspect-ratio: 1; animation: pop .4s; }
+.snd-wait { flex: none; height: var(--p); display: grid; place-items: center; }
+@media (orientation: portrait) {   /* tall, narrow mats: the sorted pictures stack */
+  .snd-tray { flex-direction: column; }
+  .snd-mini { width: auto; height: 30%; max-width: 90%; }
+}

@@ -1,0 +1,81 @@
+/* Play Time pack "feel": feelings, breathing, my day, kind helper. Every class starts with fee-. */
+
+/* a face drawn here keeps its ears when a card presses in */
+.fee-face { overflow: visible; }
+.fee-pop { animation: pop .45s; }
+
+/* the picture a question is about, above the cards: a friend, and what happened */
+.fee-scene { flex: none; display: flex; align-items: center; justify-content: center; gap: 3vmin; height: min(24vh, 38vw); padding: 1.2vmin 3vmin; background: rgba(255, 252, 243, .72); border-radius: 26px; box-shadow: var(--down); }
+.fee-scene > * { flex: none; height: 100%; aspect-ratio: 1; display: grid; place-items: center; }
+.fee-scene.fee-wide { height: min(24vh, 27vw); }   /* two pictures on the right: three squares must fit across a phone */
+.fee-wide > :last-child { aspect-ratio: 2; }
+.fee-two { display: flex; align-items: center; width: 100%; height: 100%; }
+.fee-two .pic { width: 50%; }
+.fee-fell { transform: rotate(158deg) scale(.86); }
+.fee-away { transform: translate(24%, -26%) rotate(24deg) scale(.56); }
+.fee-gone { opacity: .3; }
+.fee-over { position: relative; width: 100%; height: 100%; }
+.fee-over svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fee-over .fee-ouch { position: absolute; left: 46%; top: 18%; width: 48%; height: 48%; }
+
+/* cards that sit under a scene are a little smaller, so both fit on every screen */
+.choices.fee-low.n2 { --s: min(40vw, 36vh); }
+.choices.fee-low.n3 { --s: min(29vw, 36vh); }
+.choices.fee-low.n4 { --s: min(22vw, 36vh); }
+.choices.fee-low.n5 { --s: min(17vw, 36vh); }
+.choices.fee-low.n6 { --s: min(26vw, 20vh); }
+@media (orientation: portrait) {
+  .choices.fee-low.n3 { --s: min(29vw, 30vh); }
+  .choices.fee-low.n4 { --c: 2; --s: min(40vw, 24vh); }
+  .choices.fee-low.n5 { --c: 3; --s: min(29vw, 24vh); }
+  .choices.fee-low.n6 { --c: 3; --s: min(29vw, 22vh); }
+}
+
+/* balloon breathing: Jumbo on the left holds the string, and the balloon grows and shrinks from its knot */
+.fee-breath { --h: min(58vh, 72vw); position: relative; flex: none; height: var(--h); width: calc(var(--h) * 1.15); }
+.fee-jumbo { position: absolute; left: 0; bottom: 0; width: 48%; aspect-ratio: 240 / 250; }
+.fee-jumbo .jb-trunk { animation: none; }               /* the trunk holds the string still */
+.fee-jumbo .jb-all { transform-origin: 120px 236px; transition: transform 4s ease-in-out; }
+.fee-in .fee-jumbo .jb-all { transform: scale(1.05, 1.04); transition-duration: 3s; }
+.fee-string { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fee-balloon { position: absolute; left: 42%; top: 10%; width: 40%; aspect-ratio: 100 / 110; border-radius: 50%; touch-action: none; }
+/* the balloon's own picture only (>): the pointing hand is put inside the button too, and must keep its size */
+.fee-balloon > svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 90.9%; transform: scale(.5); transition: transform 4s ease-in-out, filter .3s; }
+.fee-in .fee-balloon > svg { transform: scale(1); transition-duration: 3s, .3s; }
+.fee-balloon.fee-held > svg { filter: drop-shadow(0 0 14px var(--sun)) drop-shadow(0 0 4px #fff); }
+.fee-cue { position: absolute; left: 4%; top: 2%; width: 26%; aspect-ratio: 1; }
+.fee-dots { flex: none; display: flex; gap: 12px; }
+.fee-dots i { width: 18px; height: 18px; border-radius: 50%; background: rgba(43, 35, 80, .14); transition: background .4s; }
+.fee-dots i.on { background: var(--blue); }
+
+/* my day: the places the steps go, in a line, with a small arrow from each to the next */
+.fee-slots { flex: none; display: flex; align-items: center; gap: 4px; }
+.fee-slots span { flex: none; width: min(19vh, 18vw); aspect-ratio: 1; display: grid; place-items: center; padding: 1vmin; border: 4px dashed rgba(43, 35, 80, .2); border-radius: 22px; background: rgba(255, 255, 255, .55); }
+.fee-slots span.on { background: #fff; border: 4px solid var(--leaf); animation: pop .4s; }
+.fee-slots i { flex: none; border: 7px solid transparent; border-left: 10px solid rgba(43, 35, 80, .3); border-right: 0; }
+.card.fee-used { visibility: hidden; }
+
+/* kind helper: a tick on a friend who has had a turn, and two friends side by side for the last level */
+.fee-tick { position: absolute; right: -8px; top: -8px; width: 34%; aspect-ratio: 1; animation: pop .4s; }
+#stage.fee-give { --p: min(20vw, 22vh); }
+.fee-friends { flex: none; display: flex; gap: 3vmin; }
+.fee-friend { display: flex; align-items: center; justify-content: center; gap: 1vmin; height: min(28vh, 24vw); padding: 1vmin 2vmin; background: rgba(255, 252, 243, .72); border-radius: 26px; box-shadow: var(--down); }
+.fee-friend > * { flex: none; height: 100%; aspect-ratio: 1; display: grid; place-items: center; }
+.fee-friend > :last-child { height: 56%; }
+@media (orientation: portrait) {
+  .fee-friend { flex-direction: column; width: 42vw; height: auto; }
+  .fee-friend > * { width: 68%; height: auto; }
+  .fee-friend > :last-child { width: 48%; height: auto; }
+}
+
+/* a phone turned on its side: the play area is little more than half the screen's height, so the scene and the cards under it are smaller, and six cards lie in one row */
+@media (orientation: landscape) and (max-height: 480px) {
+  .fee-scene, .fee-scene.fee-wide { height: 17vh; }
+  .choices.fee-low.n2 { --s: min(40vw, 32vh); }
+  .choices.fee-low.n3 { --s: min(29vw, 32vh); }
+  .choices.fee-low.n4 { --s: min(22vw, 32vh); }
+  .choices.fee-low.n5 { --s: min(17vw, 32vh); }
+  .choices.fee-low.n6 { --c: 6; --s: min(14vw, 32vh); }
+  .fee-slots span { width: 19vh; padding: 1px; border-width: 3px; }
+  .fee-breath { --h: 44vh; }
+}
