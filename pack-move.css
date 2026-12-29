@@ -1,13 +1,13 @@
 /* Move with Jumbo, Find it at home: one big picture card, then one or two big buttons. */
 .mov-root { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(14px, 4vh, 34px); width: 100%; padding: 0 12px clamp(18px, 5vh, 44px); }
-.mov-card { --s: min(40vw, 34vh); display: flex; gap: clamp(8px, 2vw, 20px); padding: clamp(10px, 2vh, 22px); background: var(--grain), var(--paper); border-radius: clamp(20px, 3vw, 34px); box-shadow: var(--lift); }
+.mov-card { --s: min(40vw, 34vh); display: flex; gap: clamp(8px, 2vw, 20px); padding: clamp(10px, 2vh, 22px); background: var(--paper); border-radius: clamp(20px, 3vw, 34px); box-shadow: var(--lift); }
 .mov-card.n2 { --s: min(34vw, 28vh); }
 .mov-card.n3 { --s: min(25vw, 24vh); }
 .mov-card > * { width: var(--s); height: var(--s); flex: none; }
 .mov-row { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 3vw, 34px); }
-.mov-btn { display: flex; align-items: center; gap: .45em; padding: .3em 1em .3em .5em; border-radius: 99px; background: var(--grain), #E6F9EA; box-shadow: var(--lift), inset 0 0 0 5px var(--leaf); font-weight: 700; font-size: clamp(22px, 3.4vw, 34px); }
+.mov-btn { display: flex; align-items: center; gap: .45em; padding: .3em 1em .3em .5em; border-radius: 99px; background: #E6F9EA; box-shadow: var(--lift), inset 0 0 0 5px var(--leaf); font-weight: 700; font-size: clamp(22px, 3.4vw, 34px); }
 .mov-btn:active { transform: translateY(3px) scale(.97); box-shadow: var(--down), inset 0 0 0 5px var(--leaf); }
 .mov-btn .pic { width: clamp(64px, 11vh, 96px); height: clamp(64px, 11vh, 96px); }
-.mov-ask .mov-btn:not([data-ok]) { background: var(--grain), var(--paper); box-shadow: var(--lift), inset 0 0 0 5px #D9D4E6; }
+.mov-ask .mov-btn:not([data-ok]) { background: var(--paper); box-shadow: var(--lift), inset 0 0 0 5px #D9D4E6; }
 .mov-ask .mov-btn { flex-direction: column; gap: 0; padding: .5em 1em .35em; border-radius: clamp(20px, 3vw, 34px); min-width: min(40vw, 240px); }
 .mov-ask .mov-btn .pic { width: clamp(84px, 16vh, 140px); height: clamp(84px, 16vh, 140px); }

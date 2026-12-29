@@ -1,4 +1,4 @@
-/* Play Time: a world cut from paper. Flat shapes with a little grain and a soft shadow under each piece, one rounded typeface, a small set of colours. */
+/* Play Time: a world cut from paper. Flat, clean shapes with one soft shadow under each piece, one rounded typeface, a small set of colours. */
 @font-face { font-family: Fredoka; src: url(font/Fredoka.ttf); font-weight: 300 700; font-display: swap; }
 :root {
   --ink: #2B2350; --soft: #6B6485; --paper: #FFFCF3;
@@ -7,7 +7,6 @@
   --edge: rgba(43, 35, 80, .16);
   --lift: 0 3px 0 rgba(43, 35, 80, .1), 0 12px 16px -8px rgba(43, 35, 80, .38);   /* a piece of paper lying on the page */
   --down: 0 1px 0 rgba(43, 35, 80, .1), 0 3px 5px -2px rgba(43, 35, 80, .3);      /* the same piece, pressed flat */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .17 0 0 0 0 .14 0 0 0 0 .31 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   --cut: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 2px rgba(43, 35, 80, .3));   /* a picture cut out like a sticker */
   --sat: env(safe-area-inset-top, 0px);
 }
@@ -41,15 +40,18 @@ main { position: absolute; inset: 0; display: flex; flex-direction: column; padd
 .talk .jb-head { animation: nod .42s ease-in-out infinite alternate; }
 .talk .jb-trunk { animation: sway .5s ease-in-out infinite; }
 .boop .jb-all, .yum .jb-all { animation: hop .45s 2; }
+/* the ears follow a beat late */
+.boop .jb-l, .yum .jb-l { animation: flapl .45s .09s 2; }
+.boop .jb-r, .yum .jb-r { animation: flapr .45s .09s 2; }
 
 /* ---------- buttons ---------- */
-.go { background: var(--grain), var(--leaf2); color: #fff; font-weight: 700; font-size: 26px; border-radius: 99px; padding: 12px 34px; box-shadow: var(--lift); }
+.go { background: var(--leaf2); color: #fff; font-weight: 700; font-size: 26px; border-radius: 99px; padding: 12px 34px; box-shadow: var(--lift); }
 .go:active { transform: translateY(3px) scale(.97); box-shadow: var(--down); }
 .chip { background: #EEE9F8; border-radius: 99px; padding: 10px 20px; font-weight: 600; font-size: 19px; box-shadow: 0 3px 0 var(--edge); }
 .chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
 .chip.on { background: var(--ink); color: #fff; }
 .chip.danger { background: #FFE3E0; color: var(--tomato2); }
-.round { flex: none; width: 72px; height: 72px; border-radius: 50%; background: var(--grain), var(--paper); display: grid; place-items: center; box-shadow: var(--lift); }
+.round { flex: none; width: 72px; height: 72px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; box-shadow: var(--lift); }
 .round:active { transform: translateY(3px) scale(.95); box-shadow: var(--down); }
 .round svg { width: 46px; height: 46px; }
 .pickrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -60,16 +62,16 @@ input, select { font: inherit; color: inherit; border: 3px solid #D9D4E6; border
 input:focus, select:focus { outline: none; border-color: var(--blue); }
 
 /* ---------- welcome ---------- */
-#welcome, #done, #who { background: var(--grain), linear-gradient(#7CC6F5, #C4E7FF); align-items: center; padding: 20px; overflow-y: auto; }
-.hello-card, .finish-card { flex: none; margin: auto 0; /* in the middle, but never cut off at the top of a short screen */ background: var(--grain), var(--paper); border-radius: 36px; padding: 24px clamp(20px, 4vw, 44px) 30px; width: 100%; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--lift); animation: arrive .45s cubic-bezier(.2, 1.3, .4, 1); }
+#welcome, #done, #who { background: linear-gradient(#7CC6F5, #C4E7FF); align-items: center; padding: 20px; overflow-y: auto; }
+.hello-card, .finish-card { flex: none; margin: auto 0; /* in the middle, but never cut off at the top of a short screen */ background: var(--paper); border-radius: 36px; padding: 24px clamp(20px, 4vw, 44px) 30px; width: 100%; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--lift); animation: arrive .45s cubic-bezier(.2, 1.3, .4, 1); }
 .hello-card { max-width: 560px; align-items: flex-start; }
 .hello-card .jumbo { width: 130px; align-self: center; }
 .hello-card h1 { font-size: clamp(30px, 5vw, 42px); font-weight: 700; line-height: 1.1; }
 .hello-card .go { align-self: center; margin-top: 6px; }
 
 /* ---------- home: a paper sky, Jumbo on the hill, and today's play ---------- */
-#home { overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--grain), #FFF1C4; }
-.sky { position: relative; flex: none; height: clamp(260px, 42vh, 350px); background: var(--grain), linear-gradient(#7CC6F5, #C4E7FF 80%); overflow: hidden; display: flex; align-items: flex-end; padding: 0 clamp(14px, 4vw, 48px) 26px; }
+#home { overflow-y: auto; -webkit-overflow-scrolling: touch; background: #FFF1C4; }
+.sky { position: relative; flex: none; height: clamp(260px, 42vh, 350px); background: linear-gradient(#7CC6F5, #C4E7FF 80%); overflow: hidden; display: flex; align-items: flex-end; padding: 0 clamp(14px, 4vw, 48px) 26px; }
 .sky svg { display: block; width: 100%; overflow: visible; }
 .sun { position: absolute; left: clamp(200px, 33vw, 460px); top: 6px; width: clamp(84px, 11vw, 116px); }
 .rays { animation: turn 90s linear infinite; }
@@ -77,9 +79,18 @@ input:focus, select:focus { outline: none; border-color: var(--blue); }
 .sun.boop { animation: hop .45s; }
 .cloud { position: absolute; }
 .c1 { left: 56%; top: 46px; width: clamp(110px, 15vw, 170px); animation: drift 17s ease-in-out infinite alternate; }
-.c2 { right: 5%; top: 104px; width: clamp(80px, 11vw, 124px); animation: drift 23s ease-in-out infinite alternate-reverse; }
+.c2 { right: 5%; top: 78px; width: clamp(80px, 11vw, 124px); animation: drift 23s ease-in-out infinite alternate-reverse; }
 .cloud.boop svg { animation: hop .5s; }
-.hills { position: absolute; left: 0; bottom: 0; height: 47%; }
+.hills { position: absolute; left: 0; bottom: 0; height: 62%; }
+/* scrolling down, far things fall behind and near things keep up. A browser that cannot tie movement to the scroll shows the same picture standing still. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    #home { scroll-timeline: --home; }                 /* by name: the sky clips its own edges, so "nearest" would find the sky */
+    .hills .far, .hills .mid { animation: sink linear both; animation-timeline: --home; animation-range: 0px 350px; }
+    .hills .far { --sink: 62px; }
+    .hills .mid { --sink: 30px; }
+  }
+}
 .flower { position: absolute; bottom: 14px; width: 46px; transform-origin: 50% 100%; animation: lean 4.4s ease-in-out infinite alternate; }
 .f1 { right: 7%; }
 .f2 { right: 15%; bottom: 30px; width: 38px; animation-delay: -1.5s; }
@@ -88,14 +99,14 @@ input:focus, select:focus { outline: none; border-color: var(--blue); }
 .sky .jumbo { position: relative; flex: none; width: clamp(150px, 22vw, 236px); cursor: pointer; }
 .invite { position: relative; margin: 0 0 10px clamp(8px, 2.4vw, 34px); display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 #hello { font-size: clamp(34px, 5vw, 52px); font-weight: 700; line-height: 1.05; }
-#today { display: flex; align-items: center; gap: 18px; text-align: left; background: var(--grain), var(--sun); border-radius: 30px; padding: 16px 30px 16px 18px; box-shadow: var(--lift); transform: rotate(-1.6deg); }
+#today { display: flex; align-items: center; gap: 18px; text-align: left; background: var(--sun); border-radius: 30px; padding: 16px 30px 16px 18px; box-shadow: var(--lift); transform: rotate(-1.6deg); }
 #today:active { transform: rotate(-1.6deg) translateY(3px) scale(.97); box-shadow: var(--down); }
 #today b { display: block; font-size: clamp(28px, 4vw, 40px); font-weight: 700; line-height: 1.1; }
 #today small { font-size: 18px; }
 .playmark { flex: none; position: relative; width: 72px; height: 72px; border-radius: 50%; background: var(--tomato); box-shadow: var(--down); animation: beat 2.4s ease-in-out infinite; }
 .playmark::after { content: ""; position: absolute; left: 27px; top: 19px; border: 16px solid transparent; border-left: 27px solid #fff; border-right: 0; }
 .topright { position: absolute; top: 14px; right: 16px; display: flex; gap: 10px; z-index: 2; }
-.pill { display: flex; align-items: center; gap: 8px; background: var(--grain), var(--paper); border-radius: 99px; padding: 8px 16px 8px 10px; font-weight: 600; font-size: 18px; box-shadow: var(--down); }
+.pill { display: flex; align-items: center; gap: 8px; background: var(--paper); border-radius: 99px; padding: 8px 16px 8px 10px; font-weight: 600; font-size: 18px; box-shadow: var(--down); }
 .pill:active { transform: translateY(2px) scale(.97); }
 .pill i { display: block; width: 32px; height: 32px; }
 .pill.quiet { background: rgba(255, 252, 243, .7); font-size: 16px; font-weight: 500; }
@@ -103,26 +114,29 @@ input:focus, select:focus { outline: none; border-color: var(--blue); }
 
 /* ---------- home: three sheets of coloured paper, each with its games ---------- */
 /* a picture for each shelf, always in reach: a tap goes there */
-.jump { position: sticky; top: var(--sat); z-index: 5; margin-top: -30px; display: flex; justify-content: center; gap: clamp(3px, 1.2vw, 14px); padding: 8px 6px; background: var(--grain), #FFFDF7; border-radius: 30px 30px 0 0; box-shadow: 0 3px 8px rgba(43, 35, 80, .18); }
+.jump { position: sticky; top: var(--sat); z-index: 5; margin-top: -30px; display: flex; justify-content: center; gap: clamp(3px, 1.2vw, 14px); padding: 8px 6px; background: #FFFDF7; border-radius: 30px 30px 0 0; box-shadow: 0 3px 8px rgba(43, 35, 80, .18); }
 .jump button { flex: 0 1 60px; min-width: 0; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--tag); }
 .jump button > * { width: 38px !important; height: 38px !important; }
 .jump button:active { transform: scale(.93); }
 .jump + .shelf { margin-top: 0; border-radius: 0; box-shadow: none; }
 .shelf { position: relative; scroll-margin-top: calc(var(--sat) + 54px); padding: 26px clamp(14px, 3vw, 36px) 58px; margin-top: -30px; border-radius: 36px 36px 0 0; box-shadow: 0 -8px 12px -8px rgba(43, 35, 80, .3); }
 .shelf:last-child { padding-bottom: 40px; }
-.shelf h2 { display: inline-block; font-weight: 600; font-size: 26px; line-height: 1.2; margin-bottom: 18px; padding: 4px 18px; border-radius: 14px; background: var(--grain), var(--tag); color: var(--tagink, #fff); box-shadow: var(--down); transform: rotate(-1.5deg); }
+.shelf h2 { display: inline-block; font-weight: 600; font-size: 26px; line-height: 1.2; margin-bottom: 18px; padding: 4px 18px; border-radius: 14px; background: var(--tag); color: var(--tagink, #fff); box-shadow: var(--down); transform: rotate(-1.5deg); }
 .jump .words { --tag: #FFE08A; } .jump .letters { --tag: #FFC4AE; } .jump .numbers { --tag: #B9D7FF; } .jump .think { --tag: #CDBBFF; } .jump .memory { --tag: #FFB8D2; } .jump .hands { --tag: #ABE5BA; } .jump .music { --tag: #A3E2DA; } .jump .me { --tag: #F3CF95; }
-.shelf.words { background: var(--grain), #FFF1C4; --tag: var(--sun); --tagink: var(--ink); }
-.shelf.think { background: var(--grain), #E7DEFF; --tag: var(--grape2); }
-.shelf.hands { background: var(--grain), #D6F3DE; --tag: var(--leaf2); }
-.shelf.letters { background: var(--grain), #FFE3D6; --tag: #D9502F; }
-.shelf.numbers { background: var(--grain), #DCEBFF; --tag: #2A6FC9; }
-.shelf.memory { background: var(--grain), #FFE0EC; --tag: #C93B77; }
-.shelf.music { background: var(--grain), #D2F2EE; --tag: #14897B; }
-.shelf.me { background: var(--grain), #FBE6C6; --tag: #A8641B; }
+.shelf { background: var(--bg); }
+/* the colour script: one family for each shelf and its games. A background, three quiet shades for the scenery, and one accent. White is kept for the things to touch, yellow for "look here". */
+.shelf.words, #play[data-group=words] { --bg: #FFF1C4; --far: #FFE9AC; --mid: #FCE095; --near: #F8D67E; --tag: var(--sun); --tagink: var(--ink); --num: #B86800; }
+.shelf.letters, #play[data-group=letters] { --bg: #FFE3D6; --far: #FFD8C7; --mid: #FFCBB5; --near: #FCBDA3; --tag: #D9502F; --tagink: #fff; --num: #D9502F; }
+.shelf.numbers, #play[data-group=numbers] { --bg: #DCEBFF; --far: #CDE2FF; --mid: #BAD6FC; --near: #A7C9F7; --tag: #2A6FC9; --tagink: #fff; --num: #2A6FC9; }
+.shelf.think, #play[data-group=think] { --bg: #E7DEFF; --far: #DCD0FF; --mid: #CFC0FB; --near: #C1B0F5; --tag: var(--grape2); --tagink: #fff; --num: var(--grape2); }
+.shelf.memory, #play[data-group=memory] { --bg: #FFE0EC; --far: #FFD2E3; --mid: #FDC1D7; --near: #F8AFCA; --tag: #C93B77; --tagink: #fff; --num: #C93B77; }
+.shelf.hands, #play[data-group=hands] { --bg: #D6F3DE; --far: #C4ECCF; --mid: #AFE2BD; --near: #9AD7AB; --tag: var(--leaf2); --tagink: #fff; --num: var(--leaf2); }
+.shelf.music, #play[data-group=music] { --bg: #D2F2EE; --far: #BFEAE4; --mid: #A9DFD8; --near: #93D3CB; --tag: #14897B; --tagink: #fff; --num: #14897B; }
+.shelf.me, #play[data-group=me] { --bg: #FBE6C6; --far: #F9DCB0; --mid: #F4CF99; --near: #EDC183; --tag: #A8641B; --tagink: #fff; --num: #A8641B; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 18px; }
-.block { position: relative; background: var(--grain), var(--tint, var(--paper)); border-radius: 28px; padding: 16px 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; box-shadow: var(--lift); transform: rotate(var(--r, 0deg)); }
-.block:active { transform: rotate(var(--r, 0deg)) translateY(3px) scale(.95); box-shadow: var(--down); }
+.block { position: relative; background: var(--tint, var(--paper)); border-radius: 28px; padding: 16px 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; box-shadow: var(--lift); transform: rotate(var(--r, 0deg)); }
+.block:active { transform: rotate(var(--r, 0deg)) translateY(3px) scale(1.02, .93); box-shadow: var(--down); }
+.shelf .block { --tint: #FFFDF7; }
 .t0 { --tint: #FFE08A; --r: -1.2deg; } .t1 { --tint: #BFE3FF; --r: .9deg; } .t2 { --tint: #C9F0B4; --r: -.6deg; }
 .t3 { --tint: #FFC9D4; --r: 1.3deg; } .t4 { --tint: #DCCFFF; --r: -.9deg; } .t5 { --tint: #FFD2A6; --r: .7deg; }
 .block > .pic, .block > .mini3 { width: 98px; height: 98px; }
@@ -138,17 +152,17 @@ input:focus, select:focus { outline: none; border-color: var(--blue); }
 .d1 + .d1 { background: #fff; box-shadow: inset 0 0 0 4px var(--ink); }
 
 /* ---------- the game screen ---------- */
-#play { background: var(--grain), #FFF1C4; }
-#play[data-group=think] { background: var(--grain), #E7DEFF; }
-#play[data-group=hands] { background: var(--grain), #D6F3DE; }
-#play[data-group=letters] { background: var(--grain), #FFE3D6; }
-#play[data-group=numbers] { background: var(--grain), #DCEBFF; }
-#play[data-group=memory] { background: var(--grain), #FFE0EC; }
-#play[data-group=music] { background: var(--grain), #D2F2EE; }
-#play[data-group=me] { background: var(--grain), #FBE6C6; }
+#play { background: var(--bg, #FFF1C4); isolation: isolate; }
+/* the scenery behind a game: three layers of land, paler the further off, with bushes or trees at the edges only. It never moves once the game has begun. */
+.scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.scene svg { position: absolute; left: 0; bottom: 0; width: 100%; }
+.scene g { animation: land .9s cubic-bezier(.2, .8, .3, 1) backwards; }
+.scene .far { fill: var(--far); stroke: var(--far); --up: 26px; }
+.scene .mid { fill: var(--mid); stroke: var(--mid); --up: 60px; }
+.scene .near { fill: var(--near); stroke: var(--near); --up: 110px; }
 .bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 14px 6px; }
 .guide { flex: none; width: 88px; height: 92px; margin-left: 2px; }
-#bubble { flex: 1; min-height: 66px; display: flex; align-items: center; position: relative; background: var(--grain), var(--paper); box-shadow: var(--down); border-radius: 26px; padding: 10px 22px; font-size: clamp(22px, 3vw, 30px); font-weight: 600; line-height: 1.15; }
+#bubble { flex: 1; min-height: 66px; display: flex; align-items: center; position: relative; background: var(--paper); box-shadow: var(--down); border-radius: 26px; padding: 10px 22px; font-size: clamp(22px, 3vw, 30px); font-weight: 600; line-height: 1.15; }
 #bubble::before { content: ""; position: absolute; left: -12px; top: 50%; margin-top: -10px; border: 10px solid transparent; border-right: 14px solid var(--paper); border-left: 0; }
 #bubble:empty { visibility: hidden; }
 #steps { flex: none; display: flex; justify-content: center; gap: 10px; padding-top: 4px; }
@@ -156,7 +170,7 @@ input:focus, select:focus { outline: none; border-color: var(--blue); }
 #steps i { width: 38px; height: 12px; border-radius: 99px; background: rgba(43, 35, 80, .14); }
 #steps i.on { background: var(--leaf); }
 #steps i.now { background: var(--sun); box-shadow: 0 0 0 3px #fff; }
-#steps .stars { --s: 150px; background: var(--grain), var(--paper); border-radius: 99px; padding: 4px 14px; box-shadow: var(--down); }
+#steps .stars { --s: 150px; background: var(--paper); border-radius: 99px; padding: 4px 14px; box-shadow: var(--down); }
 
 /* level cards: a card lying face up can be played; three stars on it turn the next one over */
 #stage.picking { gap: clamp(10px, 2.6vh, 24px); }
@@ -164,22 +178,24 @@ input:focus, select:focus { outline: none; border-color: var(--blue); }
 .lvhead b { font-weight: 700; }
 .lvhead > .pic, .lvhead > .mini3, .lvhead > svg { width: clamp(46px, 9vh, 76px); height: clamp(46px, 9vh, 76px); filter: var(--cut); }
 .levels { --s: clamp(64px, min(21vw, 19vh), 150px); display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(10px, 1.6vw, 18px); width: 100%; max-width: 1040px; }
-.lv { position: relative; flex: none; width: var(--s); height: calc(var(--s) * 1.18); border-radius: calc(var(--s) * .2); background: var(--grain), var(--paper); box-shadow: var(--lift); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6%; transform: rotate(var(--r, 0deg)); }
+.lv { position: relative; flex: none; width: var(--s); height: calc(var(--s) * 1.18); border-radius: calc(var(--s) * .2); background: var(--paper); box-shadow: var(--lift); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6%; transform: rotate(var(--r, 0deg)); }
 .lv:active { transform: rotate(var(--r, 0deg)) translateY(3px) scale(.96); box-shadow: var(--down); }
-.lv b { font-size: calc(var(--s) * .52); font-weight: 700; line-height: 1; color: var(--tomato); }
-.lv:nth-child(5n+2) b { color: var(--blue); } .lv:nth-child(5n+3) b { color: var(--leaf2); } .lv:nth-child(5n+4) b { color: var(--grape2); } .lv:nth-child(5n) b { color: #E8791C; }
+.lv b { font-size: calc(var(--s) * .52); font-weight: 700; line-height: 1; color: var(--num, var(--tomato)); }
 .stars { display: flex; gap: calc(var(--s) * .03); justify-content: center; }
 .star { width: calc(var(--s) * .22); }
 .star svg { display: block; width: 100%; fill: rgba(43, 35, 80, .14); }
+/* a soft glow is kept for three things: a star that was earned, the right answer, a firefly */
+.star.on { filter: drop-shadow(0 0 5px rgba(255, 200, 61, .85)); }
 .star.on svg { fill: var(--sun); stroke: var(--sun2); stroke-width: 2.5; stroke-linejoin: round; }
 .star.new { animation: starin .7s cubic-bezier(.2, 1.6, .4, 1) backwards; }
-.lv.shut { background: var(--grain), var(--grape); }
+.lv.shut { background: var(--mid, var(--grape)); }
 .lv.shut svg { width: 42%; }
-.lv.shut svg path { stroke: #fff; } .lv.shut svg rect { fill: #fff; }
+.lv.shut svg path { stroke: var(--num, #fff); }
+.lv.shut svg rect { fill: var(--num, #fff); }
 .lv.next { box-shadow: var(--lift), 0 0 0 6px var(--sun); animation: bob 1.7s ease-in-out infinite; }
 .lv.fresh { animation: faceup .7s cubic-bezier(.2, 1.3, .4, 1) backwards, bob 1.7s ease-in-out .7s infinite; }
 #stage { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 2.5vh, 26px); padding: 10px; touch-action: none; --p: min(21vw, 30vh); }
-#stage.paper { background: var(--grain), #fff; border-radius: 28px; margin: 6px 12px 12px; box-shadow: var(--down); }
+#stage.paper { background: #fff; border-radius: 28px; margin: 6px 12px 12px; box-shadow: var(--down); }
 #finish { position: absolute; right: 22px; top: calc(var(--sat) + 112px); z-index: 4; }
 
 /* ---------- cards to tap ---------- */
@@ -192,14 +208,14 @@ input:focus, select:focus { outline: none; border-color: var(--blue); }
 .n6 { --c: 3; --s: min(26vw, 27vh); }
 .n8 { --c: 4; --s: min(22vw, 27vh); }
 .n12 { --c: 4; --s: min(22vw, 19vh); }
-.card { position: relative; width: var(--s); height: var(--s); background: var(--grain), var(--paper); border-radius: clamp(18px, 3vw, 32px); padding: 9%; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: var(--lift); }
-button.card:active { transform: translateY(3px) scale(.97); box-shadow: var(--down); }
+.card { position: relative; width: var(--s); height: var(--s); background: var(--paper); border-radius: clamp(18px, 3vw, 32px); padding: 9%; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: var(--lift); }
+button.card:active { transform: translateY(3px) scale(1.02, .95); box-shadow: var(--down); }
 .card .blob { width: 80%; height: 80%; }
 .card.big { padding: 6% 6% 3%; }
 .card.big .pic, .card.big .blob { flex: 1 1 0; height: 0; min-height: 0; }
 .card.big .blob { width: auto; aspect-ratio: 1; margin-bottom: 4%; }
 .card.big b { flex: none; font-size: clamp(28px, 5vw, 48px); font-weight: 700; line-height: 1.2; }
-.card.yes { background: #E6F9EA; box-shadow: var(--lift), inset 0 0 0 6px var(--leaf); animation: cheer .55s; }
+.card.yes { background: #E6F9EA; box-shadow: var(--lift), inset 0 0 0 6px var(--leaf), 0 0 36px 12px rgba(255, 214, 90, .8); animation: cheer .55s; }
 .card.hint { animation: hint 1s ease-in-out infinite; }
 /* show me how: the hand that acts out a move. Its fingertip sits on the point it is given. */
 .hand { position: fixed; left: 0; top: 0; z-index: 30; width: clamp(64px, 11vmin, 104px); margin: -6px 0 0 calc(clamp(64px, 11vmin, 104px) * -.45); pointer-events: none; transform-origin: 45% 8%; filter: drop-shadow(0 5px 0 rgba(43, 35, 80, .22)); }
@@ -211,7 +227,7 @@ button.card:active { transform: translateY(3px) scale(.97); box-shadow: var(--do
 .numeral { font-size: calc(var(--s) * .62); font-weight: 700; line-height: 1; color: var(--blue); }
 .no:not(.bal) { animation: shake .5s; }
 .card.flip .face { display: block; width: 100%; height: 100%; }
-.card.flip.down { background: var(--grain), var(--grape); }
+.card.flip.down { background: var(--grape); }
 .card.flip.down .face { visibility: hidden; }
 .card.flip.down::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--s) * .5); font-weight: 700; color: rgba(255, 255, 255, .85); }
 
@@ -243,11 +259,14 @@ button.card:active { transform: translateY(3px) scale(.97); box-shadow: var(--do
 .shade { filter: brightness(0); opacity: .3; }
 .piece { position: relative; z-index: 2; display: grid; place-items: center; padding: calc(var(--p) * .04); touch-action: none; cursor: grab; transition: transform .25s; filter: drop-shadow(0 6px 0 rgba(43, 35, 80, .16)); }
 .piece.held, .ppiece.held { z-index: 9; cursor: grabbing; }
+/* a held piece leans back as it is pulled along, a beat behind the finger, and squashes a little where it lands. Only the picture inside moves: the piece itself stays under the finger. */
+.dragme > * { transition: rotate .22s ease-out; }
+.landed > * { animation: squash .45s ease-out; }
 .piece.held { filter: drop-shadow(0 16px 10px rgba(43, 35, 80, .3)); }
 
 /* sort */
 #stage.sorting { flex-direction: row; align-items: stretch; gap: clamp(8px, 1.6vw, 20px); padding: 14px; --p: min(24vw, 34vh); }
-.bin { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: rgba(255, 255, 255, .72); border: 5px solid var(--tint, rgba(43, 35, 80, .22)); border-radius: 30px; padding: 10px; }
+.bin { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: rgba(255, 255, 255, .86); border: 5px solid var(--tint, rgba(43, 35, 80, .22)); border-radius: 30px; padding: 10px; }
 .bin .head { flex: none; height: 96px; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .bin .head .pic { width: auto; height: 76%; aspect-ratio: 1; }
 .bin .head .blob { flex: none; width: 60px; height: 60px; }
@@ -260,7 +279,7 @@ button.card:active { transform: translateY(3px) scale(.97); box-shadow: var(--do
 #stage.feed { flex-direction: row; gap: 3vw; --p: min(14vw, 17vh); }
 .eater { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 18px; }
 .eater > .jumbo { width: min(29vw, 36vh); }
-.plate { display: flex; gap: 6px; background: var(--grain), var(--paper); border-radius: 99px; padding: 8px 18px; box-shadow: var(--down); }
+.plate { display: flex; gap: 6px; background: var(--paper); border-radius: 99px; padding: 8px 18px; box-shadow: var(--down); }
 .plate i { display: block; width: min(8vw, 10vh); height: min(8vw, 10vh); }
 .ghost { opacity: .22; filter: grayscale(1); }
 .pile { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-content: center; max-width: 46vw; }
@@ -283,8 +302,10 @@ button.card:active { transform: translateY(3px) scale(.97); box-shadow: var(--do
 .ppiece[data-done] { z-index: 1; border-radius: 0; box-shadow: none; }
 
 /* balloons */
+#stage:has(.bal) { -webkit-mask-image: linear-gradient(transparent, #000 70px); mask-image: linear-gradient(transparent, #000 70px); }   /* they fade out at the top, with no hard edge */
 .bal { position: absolute; top: 100%; animation: rise linear forwards; touch-action: none; }
 .bal svg { display: block; width: 100%; transition: transform .2s, opacity .2s; }
+.bal .tail { transform-origin: 50px 106px; animation: tail 1.3s ease-in-out infinite alternate; }
 .bal.popped svg { transform: scale(1.5); opacity: 0; }
 .bal.no svg { animation: shake .5s; }
 
@@ -310,21 +331,21 @@ button.card:active { transform: translateY(3px) scale(.97); box-shadow: var(--do
 
 /* ---------- the finish ---------- */
 .finish-card { max-width: 640px; align-items: center; text-align: center; }
-#prize.asleep { padding: 16px; background: var(--grain), #DCCFFF; cursor: pointer; }
+#prize.asleep { padding: 16px; background: #DCCFFF; cursor: pointer; }
 #prize.asleep::after { content: "z z z"; position: absolute; right: 0; top: 0; font-weight: 700; font-size: 26px; color: var(--grape2); animation: zzz 3.8s ease-in-out infinite; }
-#done.night { background: var(--grain), linear-gradient(#2B2350, #5A4A9C); }
-#prize { position: relative; width: min(32vh, 210px); height: min(32vh, 210px); padding: 30px; border-radius: 50%; background: var(--grain), #FFE08A; box-shadow: var(--down); animation: pop .6s; }
+#done.night { background: linear-gradient(#2B2350, #5A4A9C); }
+#prize { position: relative; width: min(32vh, 210px); height: min(32vh, 210px); padding: 30px; border-radius: 50%; background: #FFE08A; box-shadow: var(--down); animation: pop .6s; }
 #doneTitle { font-size: clamp(30px, 5vw, 44px); font-weight: 700; line-height: 1.1; }
 .tog { width: 100%; background: #D6F3DE; border-radius: 24px; padding: 14px 20px; text-align: left; }
 .tog h2 { font-size: 19px; font-weight: 600; color: var(--leaf3); }
 .tog p { font-size: 22px; line-height: 1.3; }
 
 /* ---------- sticker book ---------- */
-#book { background: var(--grain), #FFF1C4; }
+#book { background: #FFF1C4; }
 header.plain { flex: none; display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
 header.plain h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 700; line-height: 1.1; }
 #album { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 16px; padding: 10px 20px 30px; align-content: start; }
-.stk { aspect-ratio: 1; background: var(--grain), var(--tint, #fff); border-radius: 26px; padding: 14%; display: grid; place-items: center; box-shadow: var(--lift); transform: rotate(var(--r, 0deg)); }
+.stk { aspect-ratio: 1; background: var(--tint, #fff); border-radius: 26px; padding: 14%; display: grid; place-items: center; box-shadow: var(--lift); transform: rotate(var(--r, 0deg)); }
 #bookCount:empty { display: none; }
 
 /* ---------- grown-ups ---------- */
@@ -378,14 +399,20 @@ div.form label { display: flex; flex-direction: column; gap: 6px; }
 @keyframes sway { 50% { transform: rotate(5deg); } }
 @keyframes breathe { 50% { transform: scale(1.03, .97); } }
 @keyframes zzz { from { opacity: 0; transform: translate(-10px, 14px) scale(.7); } 40% { opacity: 1; } to { opacity: 0; transform: translate(10px, -22px) scale(1.15); } }
-@keyframes hop { 40% { transform: translateY(-16px) scale(1.04, .97); } 70% { transform: translateY(0) scale(.98, 1.03); } }
+@keyframes hop { 12% { transform: scale(1.06, .92); } 45% { transform: translateY(-16px) scale(.96, 1.05); } 70% { transform: translateY(0) scale(.98, 1.03); } }
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes drift { to { transform: translateX(34px); } }
 @keyframes lean { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
 @keyframes beat { 50% { transform: scale(1.08); } }
 @keyframes arrive { from { transform: translateY(30px) scale(.94) rotate(-1.5deg); } }
-@keyframes cheer { 30% { transform: translateY(-14px) rotate(-3deg) scale(1.06); } 60% { transform: translateY(0) rotate(2deg) scale(.98); } }
-@keyframes pop { 40% { transform: scale(1.1); } }
+@keyframes cheer { 12% { transform: scale(1.05, .92); } 40% { transform: translateY(-14px) rotate(-3deg) scale(1.02, 1.08); } 68% { transform: translateY(0) rotate(1deg) scale(1.05, .94); } }
+@keyframes pop { 0% { transform: scale(1.14, .84); } 40% { transform: scale(.95, 1.09); } 70% { transform: scale(1.03, .97); } }
+@keyframes squash { 0% { scale: 1.16 .82; } 40% { scale: .94 1.1; } 70% { scale: 1.03 .97; } }
+@keyframes tail { from { transform: rotate(16deg); } to { transform: rotate(-16deg); } }
+@keyframes flapl { 30% { transform: rotate(16deg); } 65% { transform: rotate(-9deg); } }
+@keyframes flapr { 30% { transform: rotate(-16deg); } 65% { transform: rotate(9deg); } }
+@keyframes land { from { transform: translateY(var(--up)); } }
+@keyframes sink { to { translate: 0 var(--sink); } }
 @keyframes hint { 50% { box-shadow: var(--lift), 0 0 0 10px var(--sun); } }
 @keyframes shake { 25%, 75% { transform: translateX(-7px) rotate(-1.5deg); } 50% { transform: translateX(7px) rotate(1.5deg); } }
 @keyframes pulse { 50% { transform: scale(1.18); } }
@@ -471,7 +498,7 @@ div.form label { display: flex; flex-direction: column; gap: 6px; }
 /* Movement that is part of a game stays; decoration stops. */
 @media (prefers-reduced-motion: reduce) {
   #prize.asleep::after { animation: none; }
-  .jb *, .rays, .cloud, .flower, .playmark, .hello-card, .finish-card, .card.hint, .tok.pulse, .dot.next, .lv.next, .lv.fresh, .star.new { animation: none; }
+  .jb *, .scene g, .bal .tail, .landed > *, .rays, .cloud, .flower, .playmark, .hello-card, .finish-card, .card.hint, .tok.pulse, .dot.next, .lv.next, .lv.fresh, .star.new { animation: none; }
   #fx { display: none; }
   .hand.tap { animation-name: handshow; }
 }
@@ -479,9 +506,9 @@ div.form label { display: flex; flex-direction: column; gap: 6px; }
 /* ---------- who is playing, and a picture for each child ---------- */
 #who .hello-card { align-items: center; }
 #kids { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
-.kid { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 138px; padding: 14px 8px 12px; border-radius: 28px; background: var(--grain), #EEE9F8; box-shadow: var(--lift); font-weight: 600; font-size: 22px; }
+.kid { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 138px; padding: 14px 8px 12px; border-radius: 28px; background: #EEE9F8; box-shadow: var(--lift); font-weight: 600; font-size: 22px; }
 .kid .pic { width: 88px; height: 88px; filter: var(--cut); }
-.kid.on { background: var(--grain), var(--sun); }
+.kid.on { background: var(--sun); }
 .kid:active { transform: translateY(3px) scale(.96); box-shadow: var(--down); }
 .chip.face { width: 58px; height: 58px; padding: 7px; }
 .chip.face.on { background: var(--sun); }

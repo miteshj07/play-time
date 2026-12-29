@@ -11,7 +11,7 @@
 .thk-rings i.thk-on { border-color: var(--leaf2); background: var(--leaf); animation: pop .4s; }
 .thk-pair { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .thk-pair.thk-tall { flex-direction: column; }
-.thk-panel { display: grid; grid-template-columns: repeat(var(--thk-c), var(--thk-s)); gap: 8px; padding: 10px; background: var(--grain), var(--paper); border-radius: 26px; box-shadow: var(--lift); }
+.thk-panel { display: grid; grid-template-columns: repeat(var(--thk-c), var(--thk-s)); gap: 8px; padding: 10px; background: var(--paper); border-radius: 26px; box-shadow: var(--lift); }
 .thk-cell { position: relative; width: var(--thk-s); height: var(--thk-s); padding: 8%; display: grid; place-items: center; border-radius: 22%; background: rgba(43, 35, 80, .05); touch-action: none; }
 .thk-cell::after { content: ""; position: absolute; inset: 1%; border-radius: 50%; pointer-events: none; }
 .thk-cell.thk-found::after { border: 6px solid var(--leaf); }
@@ -34,7 +34,7 @@
 .thk-with ~ .choices { margin-bottom: 30px; }             /* lifts the cards off the bottom edge of the screen */
 .thk-join { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 14px; }
 .thk-mates { display: flex; gap: 6px; }
-.thk-duo { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px; border-radius: 26px; background: var(--grain), var(--paper); box-shadow: var(--lift); }
+.thk-duo { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px; border-radius: 26px; background: var(--paper); box-shadow: var(--lift); }
 .thk-duo > .pic { width: var(--p); height: var(--p); padding: 6%; }
 .thk-duo.thk-hint { box-shadow: var(--lift), 0 0 0 6px var(--sun); }
 .thk-duo.thk-done { background: #E6F9EA; }

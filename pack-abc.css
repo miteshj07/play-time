@@ -5,7 +5,7 @@
 .abc-let { font-size: calc(var(--s) * .7); font-weight: 600; line-height: 1; color: var(--abc, var(--ink)); }
 
 /* the thing to look at, above the choices: it lies flat with a yellow edge, so it does not look like a card to tap */
-.abc-show { --m: min(56vw, 27vh); --s: var(--m); flex: none; width: var(--m); height: var(--m); display: grid; place-items: center; padding: calc(var(--m) * .08); border-radius: clamp(18px, 3vw, 32px); background: var(--grain), #FFF6D6; box-shadow: var(--down), inset 0 0 0 5px var(--sun); }
+.abc-show { --m: min(56vw, 27vh); --s: var(--m); flex: none; width: var(--m); height: var(--m); display: grid; place-items: center; padding: calc(var(--m) * .08); border-radius: clamp(18px, 3vw, 32px); background: #FFF6D6; box-shadow: var(--down), inset 0 0 0 5px var(--sun); }
 .choices.abc-pick { --s: min(38vw, 31vh); }
 .choices.abc-pick.n3 { --s: min(29vw, 31vh); }
 
@@ -30,7 +30,7 @@
 
 /* letter tiles to drag, and the places they go */
 .abc-tray { flex: none; display: grid; grid-template-columns: repeat(var(--cols), var(--t)); gap: 10px; justify-content: center; margin-bottom: 4vh; }
-.abc-tile { position: relative; z-index: 2; width: var(--t); height: var(--t); display: grid; place-items: center; border-radius: 22%; background: var(--grain), var(--paper); box-shadow: var(--lift); font-size: calc(var(--t) * .68); font-weight: 600; line-height: 1; touch-action: none; cursor: grab; transition: transform .25s; }
+.abc-tile { position: relative; z-index: 2; width: var(--t); height: var(--t); display: grid; place-items: center; border-radius: 22%; background: var(--paper); box-shadow: var(--lift); font-size: calc(var(--t) * .68); font-weight: 600; line-height: 1; touch-action: none; cursor: grab; transition: transform .25s; }
 .abc-tile.held { z-index: 9; cursor: grabbing; box-shadow: 0 16px 16px rgba(43, 35, 80, .3); }
 .abc-tile[data-done] { visibility: hidden; }
 .abc-board { flex: none; display: flex; gap: 4px; padding: 8px; border-radius: 20px; background: rgba(255, 252, 243, .75); box-shadow: var(--down); }
@@ -45,7 +45,7 @@
 .abc-train { display: flex; align-items: flex-end; gap: 6px; background: linear-gradient(var(--ink), var(--ink)) no-repeat 60% calc(100% - var(--u) * .3) / 80% 5px; transition: transform 1.4s ease-in; }
 .abc-train.abc-off { transform: translateX(-130vw); }
 .abc-loco { flex: none; width: calc(var(--u) * .6); height: calc(var(--u) * .6); }
-.abc-wag { position: relative; flex: none; width: calc(var(--u) - 6px); height: calc(var(--u) * .74); margin-bottom: calc(var(--u) * .13); display: grid; place-items: center; border-radius: calc(var(--u) * .14); background: var(--grain), var(--w, var(--tomato)); box-shadow: inset 0 calc(var(--u) * -.07) 0 rgba(0, 0, 0, .16); color: #fff; font-size: calc(var(--u) * .58); font-weight: 600; line-height: 1; touch-action: none; }
+.abc-wag { position: relative; flex: none; width: calc(var(--u) - 6px); height: calc(var(--u) * .74); margin-bottom: calc(var(--u) * .13); display: grid; place-items: center; border-radius: calc(var(--u) * .14); background: var(--w, var(--tomato)); box-shadow: inset 0 calc(var(--u) * -.07) 0 rgba(0, 0, 0, .16); color: #fff; font-size: calc(var(--u) * .58); font-weight: 600; line-height: 1; touch-action: none; }
 .abc-wag:nth-child(3) { --w: #2A6FC9; } .abc-wag:nth-child(4) { --w: #2A8F47; } .abc-wag:nth-child(5) { --w: #7446D3; }
 .abc-wag::before, .abc-wag::after { content: ""; position: absolute; bottom: calc(var(--u) * -.13); width: calc(var(--u) * .24); height: calc(var(--u) * .24); border-radius: 50%; background: radial-gradient(#fff 0 26%, var(--ink) 30%); }
 .abc-wag::before { left: 9%; } .abc-wag::after { right: 9%; }

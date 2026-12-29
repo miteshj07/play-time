@@ -27,7 +27,7 @@
 @keyframes ctl-up { from { transform: scale(.6) rotate(-25deg); } }
 
 /* ---------- Fish, not shark ---------- */
-.ctl-sea { position: relative; flex: 1; align-self: stretch; min-height: 0; overflow: hidden; border-radius: 28px; background: var(--grain), linear-gradient(#C4E7FF, #7CC6F5); box-shadow: var(--down); --f: min(46vw, 44vh); }
+.ctl-sea { position: relative; flex: 1; align-self: stretch; min-height: 0; overflow: hidden; border-radius: 28px; background: linear-gradient(#C4E7FF, #7CC6F5); box-shadow: var(--down); --f: min(46vw, 44vh); }
 .ctl-waves { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ctl-weed, .ctl-shell { position: absolute; bottom: 6px; width: clamp(44px, 12vmin, 96px); height: clamp(44px, 12vmin, 96px); }
 .ctl-weed { left: 10px; }
@@ -72,7 +72,7 @@
 .ctl-mini { width: calc(var(--m) * .36); height: calc(var(--m) * .36); animation: ctl-land .4s; }
 .ctl-mid { min-width: 0; min-height: 0; display: grid; place-items: center; }
 /* a card: its colour fills it, or (from the fourth level) the shape itself is coloured on plain paper */
-.ctl-cd { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 18%; background: var(--grain), var(--ctl-ink, var(--paper)); }
+.ctl-cd { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 18%; background: var(--ctl-ink, var(--paper)); }
 .ctl-cd.ctl-plain { box-shadow: inset 0 0 0 3px rgba(43, 35, 80, .14); }
 .ctl-cd svg { display: block; width: 76%; height: 76%; }
 @media (orientation: portrait) {

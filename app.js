@@ -34,9 +34,48 @@ function renderHome() {
 let homeAt = 0;
 function goHome() { stopAll(); session = null; homeAt = Date.now(); if (dayDone()) return showDone('sleep'); renderHome(); show('home'); }
 
+/* ---------- the scenery behind a game: a few shapes, repeated. Each shelf has its own land and each game its own arrangement of it, the same every time.
+   Nothing in it can be counted, named or asked for in a game, and the middle stays clear. ---------- */
+const LAND = { words: ['hill', 'bush'], letters: ['hill', 'block'], numbers: ['wave'], think: ['peak', 'pine'], memory: ['cloud'], hands: ['hill', 'tree'], music: ['ribbon'], me: ['dune', 'bush'] };
+let landOf = null;
+function scenery(game) {
+  let seed = [...game.id].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7);
+  const r = (a, b) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return a + (b - a) * (seed >>> 8) / 16777216; };   // the same numbers for the same game
+  const w = innerWidth, u = Math.min(innerHeight, w * 1.1), h = Math.round(u * .46), [kind, prop] = LAND[game.group] || LAND.words;
+  const ridge = top => {                                 // the top edge of a layer, from left to right
+    if (kind === 'wave' || kind === 'cloud') {
+      let d = `M${-r(0, u * .1)} ${top}`;
+      for (let x = -u * .1; x < w + u * .2;) { const s = kind === 'wave' ? u * .11 : r(u * .09, u * .24); d += `a${s / 2} ${s * (kind === 'wave' ? .3 : .45)} 0 0 1 ${s} 0`; x += s; }
+      return d;
+    }
+    if (kind === 'peak') {
+      let d = `M${-u * .2} ${top + u * .1}`;
+      for (let x = -u * .1, k = 0; x < w + u * .3; k++) { x += r(u * .12, u * .22); d += `L${x} ${top + (k % 2 ? r(u * .07, u * .11) : r(-u * .04, u * .02))}`; }
+      return d;
+    }
+    const long = kind === 'ribbon' ? r(.9, 1.1) : kind === 'dune' ? r(.35, .5) : r(.55, .75), at = r(0, 6), tall = u * (kind === 'dune' ? .035 : .045), n = 48;
+    return Array.from({ length: n + 1 }, (_, k) => { const x = w * k / n, a = x / (u * .16) * long + at; return `${k ? 'L' : 'M'}${x.toFixed(1)} ${(top + (Math.sin(a) + Math.sin(a * .53 + 1) * .7) * tall).toFixed(1)}`; }).join('');
+  };
+  const c = (x, y, s) => `<circle cx="${x}" cy="${y}" r="${s}"/>`;
+  const PROP = {
+    bush: (x, y, s) => c(x - s * .6, y, s * .55) + c(x, y - s * .35, s * .7) + c(x + s * .65, y, s * .5),
+    tree: (x, y, s) => `<rect x="${x - s * .1}" y="${y - s}" width="${s * .2}" height="${s * 1.4}"/>` + c(x, y - s * 1.3, s * .7),
+    pine: (x, y, s) => `<path d="M${x} ${y - s * 1.7}l${s * .5} ${s}h${-s}zM${x} ${y - s * 1.1}l${s * .68} ${s * 1.3}h${-s * 1.36}z" stroke-width="${s * .16}" stroke-linejoin="round"/>`,
+    block: (x, y, s) => [[-1.02, -.7], [.02, -.7], [-.5 + r(-.2, .2), -1.7]].map(([l, t]) => `<rect x="${x + l * s}" y="${y + t * s}" width="${s * .96}" height="${s * .96}" rx="${s * .2}"/>`).join(''),
+  };
+  const layer = (cls, top, size) => {
+    let s = `<path d="${ridge(top)}L${w + u * .4} ${h + 9}L${-u * .4} ${h + 9}z" stroke-width="${kind === 'peak' ? u * .05 : 0}" stroke-linejoin="round"/>`;
+    if (prop && size) for (const side of [0, 1]) for (let k = 0; k < 2; k++) { const x = r(-.02, .11) * Math.max(w, u * .7); s += PROP[prop](side ? w - x : x, top + u * .03, u * size * r(.75, 1.15)); }
+    return `<g class="${cls}">${s}</g>`;
+  };
+  landOf = game; $$('.scene').forEach(n => n.remove());
+  $('#play').prepend(el('div', 'scene', `<svg viewBox="0 0 ${w} ${h}" height="${h}" aria-hidden="true">${layer('far', h - u * .27, 0)}${layer('mid', h - u * .17, .085)}${layer('near', h - u * .075, .06)}</svg>`));
+}
+addEventListener('resize', () => { if (scr === 'play' && landOf) scenery(landOf); });
+
 /* ---------- playing ---------- */
 const drawSteps = (done = 0) => { $('#steps').innerHTML = session ? session.plan.map((_, k) => `<i class="${k < done ? 'on' : k === done ? 'now' : ''}"></i>`).join('') : ''; };
-const setGame = g => { $('#play').dataset.group = g.group; $('#bubble').textContent = ''; lastAsk = ''; };   // the repeat button must not say the last game's question
+const setGame = g => { $('#play').dataset.group = g.group; scenery(g); $('#bubble').textContent = ''; lastAsk = ''; };   // the repeat button must not say the last game's question
 const sit = () => { if (!t0 || Date.now() - t0 > SITTING) t0 = Date.now(); };
 async function openGame(game) {
   if (timeUp()) return showDone('time');

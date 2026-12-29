@@ -8,7 +8,7 @@
   .snd-top.snd-col .snd-lamps { width: 0; justify-content: flex-start; }
 }
 .snd-top .card { --s: min(24vw, 20vh); }
-.snd-key { background: var(--grain), #FFF6D6; box-shadow: var(--down), inset 0 0 0 5px var(--sun); }
+.snd-key { background: #FFF6D6; box-shadow: var(--down), inset 0 0 0 5px var(--sun); }
 .snd-top.boop .card, .snd-key.boop { animation: hop .45s; }
 /* choices that share the play area with that picture are a little smaller */
 .snd-under.n6 { --s: min(26vw, 22vh); }
@@ -32,7 +32,7 @@
 .snd-lamp.snd-mine { background: var(--sun); }
 .snd-lamp.snd-ring { background: rgba(255, 255, 255, .6); box-shadow: inset 0 0 0 4px rgba(43, 35, 80, .28); animation: none; }
 .snd-lamp.snd-ring.snd-mine { background: var(--sun); box-shadow: inset 0 0 0 4px var(--sun2); }
-.snd-drum { flex: none; width: min(56vw, 34vh); height: min(56vw, 34vh); padding: 11%; border-radius: 50%; background: var(--grain), var(--paper); box-shadow: var(--lift); }
+.snd-drum { flex: none; width: min(56vw, 34vh); height: min(56vw, 34vh); padding: 11%; border-radius: 50%; background: var(--paper); box-shadow: var(--lift); }
 .snd-beat.boop { animation: snd-thump .24s; }
 @keyframes snd-thump { 35% { transform: scale(.93); } }
 .snd-dots { display: flex; align-items: center; justify-content: center; gap: 6%; height: 100%; }

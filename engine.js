@@ -200,18 +200,25 @@ let lifted = null;
 function drag(node, onDrop) {
   let sx = 0, sy = 0, x0 = 0, y0 = 0, far = 0, id = null;
   node.classList.add('dragme');
+  let lx = 0, still = 0, tilt = 0;
+  const lean = dx => {                              // the picture inside trails behind the finger, and swings upright when it stops
+    clearTimeout(still); tilt = dx ? clamp(tilt * .7 - dx * .9, -14, 14) : 0;
+    for (const k of node.children) k.style.rotate = tilt ? tilt.toFixed(1) + 'deg' : '';
+    if (dx) still = setTimeout(lean, 90, 0);
+  };
+  const land = () => { node.classList.add('landed'); setTimeout(() => node.classList.remove('landed'), 480); };
   node.addEventListener('pointerdown', e => {
     if (node.dataset.done || id !== null) return;
     if (lifted) lifted.off();                       // picked up again: it follows the finger, and no longer waits for a touch
     const m = new DOMMatrix(getComputedStyle(node).transform);     // if it is still gliding home, pick it up where it is
-    id = e.pointerId; sx = e.clientX - m.m41; sy = e.clientY - m.m42; x0 = e.clientX; y0 = e.clientY; far = 0;
+    id = e.pointerId; sx = e.clientX - m.m41; sy = e.clientY - m.m42; x0 = e.clientX; y0 = e.clientY; far = 0; lx = x0;
     try { node.setPointerCapture(id); } catch (err) { /* a touch is captured anyway */ }
     node.classList.add('held'); node.style.transition = 'none'; sfx.tap();
   });
-  node.addEventListener('pointermove', e => { if (e.pointerId !== id) return; far = Math.max(far, Math.hypot(e.clientX - x0, e.clientY - y0)); node.style.transform = `translate(${e.clientX - sx}px,${e.clientY - sy}px) scale(1.1)`; });
+  node.addEventListener('pointermove', e => { if (e.pointerId !== id) return; far = Math.max(far, Math.hypot(e.clientX - x0, e.clientY - y0)); node.style.transform = `translate(${e.clientX - sx}px,${e.clientY - sy}px) scale(1.1)`; lean(e.clientX - lx); lx = e.clientX; });
   const end = e => {
     if (e.pointerId !== id) return;
-    id = null; node.classList.remove('held');
+    id = null; node.classList.remove('held'); lean(0);
     if (far < 10 && e.type === 'pointerup') {       // a tap, not a drag: it waits, glowing, for a touch on the place it should go
       const r0 = run, off = () => { document.removeEventListener('pointerdown', go, true); node.classList.remove('picked'); if (lifted && lifted.node === node) lifted = null; };
       const go = ev => {
@@ -221,7 +228,7 @@ function drag(node, onDrop) {
         if (ev.target.closest && ev.target.closest('.dragme')) return;   // another piece was touched: that one is lifted up instead
         const r = node.getBoundingClientRect();
         node.style.transform = `translate(${ev.clientX - r.left - r.width / 2}px,${ev.clientY - r.top - r.height / 2}px)`;
-        if (!onDrop({ x: ev.clientX, y: ev.clientY })) node.style.transform = '';
+        if (onDrop({ x: ev.clientX, y: ev.clientY })) land(); else node.style.transform = '';
       };
       node.style.transition = ''; node.style.transform = ''; if (lifted) lifted.off();
       lifted = { node, off }; node.classList.add('picked'); document.addEventListener('pointerdown', go, true);
@@ -229,7 +236,7 @@ function drag(node, onDrop) {
     }
     const r = node.getBoundingClientRect(), p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };   // measured before the glide is switched back on
     node.style.transition = '';
-    if (e.type === 'pointercancel' || !r.width || !onDrop(p)) node.style.transform = '';      // not accepted, or the touch was taken away, or the game was left: glide back
+    if (e.type === 'pointercancel' || !r.width || !onDrop(p)) node.style.transform = ''; else land();      // not accepted, or the touch was taken away, or the game was left: glide back
   };
   node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end);
 }

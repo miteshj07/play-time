@@ -11,13 +11,12 @@
 
   /* ---------- fireflies: lily pads stay in view; fireflies light up on some, go dark, and the child taps where they were ---------- */
   const PAD = '<path d="M50 50 91.7 33.1A45 45 0 1 0 94 59.4Z" fill="#3FB65F"/><path d="M50 50 20 28M50 50 16 62M50 50 48 90" fill="none" stroke="#2A8F47" stroke-width="3" stroke-linecap="round"/>';
-  const BUG = '<circle class="mem-halo" cx="50" cy="60" r="40" fill="#FFE98A" opacity=".3"/><circle class="mem-halo" cx="50" cy="60" r="28" fill="#FFE98A" opacity=".5"/>'
-    + '<ellipse cx="31" cy="36" rx="18" ry="10" fill="#fff" opacity=".9" transform="rotate(28 31 36)"/><ellipse cx="69" cy="36" rx="18" ry="10" fill="#fff" opacity=".9" transform="rotate(-28 69 36)"/>'
+  const BUG = '<ellipse cx="31" cy="36" rx="18" ry="10" fill="#fff" opacity=".9" transform="rotate(28 31 36)"/><ellipse cx="69" cy="36" rx="18" ry="10" fill="#fff" opacity=".9" transform="rotate(-28 69 36)"/>'
     + '<ellipse cx="50" cy="48" rx="11" ry="16" fill="#2B2350"/><circle cx="50" cy="27" r="9" fill="#2B2350"/><ellipse cx="50" cy="66" rx="14" ry="15" fill="#FFC83D"/><ellipse cx="46" cy="61" rx="4" ry="6" fill="#fff" opacity=".6"/>'
     + '<circle cx="46.5" cy="26" r="2.2" fill="#fff"/><circle cx="53.5" cy="26" r="2.2" fill="#fff"/>';
   /* pads, fireflies, tapped in order?, how long the pads stay dark. A row of lights is asked for straight away, as in the tap-in-order tasks the levels come from. */
   const NIGHTS = [[4, 1, 0, 2000], [6, 1, 0, 4000], [6, 2, 0, 4000], [6, 2, 1, 2000], [8, 3, 0, 4000], [8, 3, 1, 2000], [9, 4, 1, 2000]];
-  const fireflyGame = { id: 'firefly', name: 'Fireflies', art: `<svg class="pic" viewBox="0 0 100 100" aria-hidden="true">${PAD}<g transform="translate(12 6) scale(.76)">${BUG}</g></svg>`,
+  const fireflyGame = { id: 'firefly', name: 'Fireflies', art: `<svg class="pic" viewBox="0 0 100 100" aria-hidden="true">${PAD}<circle cx="50" cy="52" r="30" fill="#FFE98A" opacity=".3"/><circle cx="50" cy="52" r="21" fill="#FFE98A" opacity=".5"/><g transform="translate(12 6) scale(.76)">${BUG}</g></svg>`,
     group: 'memory', max: 6, age: 3, from: [0, 0, 2, 4], skill: 'Remembering where things were',
     together: ['Put four cushions on the floor. Touch one, cover your eyes together and count to three, then ask which one it was.', 'Hide a toy under one of three cushions while your child watches. Wait a moment, then ask where it is.', 'Tap two things in the room, one after the other. Can your child tap them in the same order?'],
     async play(lvl) { const [n, k, inOrder, dark] = NIGHTS[lvl]; let nth = 0; return { mistakes: await asks(k > 1 ? 6 : 3, async () => {   // one firefly is one tap: too short a round and too easy a star, so those levels ask twice

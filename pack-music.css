@@ -35,7 +35,7 @@
 /* which instrument? a curtain, the light that shines through it while something plays behind, and the places the answers go */
 .mus-band { flex: none; display: flex; align-items: center; justify-content: center; gap: 3vw; }
 .mus-curtain { position: relative; flex: none; width: var(--w); aspect-ratio: 4 / 3; --w: min(44vw, 34vh); touch-action: none; }
-.mus-cloth { position: absolute; inset: 0; overflow: hidden; border-radius: 22px; background: var(--grain), var(--paper); box-shadow: var(--lift); }
+.mus-cloth { position: absolute; inset: 0; overflow: hidden; border-radius: 22px; background: var(--paper); box-shadow: var(--lift); }
 .mus-cloth::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 15%; background: var(--tomato); border-radius: 0 0 50% 50% / 0 0 46% 46%; box-shadow: 0 3px 0 rgba(43, 35, 80, .25); }
 .mus-behind { position: absolute; left: 9%; right: 9%; top: 22%; bottom: 8%; display: flex; align-items: center; justify-content: center; gap: 3%; }
 .mus-behind .pic { flex: 1 1 0; min-width: 0; }

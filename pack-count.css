@@ -15,7 +15,7 @@
 .cnt-pond { position: relative; flex: none; overflow: hidden; border-radius: 28px; background: rgba(255, 252, 243, .78); box-shadow: var(--down); }
 .cnt-pond > .pic { position: absolute; }
 .cnt-cell { position: absolute; border: 3px solid rgba(43, 35, 80, .28); background: #fff; margin: 0; }
-.cnt-leaf { position: absolute; inset: 0; z-index: 3; border-radius: 28px; background: var(--grain), var(--leaf); box-shadow: inset 0 0 0 6px var(--leaf2); transform: translateY(-104%); transition: transform .45s cubic-bezier(.3, 1.1, .5, 1); }
+.cnt-leaf { position: absolute; inset: 0; z-index: 3; border-radius: 28px; background: var(--leaf); box-shadow: inset 0 0 0 6px var(--leaf2); transform: translateY(-104%); transition: transform .45s cubic-bezier(.3, 1.1, .5, 1); }
 .cnt-leaf svg { display: block; width: 100%; height: 100%; }
 .cnt-leaf path { fill: none; stroke: var(--leaf2); stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .cnt-hid .cnt-leaf { transform: none; }
@@ -43,7 +43,7 @@
 .cnt-frame rect { fill: #fff; stroke: rgba(43, 35, 80, .4); stroke-width: 1.5; }
 .cnt-frame circle { fill: var(--blue); }
 .cnt-tiles { --p: var(--t); --s: var(--t); }
-.cnt-tile { background: var(--grain), var(--paper); border-radius: 24%; box-shadow: inset 0 0 0 4px rgba(59, 143, 240, .3); }
+.cnt-tile { background: var(--paper); border-radius: 24%; box-shadow: inset 0 0 0 4px rgba(59, 143, 240, .3); }
 .cnt-line { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; width: min(96%, 900px); padding: 10px 14px; border-radius: 24px; background: rgba(255, 252, 243, .75); }
 .cnt-line span { aspect-ratio: 1; display: grid; place-items: center; border-radius: 22%; background: #fff; box-shadow: var(--down); font-weight: 700; font-size: min(5.2vw, 8vh); line-height: 1; color: var(--blue); }
 .cnt-line .cnt-gap { border: 4px dashed var(--grape); box-shadow: none; color: var(--grape2); }

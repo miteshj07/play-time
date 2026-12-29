@@ -270,7 +270,7 @@ const puzzleGame = { id: 'puzzle', name: 'Puzzle', art: pic('puzzle'), group: 't
   } };
 
 /* ---------- pop the balloons: first any, then only one colour, then faster ---------- */
-const balloon = c => `<svg viewBox="0 0 100 130"><path d="M50 4C24 4 8 24 8 48c0 26 22 46 42 50 20-4 42-24 42-50C92 24 76 4 50 4z" fill="${c}"/><path d="M44 97h12l-3 9h-6z" fill="${c}"/><path d="M50 106q-9 10 2 22" fill="none" stroke="#2B2350" stroke-opacity=".35" stroke-width="2.5"/><ellipse cx="33" cy="32" rx="9" ry="15" fill="#fff" opacity=".45" transform="rotate(-25 33 32)"/></svg>`;
+const balloon = c => `<svg viewBox="0 0 100 130"><path d="M50 4C24 4 8 24 8 48c0 26 22 46 42 50 20-4 42-24 42-50C92 24 76 4 50 4z" fill="${c}"/><path d="M44 97h12l-3 9h-6z" fill="${c}"/><path class="tail" d="M50 106q-9 10 2 22" fill="none" stroke="#2B2350" stroke-opacity=".35" stroke-width="2.5"/><ellipse cx="33" cy="32" rx="9" ry="15" fill="#fff" opacity=".45" transform="rotate(-25 33 32)"/></svg>`;
 const popGame = { id: 'pop', name: 'Pop!', art: pic('balloon'), group: 'hands', max: 4,
   async play(lvl) {
     const cols = shuffle(['red', 'blue', 'yellow', 'green', 'purple']).slice(0, [3, 2, 3, 3, 4][lvl]), target = lvl ? cols[0] : '';
