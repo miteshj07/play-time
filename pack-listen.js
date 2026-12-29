@@ -76,7 +76,7 @@
      A piece of furniture gives what is drawn behind an animal, what is drawn in front of it, and the places an animal can be, each as [left, top, size]. */
   const FLOOR = 94;
   const stand = (cx, y, s) => [cx - s / 2, y - s * .93, s];   // an animal of size s with its feet at height y: every animal used here stands 93 hundredths down its picture
-  const img = (id, [x, y, s], flip) => `<image href="img/${id}.svg" x="${x}" y="${y}" width="${s}" height="${s}"${flip ? ` transform="translate(${2 * x + s} 0) scale(-1 1)"` : ''}/>`;
+  const img = (id, [x, y, s], flip) => `<image href="${file(id)}" x="${x}" y="${y}" width="${s}" height="${s}"${flip ? ` transform="translate(${2 * x + s} 0) scale(-1 1)"` : ''}/>`;
   const box = (x, w, open) => {
     const h = w * .8, y = FLOOR - h, d = w * .16, s = w * .74, cx = x + w / 2;
     return { back: `<path d="M${x} ${y}l${w * .14} ${-d}h${w * .72}l${w * .14} ${d}z" fill="${open ? '#8A5A33' : '#EBC08A'}"/>`,
@@ -181,7 +181,7 @@
   const PETS = list('dog cat duck rabbit sheep chick mouse penguin teddy monkey');   // whole animals, tall enough to be seen when they sit in a box
   const FLIERS = list('bird bee butterfly plane helicopter parrot'), SKY = list('cloud balloon sun moon');
   /* things with a front, every one drawn facing left: how far down its picture the wheels stand, and the middle and the height of its roof (in hundredths) */
-  const RIDES = { car: [91, 62, 33], train: [91, 68, 22], truck: [94, 60, 23], tractor: [91, 55, 19], taxi: [92, 56, 27], auto: [94, 58, 19], fireengine: [94, 27, 17], ambulance: [94, 68, 26] };
+  const RIDES = { car: [91, 62, 33], train: [91, 68, 22], truck: [94, 60, 23], tractor: [91, 55, 19], taxi: [92, 56, 27], auto: [94, 58, HOST ? 35 : 19], fireengine: [94, 27, 17], ambulance: [94, 68, 26] };
   /* a box and a table, either way round, with a gap between them */
   const home = (gap, bw = 44, tw = 60, m = 6) => {
     const flip = rand(2), b = box(flip ? m + tw + gap : m, bw, true), t = table(flip ? m : m + bw + gap, tw);

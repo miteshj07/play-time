@@ -2,9 +2,17 @@
 /* Play Time content: every word, picture and idea the app uses.
    Pictures are img/<id>.svg (Fluent Emoji by Microsoft, MIT licence). */
 
+/* Play Time is also the playground of Ready Steady Jumbo (publish.sh there copies it into play/). HOST is then the page around the games: it knows the child, the voice and when to stop. On its own, HOST is null. */
+const HOST = (() => { try { return window !== parent && parent.PLAYGROUND || null; } catch (e) { return null; } })();
+if (!HOST && location.pathname.includes('/ready-steady-jumbo/')) location.replace('../');   // the copy in there is not for opening on its own
+/* Its families are British. The words that are different there, and a van for the rickshaw. */
+const UK = { 'a brinjal': 'an aubergine', 'an auto rickshaw': 'a van', brinjal: 'aubergine', 'auto rickshaw': 'van', cycle: 'bike', pants: 'trousers', slipper: 'flip-flop', roti: 'pitta bread', bathtub: 'bath' };
+const local = t => HOST ? t.replace(RegExp(`\\b(${Object.keys(UK).join('|')})\\b`, 'gi'), w => { const to = UK[w.toLowerCase()]; return w[0] < 'a' ? to[0].toUpperCase() + to.slice(1) : to; }) : t;
+const file = id => `img/${HOST && id === 'auto' ? 'van' : id}.svg`;
+
 const parse = s => s.split(' ').map(x => { const [id, w] = x.split('='); return [id, (w || id).replace(/_/g, ' ')]; });
-const pic = (id, cls = '') => `<img class="pic ${cls}" src="img/${id}.svg" alt="" draggable="false">`;
-const sized = (id, k) => `<img class="pic" src="img/${id}.svg" alt="" draggable="false" style="width:${k}%;height:${k}%">`;
+const pic = (id, cls = '') => `<img class="pic ${cls}" src="${file(id)}" alt="" draggable="false">`;
+const sized = (id, k) => `<img class="pic" src="${file(id)}" alt="" draggable="false" style="width:${k}%;height:${k}%">`;
 
 const INK = { red: '#F0483E', blue: '#3B8FF0', yellow: '#FFC83D', green: '#3FB65F', orange: '#FF8A2B', purple: '#9B6BF2', pink: '#FF7EB6', brown: '#9A6A45', black: '#26222E', white: '#FFFFFF' };
 const blob = id => `<i class="blob${id === 'white' ? ' pale' : ''}" style="background:${INK[id]}"></i>`;

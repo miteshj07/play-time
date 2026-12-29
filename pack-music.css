@@ -105,7 +105,7 @@
   .mus-show { --q: min(30vw, 20vh); }
   .mus-sky { width: min(72vw, 40vh); height: min(24vh, 46vw); }
   .mus-duo.n2 { --s: min(40vw, 30vh); }
-  .mus-duo.n4 { --s: min(40vw, 24vh); }
+  .mus-duo.n4 { --s: min(40vw, 24vh, (80vh - 195px) / 2); }
   .mus-pairs.n8 { --s: min(38vw, 16.5vh); }   /* four rows: kept clear of the bottom edge */
 }
 /* a short phone: the top bar takes a bigger share of the screen, so the tallest rounds are made smaller */

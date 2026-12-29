@@ -15,7 +15,7 @@
 @media (orientation: portrait) {
   .snd-under.n4 { --s: min(40vw, 27vh); }
   .snd-under.n5 { --s: min(29vw, 26vh); }
-  .snd-under.n6 { --s: min(38vw, 17vh); }   /* three rows: kept clear of the bottom edge */
+  .snd-under.n6 { --s: min(38vw, 17vh, (76vh - 166px) / 3); }   /* three rows: kept clear of the bottom edge */
 }
 
 /* Robot talk: two blocks beside the robot, one for each part of the word. They light as a part is said and close up when the word is whole. */

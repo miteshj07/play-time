@@ -150,19 +150,20 @@ async function startToday() {
 /* ---------- the finish: a sticker, and something to do together away from the screen ---------- */
 let doneKind = '', doneAt = 0, doneDay = '';
 function showDone(kind, themeKey, ideas = []) {         // won: Today's play is finished. time: this sitting is over. sleep: today's play time is used up. ideas: things to do together that go with the games just played
+  if (HOST && kind === 'time' && HOST.going()) return HOST.close();   // the bus is here: straight back to Jumbo's street
   stopAll(); if (kind === 'time' && dayDone()) kind = 'sleep';
   /* stickers: the special ones first, then pictures from the word games; after that they come again */
   const won = kind === 'won', sleep = kind === 'sleep'; let st = 'elephant';
   if (won) { const fresh = l => l.filter(s => !S.stickers.includes(s)); st = pick([fresh(STICKERS), fresh(['animals', 'rides', 'food', 'outside'].flatMap(k => THEMES[k].items.map(x => x[0]))), STICKERS].find(l => l.length)); S.stickers.push(st); D().sessions++; save(); }
-  $('#prize').innerHTML = won ? pic(st) : JUMBO; $('#prize').classList.toggle('asleep', !won); $('#done').classList.toggle('night', sleep);
-  $('#doneTitle').textContent = won ? 'All done for today!' : sleep ? 'Jumbo is sleeping' : 'Jumbo is having a rest';
-  $('#doneMore').textContent = sleep ? 'Grown-ups: wake Jumbo' : 'Grown-ups: back to the games';
-  $('#together').textContent = pick([...ideas, ...(TOGETHER[themeKey] || (ideas.length ? [] : TOGETHER[pick(Object.keys(TOGETHER))]))]);
+  $('#prize').innerHTML = won ? pic(st) : JUMBO; $('#prize').classList.toggle('asleep', !won && !HOST); $('#done').classList.toggle('night', sleep);
+  $('#doneTitle').textContent = won ? 'All done for today!' : HOST ? 'Time to stop' : sleep ? 'Jumbo is sleeping' : 'Jumbo is having a rest';
+  $('#doneMore').textContent = HOST ? 'Back to Jumbo' : sleep ? 'Grown-ups: wake Jumbo' : 'Grown-ups: back to the games';
+  $('#together').textContent = local(pick([...ideas, ...(TOGETHER[themeKey] || (ideas.length ? [] : TOGETHER[pick(Object.keys(TOGETHER))]))]));
   $('#doneWho').hidden = KIDS.list.length < 2;
   doneKind = kind; doneAt = Date.now(); doneDay = day();
   session = null; show('done');
   if (won) { party(60); sfx.up(); }
-  say(won ? 'All done! Here is your sticker. See you tomorrow!' : sleep ? 'Jumbo is sleepy. He is going to sleep now. Bye bye, Jumbo! See you tomorrow!' : 'Jumbo is tired. Time for a break. Now let us play for real!');
+  say(won ? 'All done! Here is your sticker.' + (HOST ? '' : ' See you tomorrow!') : HOST ? 'Time to stop. Now let us play for real!' : sleep ? 'Jumbo is sleepy. He is going to sleep now. Bye bye, Jumbo! See you tomorrow!' : 'Jumbo is tired. Time for a break. Now let us play for real!');
 }
 /* ---------- who is playing? Asked only when more than one child uses this device ---------- */
 function showWho() {
@@ -229,7 +230,7 @@ function review(key) {
   const title = `Week of ${at(0).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`;
   return {
     html: rows.length ? `${lines.map(([h, t]) => `<p class="fact">${h ? `<b>${h}:</b> ` : ''}${esc(t)}</p>`).join('')}<div class="wkrows">${rows.map(x => `<div><span>${x.g.name}</span><em>${per(x)}</em></div>`).join('')}</div>` : '<p class="fact">Nothing was played in this week.</p>',
-    text: [`Play Time review. ${title}. Age ${S.age}.`, ...lines.map(([h, t]) => (h ? h + ': ' : '') + t), '', 'Game by game:', ...rows.map(x => `${x.g.name}: ${per(x)}`)].join('\n'),
+    text: [`${HOST ? 'Playground' : 'Play Time'} review. ${title}. Age ${S.age}.`, ...lines.map(([h, t]) => (h ? h + ': ' : '') + t), '', 'Game by game:', ...rows.map(x => `${x.g.name}: ${per(x)}`)].join('\n'),
   };
 }
 function showGrown() {
@@ -248,7 +249,7 @@ function showGrown() {
     'When your child points at something, say its name slowly, then say it again in a short sentence.',
   ] : ['Play a first session together, and ideas to try at home will appear here.'];
   const shelf = GAMES.filter(g => g.max && !S.off[g.id] && forAge(g)), full = shelf.filter(g => S.g[g.id] && starsOf(S.g[g.id], g.max) === 3);
-  $('#report').innerHTML = `
+  $('#report').innerHTML = local(`
     <h1>${esc(S.name || 'Your child')}: this week</h1>
     <div class="week">${week}</div>
     <p class="fact">Played on ${daysOn} of the last 7 days. ${S.dayCap ? `${mins} of ${S.dayCap} minutes` : `${mins} minute${mins === 1 ? '' : 's'}`} today.</p>
@@ -259,8 +260,8 @@ function showGrown() {
     ${shaky.length ? `<p class="fact">Needs more practice: ${shaky.join(', ')}.</p>` : ''}
     <h2>Games</h2>
     ${played.length ? GROUPS.map(([k, title]) => { const list = played.filter(g => g.group === k); return list.length ? `<h3>${title}</h3><div class="bars">${list.map(g => `<div><span>${g.name}${g.skill ? `<small>${g.skill}</small>` : ''}</span><i><b style="width:${g.max ? Math.round(numOf(S.g[g.id], topOf(S.g[g.id])) / levelsOf(g) * 100) : 100}%"></b></i><em>${g.max ? `Level ${numOf(S.g[g.id], topOf(S.g[g.id]))} of ${levelsOf(g)}` : 'Free play'}</em></div>`).join('')}</div>` : ''; }).join('') : '<p class="fact">No games played yet.</p>'}
-    <p class="fact">Play Time adjusts itself as your child plays. Every game begins at a level that suits the age you set, and that level is number 1. Each round with no slips earns a star, and three stars on a level open the next one. After two hard rounds in a row Jumbo points back to an easier level; if that is easier than level 1, it is a warm-up card with Jumbo on it. Words that were missed come back more often.</p>
-    ${S.age < 5 && !S.all && full.length * 2 > shelf.length ? `<p class="fact"><b>Ready for more:</b> every star is won in ${full.length} of ${shelf.length} games. Set the age to ${S.age + 1} below to open new ones.</p>` : ''}
+    <p class="fact">The games adjust themselves as your child plays. Every game begins at a level that suits the age you set, and that level is number 1. Each round with no slips earns a star, and three stars on a level open the next one. After two hard rounds in a row Jumbo points back to an easier level; if that is easier than level 1, it is a warm-up card with Jumbo on it. Words that were missed come back more often.</p>
+    ${S.age < 5 && !S.all && full.length * 2 > shelf.length ? `<p class="fact"><b>Ready for more:</b> every star is won in ${full.length} of ${shelf.length} games. Set the age to ${S.age + 1} ${HOST ? 'on the page before this one' : 'below'} to open new ones.</p>` : ''}
     <h2>Weekly review</h2>
     <div class="pickrow" id="weekPick"></div>
     <div id="weekBox"></div>
@@ -272,35 +273,35 @@ function showGrown() {
     <h2>Play together, away from the screen</h2>
     <ul id="ideas"></ul>
     <button class="chip" id="moreIdeas">Show other ideas</button>
-    <h2>Games on the home screen</h2>
+    <h2>Choose the games</h2>
     <p class="fact">Tap a game to put it away. Games that are put away are also left out of Today's play. Games for older children are listed too: they appear when the age, or Games for older children in Settings, allows it.</p>
     <p class="chips toggles" id="gameList"></p>
-    <h2>Children on this device</h2>
-    <div class="wkrows" id="kidList"></div>
-    <div class="pickrow"><button class="chip" id="addKid">Add a child</button></div>
-    <p class="fact">Each child has their own age, levels, words and stickers. With more than one child, Play Time asks who is playing when it opens. There is no account and no password, and the records stay on this device.</p>
+    <h2 class="solo">Children on this device</h2>
+    <div class="wkrows solo" id="kidList"></div>
+    <div class="pickrow solo"><button class="chip" id="addKid">Add a child</button></div>
+    <p class="fact solo">Each child has their own age, levels, words and stickers. With more than one child, Play Time asks who is playing when it opens. There is no account and no password, and the records stay on this device.</p>
     <h2>Settings</h2>
     <div class="form">
-      <label>Child's name <input id="setName" maxlength="16" autocomplete="off"></label>
-      <div class="pickrow" id="setAge"><span>Age</span></div>
-      <p class="fact">The age decides which games are on the home screen and the level each new game begins at. Levels already reached are kept when you change it, and games already played stay.</p>
+      <label class="solo">Child's name <input id="setName" maxlength="16" autocomplete="off"></label>
+      <div class="pickrow solo" id="setAge"><span>Age</span></div>
+      <p class="fact solo">The age decides which games are on the home screen and the level each new game begins at. Levels already reached are kept when you change it, and games already played stay.</p>
       <div class="pickrow" id="setAll"><span>Games for older children</span></div>
       <div class="pickrow" id="setOpen"><span>Levels</span></div>
-      <div class="pickrow" id="setCap"><span>Play time in one sitting</span></div>
-      <div class="pickrow" id="setDay"><span>Play time in one day</span></div>
-      <div class="pickrow" id="setSound"><span>Sound</span></div>
+      <div class="pickrow solo" id="setCap"><span>Play time in one sitting</span></div>
+      <div class="pickrow solo" id="setDay"><span>Play time in one day</span></div>
+      <div class="pickrow solo" id="setSound"><span>Sound</span></div>
       <div class="pickrow" id="setSlow"><span>Voice speed</span></div>
-      <label>Voice <select id="setVoice"></select></label>
-      <div class="pickrow"><button class="chip" id="testVoice">Hear the voice</button><button class="chip danger" id="wipeAll">Erase all progress</button></div>
-      <p class="fact" id="soundSays">No sound on an iPhone or iPad? Turn silent mode off (the switch on the side, or the bell in Control Centre) and turn the volume up.</p>
+      <label class="solo">Voice <select id="setVoice"></select></label>
+      <div class="pickrow solo"><button class="chip" id="testVoice">Hear the voice</button><button class="chip danger" id="wipeAll">Erase all progress</button></div>
+      <p class="fact solo" id="soundSays">No sound on an iPhone or iPad? Turn silent mode off (the switch on the side, or the bell in Control Centre) and turn the volume up.</p>
     </div>
-    ${navigator.standalone || matchMedia('(display-mode: standalone)').matches ? '' : `<h2>Keep it on the Home Screen</h2>
+    ${HOST || navigator.standalone || matchMedia('(display-mode: standalone)').matches ? '' : `<h2>Keep it on the Home Screen</h2>
     <p class="fact">iPad or iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open the Chrome menu, then Add to Home screen. After that it opens like any other app and works with no internet.</p>`}
-    <h2>When the other choice is videos</h2>
-    <p class="fact">Play Time is made to be easy to stop: short sittings, a daily limit, and Jumbo goes to sleep when the time is used up. It will not out-shout short videos and it does not try. What helps at this age: play at the same time each day, sit alongside, and keep video apps off the device your child uses.</p>
-    <p class="fact">To keep an iPad or iPhone on Play Time: open Settings, then Accessibility, then Guided Access, and turn it on. Open Play Time, press the top or side button three times (the Home button on older devices) and tap Start. On Android, look for App pinning in Settings.</p>
-    <p class="credit">Free, with no ads and no account. Progress is stored on this device only. <a href="privacy.html">Privacy</a><br>Pictures: Fluent Emoji by Microsoft (MIT licence). Lettering: Fredoka (Open Font Licence). Jumbo and the scenery were drawn for Play Time.</p>`;
-  const ideas = () => { $('#ideas').innerHTML = shuffle(Object.values(TOGETHER).flat()).slice(0, 4).map(t => `<li>${t}</li>`).join(''); };
+    <h2 class="solo">When the other choice is videos</h2>
+    <p class="fact solo">Play Time is made to be easy to stop: short sittings, a daily limit, and Jumbo goes to sleep when the time is used up. It will not out-shout short videos and it does not try. What helps at this age: play at the same time each day, sit alongside, and keep video apps off the device your child uses.</p>
+    <p class="fact solo">To keep an iPad or iPhone on Play Time: open Settings, then Accessibility, then Guided Access, and turn it on. Open Play Time, press the top or side button three times (the Home button on older devices) and tap Start. On Android, look for App pinning in Settings.</p>
+    <p class="credit solo">Free, with no ads and no account. Progress is stored on this device only. <a href="privacy.html">Privacy</a><br>Pictures: Fluent Emoji by Microsoft (MIT licence). Lettering: Fredoka (Open Font Licence). Jumbo and the scenery were drawn for Play Time.</p>`);
+  const ideas = () => { $('#ideas').innerHTML = shuffle(Object.values(TOGETHER).flat()).slice(0, 4).map(t => `<li>${local(t)}</li>`).join(''); };
   ideas(); $('#moreIdeas').addEventListener('click', ideas);
   GAMES.forEach(g => {
     const b = el('button', 'chip' + (S.off[g.id] ? '' : ' on'), g.name);
@@ -321,11 +322,11 @@ function showGrown() {
   picker($('#setOpen'), [['Open one by one', false], ['All open', true]], S.open, v => { S.open = v; });
   let shown = weekOf();
   const weeks = [...new Set([weekOf(), ...Object.keys(S.wk).sort().reverse()])];
-  const drawWeek = k => { shown = k; $('#weekBox').innerHTML = review(k).html; $('#copyWeek').textContent = 'Copy this review'; $('#weekText').hidden = true; };
+  const drawWeek = k => { shown = k; $('#weekBox').innerHTML = local(review(k).html); $('#copyWeek').textContent = 'Copy this review'; $('#weekText').hidden = true; };
   picker($('#weekPick'), weeks.map(k => [k === weekOf() ? 'This week' : k === weekOf(-1) ? 'Last week' : 'Week of ' + new Date(k + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), k]), shown, drawWeek);
   drawWeek(shown);
   $('#copyWeek').addEventListener('click', async () => {
-    const t = review(shown).text;
+    const t = local(review(shown).text);
     try { await navigator.clipboard.writeText(t); $('#copyWeek').textContent = 'Copied'; }
     catch (e) { const box = $('#weekText'); box.hidden = false; box.value = t; box.select(); }   // no clipboard here: the words are shown to copy by hand
   });
@@ -354,8 +355,8 @@ $('#today').addEventListener('click', startToday);
 $('#bookBtn').addEventListener('click', showBook);
 $('#whoBtn').addEventListener('click', showWho);
 $('#doneWho').addEventListener('click', () => gate(showWho));   // or a sleeping Jumbo could be passed by playing as a brother or sister
-$('#parentBtn').addEventListener('click', () => gate(showGrown));
-$('#doneMore').addEventListener('click', () => gate(() => {   // a grown-up decides: one more sitting
+$('#parentBtn').addEventListener('click', () => HOST ? HOST.close() : gate(showGrown));
+$('#doneMore').addEventListener('click', () => HOST ? HOST.close() : gate(() => {   // a grown-up decides: one more sitting
   t0 = 0; if (dayDone()) D().more = playedToday() - S.dayCap * 60000 + (S.cap || 10) * 60000;
   save(); goHome();
 }));
@@ -372,7 +373,7 @@ document.addEventListener('visibilitychange', () => {   // leaving with the devi
   if (scr === 'done' && !dayDone() && !timeUp() && (day() !== doneDay || Date.now() - doneAt > 1800e3)) goHome();
 });
 $('#bookBack').addEventListener('click', goHome);
-$('#grownBack').addEventListener('click', goHome);
+$('#grownBack').addEventListener('click', () => HOST ? HOST.close() : goHome());
 $('#gate').addEventListener('click', e => { if (e.target.id === 'gate') $('#gate').hidden = true; });
 ['lion', 'rabbit', 'panda', 'fox', 'penguin', 'unicorn', 'dino', 'tiger'].forEach((f, k) => { const b = el('button', 'chip face' + (k ? '' : ' on'), pic(f)); b.dataset.face = f; b.setAttribute('aria-label', f); $('#faces').append(b); });
 for (const row of ['#ages', '#faces']) $$(row + ' .chip').forEach(b => b.addEventListener('click', () => $$(row + ' .chip').forEach(x => x.classList.toggle('on', x === b))));
@@ -393,16 +394,21 @@ $$('.jumbo, .guide').forEach(n => { n.innerHTML = JUMBO; });
 const TOOT = () => { note(196, 0, .22, 'sawtooth', .1); note(294, .13, .4, 'sawtooth', .1); };
 $$('.toy').forEach(n => n.addEventListener('pointerdown', () => boop(n, n.classList.contains('jumbo') ? TOOT : () => sfx.key(pick([523, 659, 784, 1047])))));
 let picked = false; try { picked = !!sessionStorage.getItem('playtime.picked'); sessionStorage.removeItem('playtime.picked'); } catch (e) { /* private mode */ }   // good for one reload only: the one turnOf makes
-if (KIDS.list.length > 1 && !picked) showWho(); else if (!S.setup) show('welcome'); else goHome();
+if (HOST) {                                             // the way out is a cross, and nothing to unlock: the grown-ups' page of Ready Steady Jumbo has the settings
+  $('#parentBtn').innerHTML = '<i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 13l22 22M35 13 13 35" stroke="#2B2350" stroke-width="7" stroke-linecap="round"/></svg></i><span>Stop</span>';
+  $('#parentBtn').setAttribute('aria-label', "Back to Jumbo's street"); $('#parentBtn').classList.remove('quiet'); $('#doneMore').className = 'go';
+}
+if (HOST && HOST.page === 'grown') showGrown(); else if (KIDS.list.length > 1 && !picked) showWho(); else if (!S.setup) show('welcome'); else goHome();
+if (HOST) HOST.ready({ tell: t => !$('.guide').classList.contains('talk') && !!say(t), stop: () => { stopAll(); show(''); } });   // tell: a word about the time, unless Jumbo is talking. stop: the games are being shut
 
 /* As a web page: keep a copy of every file so it opens with no internet. */
-const ASSETS = ['font/Fredoka.ttf', ...ALL_PICS.map(id => `img/${id}.svg`)];   // the page and its scripts are saved by sw.js
+const ASSETS = ['font/Fredoka.ttf', ...ALL_PICS.map(file)];   // the page and its scripts are saved by sw.js
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // ask the browser not to clear the child's progress
 if ('serviceWorker' in navigator && location.protocol === 'https:') {   // not on a local preview, which must always show the newest files
   const had = navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && (scr === 'home' || scr === 'who')) location.reload(); });   // a new release has arrived: show it now, but never in the middle of a game
-  navigator.serviceWorker.register('sw.js');
-  window.addEventListener('load', () => caches.open('playtime-v2').then(c => ASSETS.forEach(u => c.match(u).then(hit => hit || c.add(u).catch(() => {})))));
+  if (!HOST) navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && (scr === 'home' || scr === 'who')) location.reload(); });   // a new release has arrived: show it now, but never in the middle of a game
+  if (!HOST) navigator.serviceWorker.register('sw.js');
+  window.addEventListener('load', () => caches.open(HOST ? 'rsjumbo-pics' : 'playtime-v2').then(c => ASSETS.forEach(u => c.match(u).then(hit => hit || c.add(u).catch(() => {})))));
 }
 
 /* ---------- self-check: open index.html?selftest and read the tab title ---------- */

@@ -10,7 +10,7 @@
   const mark = (html, ok) => `<span class="sum-in"${ok ? ' data-ok="1"' : ''}>${html}</span>`;   // the test player reads which card is right
   const numeral = n => `<b class="numeral">${n}</b>`;
   const SCALE = [262, 294, 330, 349, 392, 440, 494, 523, 587, 659];
-  const img = (id, k, cls = '') => `<img class="pic ${cls}" src="img/${id}.svg" alt="" draggable="false" style="width:${k}%;height:${k}%">`;
+  const img = (id, k, cls = '') => `<img class="pic ${cls}" src="${file(id)}" alt="" draggable="false" style="width:${k}%;height:${k}%">`;
   const gapTo = (pt, node) => { const c = centre(node); return Math.hypot(c.x - pt.x, c.y - pt.y); };
   const hit = (pt, nodes, pad) => nodes.filter(x => inside(pt, x, pad)).sort((a, b) => gapTo(pt, a) - gapTo(pt, b))[0];   // places stand side by side: a drop between two belongs to the nearer one
   const slips = () => { let at = 0; return () => Date.now() - at > 500 && !!(at = Date.now()); };   // a flat palm lands as several touches at once: wrong touches in the half second after a slip are not counted again

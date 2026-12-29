@@ -28,7 +28,7 @@
 .choices.fee-low.n6 { --s: min(26vw, 20vh); }
 @media (orientation: portrait) {
   .choices.fee-low.n3 { --s: min(29vw, 30vh); }
-  .choices.fee-low.n4 { --c: 2; --s: min(40vw, 24vh); }
+  .choices.fee-low.n4 { --c: 2; --s: min(40vw, 24vh, (76vh - 195px) / 2); }
   .choices.fee-low.n5 { --c: 3; --s: min(29vw, 24vh); }
   .choices.fee-low.n6 { --c: 3; --s: min(29vw, 22vh); }
 }

@@ -17,7 +17,7 @@ const place = (node, p) => { node.style.left = p.x + 'px'; node.style.top = p.y 
 
 /* ---------- words: taught first, then found among more and more pictures ---------- */
 async function teach(th, it) {
-  const row = el('div', 'choices n1'), card = el('button', 'card big', art(th, it[0]) + `<b>${cap(it[1])}</b>`);
+  const row = el('div', 'choices n1'), card = el('button', 'card big', art(th, it[0]) + `<b>${cap(local(it[1]))}</b>`);
   row.append(card); stage.append(row); sfx.tap();
   await say(`Look! ${cap(it[1])}!`); await wait(250);
   await say(`Can you say ${it[1]}?`);
@@ -430,7 +430,7 @@ const puzzleGame = { id: 'puzzle', name: 'Puzzle', art: pic('puzzle'), group: 't
     await live(new Promise(res => shuffle([...Array(n).keys()]).forEach((cell, k) => {
       const c = cell % cols, r = Math.floor(cell / cols), p = el('div', 'ppiece'), at = spots[k % spots.length];
       const tx = bx + c * cw, ty = by + r * ch;        // where this piece belongs
-      p.style.cssText = `left:${at.x}px;top:${at.y}px;width:${cw}px;height:${ch}px;background-image:url(img/${id}.svg);background-size:${s}px ${s}px;background-position:${-c * cw}px ${-r * ch}px`;
+      p.style.cssText = `left:${at.x}px;top:${at.y}px;width:${cw}px;height:${ch}px;background-image:url(${file(id)});background-size:${s}px ${s}px;background-position:${-c * cw}px ${-r * ch}px`;
       stage.append(p);
       p.to = () => { const o = stage.getBoundingClientRect(); return { x: o.left + tx + cw / 2, y: o.top + ty + ch / 2 }; };
       drag(p, pt => {

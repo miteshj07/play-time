@@ -11,12 +11,18 @@ const stage = $('#stage');
 
 /* ---------- saved on this device only ---------- */
 /* Each child has their own record. KIDS lists the records and says whose turn it is; with one child nothing more is asked. */
-const KIDS = (() => { try { const k = JSON.parse(localStorage.getItem('playtime.kids')); if (k && k.list.includes(k.on)) return k; } catch (e) { /* none saved yet */ } return { on: 'playtime2', list: ['playtime2'] }; })();
+const KIDS = HOST ? { on: 'rsjumbo.play', list: ['rsjumbo.play'] } : (() => { try { const k = JSON.parse(localStorage.getItem('playtime.kids')); if (k && k.list.includes(k.on)) return k; } catch (e) { /* none saved yet */ } return { on: 'playtime2', list: ['playtime2'] }; })();
 const KEY = KIDS.on, AGES = [2, 3, 4, 5];
 const FRESH = () => ({ name: '', age: 2, face: '', all: false, cap: 10, dayCap: 20, voice: '', slow: false, sound: true, open: false, setup: false, w: {}, g: {}, days: {}, wk: {}, stickers: [], seen: {}, off: {} });
 let S = FRESH();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode: play without saving */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
+if (HOST) {                                             // the page around the games knows the child, the voice, the minutes and where the screen has a notch
+  if (HOST.age !== S.age) for (const id in S.g) if (!S.g[id].plays) delete S.g[id];   // games not played yet begin where the new age begins
+  Object.assign(S, { name: HOST.name, age: HOST.age, sound: HOST.sound, voice: HOST.voice, setup: true, cap: 0, dayCap: 0 });
+  const root = document.documentElement, edges = () => HOST.edges().forEach((v, k) => root.style.setProperty(['--sat', '--sar', '--sab', '--sal'][k], v));
+  root.classList.add('hosted'); edges(); addEventListener('resize', () => { edges(); setTimeout(edges, 400); });
+}
+const save = () => { if (HOST && HOST.test) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
 const day = (off = 0) => { const d = new Date(); d.setDate(d.getDate() + off); return d.toLocaleDateString('en-CA'); };   // 2026-12-24
 const D = () => S.days[day()] || (S.days[day()] = { ms: 0, rounds: 0, sessions: 0 });
 const kidOf = key => { let s = {}; try { s = JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { /* unreadable: shown as new */ } return { key, name: s.name || '', age: s.age || 2, face: s.face || '' }; };
@@ -115,13 +121,13 @@ if (synth) synth.getVoices();   // some browsers only load the list after the fi
 let speaking = null;
 function say(text) {            // resolves when the words are finished
   const guide = $('.guide');
-  if (text) $('#bubble').textContent = text;
+  if (text) $('#bubble').textContent = text = local(text);
   return live(new Promise(res => {
     if (!text) return res();
     const quiet = Math.min(2200, 400 + text.length * 40);          // with no voice: time to read the words instead
     if (!synth || !S.sound || document.hidden) return setTimeout(res, quiet);
     const u = new SpeechSynthesisUtterance(text), v = bestVoice();
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = HOST ? 'en-GB' : 'en-US';
     u.rate = S.slow ? .72 : .9; u.pitch = 1.08; u.onstart = () => { spoke = true; };
     let over = false, began = 0;
     const end = () => { if (over) return; over = true; clearTimeout(t); if (speaking === u) guide.classList.remove('talk'); res(); };
@@ -323,7 +329,7 @@ async function asks(choices, one) {
 /* ---------- one game, round after round ---------- */
 let t0 = 0, since = 0;                                  // when this sitting began; when the game screen was last opened
 const SITTING = 2 * 3600e3;                             // a gap this long starts a new sitting
-const timeUp = () => S.cap > 0 && t0 > 0 && Date.now() - t0 > S.cap * 60000 && Date.now() - t0 < SITTING;
+const timeUp = () => HOST ? HOST.over() : S.cap > 0 && t0 > 0 && Date.now() - t0 > S.cap * 60000 && Date.now() - t0 < SITTING;
 const playedToday = () => D().ms + (since ? Date.now() - since : 0);
 const dayDone = () => S.dayCap > 0 && playedToday() >= S.dayCap * 60000 + (D().more || 0);   // today's play time is used up: Jumbo sleeps until tomorrow
 const STAR = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z"/></svg>';

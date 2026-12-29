@@ -10,7 +10,7 @@
   const named = (n, t) => `${cap(NUM[n])} ${n === 1 ? t[1] : t[2]}`;                 // "Three ducks"
   const room = () => ({ W: stage.clientWidth - 20, H: stage.clientHeight - 20, gap: clamp(innerWidth * .02, 12, 24) });   // the play area inside its padding, and the space between two cards
   const px = v => Math.round(v * 10) / 10;
-  const put = (id, [x, y, s], cls = '') => `<img class="pic ${cls}" src="img/${id}.svg" alt="" draggable="false" style="left:${px(x - s / 2)}px;top:${px(y - s / 2)}px;width:${px(s)}px;height:${px(s)}px">`;
+  const put = (id, [x, y, s], cls = '') => `<img class="pic ${cls}" src="${file(id)}" alt="" draggable="false" style="left:${px(x - s / 2)}px;top:${px(y - s / 2)}px;width:${px(s)}px;height:${px(s)}px">`;
   const tag = ok => ok ? ' data-ok="1"' : '';                                        // the right card says so, for the test player
   /* choose(), with cards of a size worked out from the play area */
   const cards = (o, s) => { const p = choose(o); $('.choices', stage).style.setProperty('--s', s + 'px'); return p; };
@@ -166,7 +166,7 @@
 
   /* ---------- Numbers: hear a number and find it; later, put it with the group that has that many ---------- */
   const NUM_ART = `<svg class="pic" viewBox="0 0 100 100" aria-hidden="true"><text y="71" font-size="56" font-weight="700" text-anchor="middle"><tspan x="18" fill="${INK.red}">1</tspan><tspan x="49" fill="${INK.blue}">2</tspan><tspan x="82" fill="${INK.green}">3</tspan></text></svg>`;
-  const heap = (id, n) => DICE[n].map(([x, y]) => `<img class="pic" src="img/${id}.svg" alt="" draggable="false" style="left:${x - 15}%;top:${y - 15}%">`).join('');
+  const heap = (id, n) => DICE[n].map(([x, y]) => `<img class="pic" src="${file(id)}" alt="" draggable="false" style="left:${x - 15}%;top:${y - 15}%">`).join('');
   const tenFrame = n => `<svg class="cnt-frame" viewBox="0 0 104 44" aria-hidden="true">${span(0, 9).map(k => `<rect x="${2 + k % 5 * 20}" y="${2 + Math.floor(k / 5) * 20}" width="20" height="20"/>${k < n ? `<circle cx="${12 + k % 5 * 20}" cy="${12 + Math.floor(k / 5) * 20}" r="7"/>` : ''}`).join('')}</svg>`;
   /* Three groups and three numbers: each number is dragged (or tapped, then sent) to the group that has that many. */
   async function matchRound(tens) {

@@ -8,8 +8,10 @@
   --lift: 0 3px 0 rgba(43, 35, 80, .1), 0 12px 16px -8px rgba(43, 35, 80, .38);   /* a piece of paper lying on the page */
   --down: 0 1px 0 rgba(43, 35, 80, .1), 0 3px 5px -2px rgba(43, 35, 80, .3);      /* the same piece, pressed flat */
   --cut: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 2px rgba(43, 35, 80, .3));   /* a picture cut out like a sticker */
-  --sat: env(safe-area-inset-top, 0px);
+  --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px);   /* inside Ready Steady Jumbo engine.js sets these */
 }
+.hosted body { touch-action: pan-y; }   /* the page around the games can be zoomed: not by small hands */
+.hosted .solo { display: none !important; }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
@@ -19,7 +21,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 button:focus-visible { outline: 4px solid var(--blue); outline-offset: 3px; }
 img { pointer-events: none; -webkit-user-drag: none; }
 svg { pointer-events: none; }
-main { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--sat) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+main { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--sat) var(--sar) var(--sab) var(--sal); }
 .pic { width: 100%; height: 100%; object-fit: contain; display: block; }
 .blob { display: block; width: 100%; height: 100%; border-radius: 47% 53% 44% 56% / 55% 46% 54% 45%; box-shadow: inset 0 -8px 0 rgba(0, 0, 0, .14); }
 .blob.pale { box-shadow: inset 0 0 0 4px #D9D4E6; }
@@ -447,12 +449,12 @@ div.form label { display: flex; flex-direction: column; gap: 6px; }
 @media (orientation: portrait) {
   .n4 { --c: 2; --s: min(40vw, 30vh); }
   .n5 { --c: 3; --s: min(29vw, 28vh); }
-  .n6 { --c: 2; --s: min(38vw, 24vh); }
+  .n6 { --c: 2; --s: min(38vw, 24vh, (100vh - 190px) / 3); }
   .n8 { --c: 2; --s: min(38vw, 18vh, (100vh - 210px) / 4); }
-  .n12 { --c: 3; --s: min(29vw, 17.5vh); }
+  .n12 { --c: 3; --s: min(29vw, 17.5vh, (100vh - 200px) / 4); }
   .n7 { --c: 2; --s: min(38vw, 18vh, (100vh - 210px) / 4); }
-  .n9, .n10 { --c: 3; --s: min(29vw, 17.5vh); }
-  #stage.feed { flex-direction: column; --p: min(20vw, 13vh); }
+  .n9, .n10 { --c: 3; --s: min(29vw, 17.5vh, (100vh - 200px) / 4); }
+  #stage.feed { flex-direction: column; --p: min(20vw, 13vh, (100vh - 310px) / 4); }
   .pile, .plate.many { max-width: 92vw; }
 }
 @media (max-width: 600px) {
@@ -488,7 +490,7 @@ div.form label { display: flex; flex-direction: column; gap: 6px; }
   .bin .head { flex-direction: column; gap: 2px; }          /* the word under its picture: side by side they are wider than the box */
   .bin .head .pic { height: 58px; }
   .bin .head b { font-size: 17px; text-align: center; }
-  .pal { gap: 5px; padding: 6px 8px; }
+  .pal { gap: min(5px, 1.2vw); padding: 6px min(8px, 2vw); }
   .ink { width: 9vw; height: 9vw; }
   .ink.wipe { padding: 0 10px; font-size: 15px; }
   .wkrows > div { grid-template-columns: 1fr; gap: 0; }
@@ -508,8 +510,8 @@ div.form label { display: flex; flex-direction: column; gap: 6px; }
   .guide { width: 46px; height: 48px; }
   #bubble { order: 0; flex: 1; height: 48px; min-height: 0; overflow: hidden; font-size: 17px; line-height: 1.1; padding: 3px 14px; border-radius: 16px; }
   #bubble::before { display: block; }
-  #again { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 10px); top: calc(var(--sat) + 4px); }
-  #steps { position: absolute; top: calc(var(--sat) + 13px); right: calc(env(safe-area-inset-right, 0px) + 66px); left: auto; padding: 0; gap: 5px; }
+  #again { position: absolute; right: calc(var(--sar) + 10px); top: calc(var(--sat) + 4px); }
+  #steps { position: absolute; top: calc(var(--sat) + 13px); right: calc(var(--sar) + 66px); left: auto; padding: 0; gap: 5px; }
   #steps i { width: 13px; height: 10px; }
   #steps .stars { --s: 72px; padding: 3px 6px; }
   .levels { --s: clamp(60px, 21vh, 96px); }
