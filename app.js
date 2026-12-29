@@ -455,6 +455,8 @@ async function selftest() {
     A(new Set(GAMES.map(g => g.id)).size === GAMES.length, 'game ids are unique');
     GROUPS.forEach(([g]) => A(GAMES.some(x => x.id === JUMP[g] && x.group === g), g + ' has no picture in the jump row'));
     GAMES.forEach(g => A(GROUPS.some(x => x[0] === g.group) && (!g.age || AGES.includes(g.age)) && (!g.from || g.from.length === 4 && g.from.every((v, k) => v >= 0 && v <= g.max && (!k || v >= g.from[k - 1]))), g.id + ' has a wrong shelf, age or starting level'));
+    A([...Array(40)].every(() => new Set([1, 2, 3].map(() => fresh([1, 2, 3], '_test'))).size === 3), 'the same number comes up twice before the others');
+    for (const T of [COUNT, FEED]) A(T.every((r, k) => !k || r[1] >= T[k - 1][1] && r[0] >= T[k - 1][0]), 'a counting level goes back to smaller numbers');
     GAMES.forEach(g => A(!g.max || g.id === 'breathe' || g.max - g.from[3] >= 4, g.id + ' leaves a five year old fewer than five levels'));   // Balloon breathing is for calming down, not for climbing
     for (const a of AGES) { S.age = a; const p = planToday(); A(p.length === 5 && p.every(x => (x.game.age || 2) <= a), "today's play suits age " + a); }
     S.age = 5; A(G('count', 5).lvl === 4 && startAt('nothing', 3) === 1 && startWords() === 14, 'an older child starts further on');

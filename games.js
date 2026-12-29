@@ -3,7 +3,13 @@
    A level changes one thing at a time, so each step is small. */
 
 const lastOf = {};
-const fresh = (pool, key) => { let x; do x = pick(pool); while (pool.length > 1 && x === lastOf[key]); return (lastOf[key] = x); };
+const usedUp = {}, upTo = ([lo, hi]) => Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
+/* dealt like cards: nothing comes back until everything else in the pool has had its turn, and never twice running */
+const fresh = (pool, key) => {
+  let used = usedUp[key] || [], left = pool.filter(x => !used.includes(x));
+  if (!left.length) { const last = used.pop(); used = []; left = pool.filter(x => x !== last); }
+  const x = pick(left.length ? left : pool); usedUp[key] = [...used, x]; return x;
+};
 const PICS = () => ['animals', 'food', 'home', 'rides'].flatMap(k => THEMES[k].items.slice(0, 9));   // simple pictures with clear outlines
 const naming = (th, w) => (th.the ? 'the ' : '') + w;
 const art = (th, id) => th.draw ? th.draw(id) : pic(id);
@@ -201,10 +207,11 @@ async function sortByClue(lvl) {
 }
 
 /* ---------- feed Jumbo: counting by giving one thing at a time ---------- */
+const FEED = [[1, 2], [2, 3], [2, 4], [3, 5], [4, 5]];    // how many he wants, from and to: more as the levels go up
 const feedGame = { id: 'feed', name: 'Feed Jumbo', art: pic('banana'), group: 'think', max: 8,
   async play(lvl) {
     if (lvl > 4) return feedMore(lvl);
-    const n = 1 + rand([2, 3, 3, 4, 5][lvl]), two = lvl >= 2, [fa, fb] = shuffle(FOODS);
+    const n = fresh(upTo(FEED[lvl]), 'feed' + lvl), two = lvl >= 2, [fa, fb] = shuffle(FOODS);
     stage.className = 'feed';
     const eater = el('div', 'eater', `<div class="jumbo">${JUMBO}</div><div class="plate"></div>`), pile = el('div', 'pile'), plate = $('.plate', eater);
     stage.append(eater, pile);
@@ -229,8 +236,8 @@ const feedGame = { id: 'feed', name: 'Feed Jumbo', art: pic('banana'), group: 't
 
 /* The higher levels: two kinds of food at once; the same with no picture of how many; then the child decides when it is enough and taps the tick; last, some are on the plate already. */
 async function feedMore(lvl) {
-  const [fa, fb, fc] = shuffle(FOODS), own = lvl > 6, few = lvl === 8 ? 1 + rand(3) : 0, name = (n, f) => `${NUM[n]} ${n > 1 ? f[2] : f[1]}`;
-  const want = own ? [[fa, lvl === 7 ? 3 + rand(4) : few + 2 + rand(3)]] : [[fa, 1 + rand(3)], [fb, 2 + rand(2)]];
+  const [fa, fb, fc] = shuffle(FOODS), own = lvl > 6, all = own ? fresh(upTo(lvl === 7 ? [3, 6] : [4, 7]), 'feed' + lvl) : 0, few = lvl === 8 ? pick(upTo([Math.max(1, all - 4), Math.min(3, all - 2)])) : 0, name = (n, f) => `${NUM[n]} ${n > 1 ? f[2] : f[1]}`;
+  const want = own ? [[fa, all]] : [[fa, fresh([1, 2, 3], 'feed' + lvl)], [fb, 2 + rand(2)]];
   const eater = el('div', 'eater', `<div class="jumbo">${JUMBO}</div><div class="plate many"></div>`), pile = el('div', 'pile'), plate = $('.plate', eater), tick = el('button', 'card enough', pic('check'));
   stage.className = 'feed'; stage.append(eater, pile); if (own) eater.append(tick);
   const got = new Map(want.map(([f]) => [f, 0])), spots = want.flatMap(([f, n]) => own ? [] : Array.from({ length: n }, () => { const i = el('i', '', lvl === 5 ? pic(f[0], 'ghost') : ''); i.f = f; plate.append(i); return i; }));
@@ -269,10 +276,11 @@ async function feedMore(lvl) {
 }
 
 /* ---------- count by touching; later, pick the number ---------- */
+const COUNT = [[1, 2], [2, 4], [3, 5], [3, 5], [4, 6], [5, 7], [6, 10]];   // how many there are, from and to: every level counts further, or (level three) asks for the number too
 const countGame = { id: 'count', name: 'Count', art: pic('abacus'), group: 'think', max: 8,
   async play(lvl) {
     if (lvl > 6) return { mistakes: await asks(3, () => countIn(lvl)) };
-    const n = lvl === 6 ? 6 + rand(5) : Math.max(lvl ? 2 : 1, 1 + rand([2, 3, 3, 4, 5, 5][lvl])), c = fresh(COUNTABLES, 'count'), row = el('div', 'choices n' + n);
+    const n = fresh(upTo(COUNT[lvl]), 'count' + lvl), c = fresh(COUNTABLES, 'count'), row = el('div', 'choices n' + n);
     stage.append(row); let got = 0, saying = false;
     ask(n > 1 ? `Count the ${c[2]}! Touch each one.` : `Touch the ${c[1]}.`);
     coach(() => { const b = $('.card:not(.counted)', row); return b && { tap: b }; }, true);
@@ -288,7 +296,7 @@ const countGame = { id: 'count', name: 'Count', art: pic('abacus'), group: 'thin
     await wait(500); sfx.good(); await say(`${cap(NUM[n])} ${n > 1 ? c[2] : c[1]}!`);
     if (lvl < 3) return { mistakes: 0 };
     row.remove(); stage.append(el('div', 'strip', pic(c[0]).repeat(n)));
-    const nums = lvl === 6 ? nearTo(n) : shuffle([1, 2, 3, 4, 5].filter(k => k !== n)).slice(0, lvl > 3 ? 2 : 1).concat(n);
+    const nums = lvl === 6 ? nearTo(n) : shuffle([n - 2, n - 1, n + 1, n + 2]).slice(0, lvl > 3 ? 2 : 1).concat(n);
     const mistakes = await choose({ prompt: `How many ${c[2]}?`, praise: `Yes! ${cap(NUM[n])}!`,
       items: shuffle(nums).map(k => ({ html: `<b class="numeral">${k}</b>`, ok: k === n, wrong: `That is ${NUM[k]}.` })) });
     return { mistakes };
@@ -297,7 +305,7 @@ const countGame = { id: 'count', name: 'Count', art: pic('abacus'), group: 'thin
 const nearTo = n => { const from = clamp(n - rand(3), 1, 8); return [from, from + 1, from + 2]; };   // three numbers in a row, the right one among them
 /* The top levels: count only one kind in a mixed crowd; then two groups, and how many there are altogether. */
 function countIn(lvl) {
-  const [a, b] = shuffle(COUNTABLES), sum = lvl === 8, x = sum ? 2 + rand(4) : 3 + rand(5), y = sum ? 1 + rand(4) : 3 + rand(2), n = sum ? x + y : x, many = (k, c) => `${NUM[k]} ${k > 1 ? c[2] : c[1]}`;
+  const [a, b] = shuffle(COUNTABLES), sum = lvl === 8, n = fresh(upTo(sum ? [4, 9] : [3, 7]), 'count' + lvl), x = sum ? pick(upTo([Math.max(2, n - 4), Math.min(5, n - 1)])) : n, y = sum ? n - x : 3 + rand(2), many = (k, c) => `${NUM[k]} ${k > 1 ? c[2] : c[1]}`;
   const crowd = ids => `<div class="crowd">${ids.map(id => pic(id)).join('')}</div>`;
   stage.append(el('div', 'crowds fit', sum ? crowd(Array(x).fill(a[0])) + '<b>+</b>' + crowd(Array(y).fill(b[0])) : crowd(shuffle([...Array(x).fill(a[0]), ...Array(y).fill(b[0])]))));
   return choose({ cls: 'low', prompt: sum ? `${cap(many(x, a))} and ${many(y, b)}. How many altogether?` : `How many ${a[2]}?`, praise: `Yes! ${cap(sum ? NUM[n] + ' altogether' : many(n, a))}!`,
@@ -568,19 +576,24 @@ const traceGame = { id: 'trace', name: 'Trace', art: pic('pencil'), group: 'hand
   } };
 
 /* ---------- join the dots ---------- */
+/* three pictures for each level, so that a level's three rounds are three different ones. close: the last dot joins up with the first.
+   alone, in the last two levels: the next dot no longer lights up, its number has to be found. No two dots closer than about a quarter of the board, or they touch on a phone. */
 const SHAPES = [
-  { n: 'A line!', p: [[.2, .5], [.8, .5]] },
-  { n: 'A line!', p: [[.5, .15], [.5, .85]] },
-  { n: 'A triangle!', close: 1, p: [[.5, .16], [.82, .8], [.18, .8]] },
-  { n: 'A square!', close: 1, p: [[.24, .2], [.76, .2], [.76, .82], [.24, .82]] },
-  { n: 'A diamond!', close: 1, p: [[.5, .12], [.82, .5], [.5, .88], [.18, .5]] },
-  { n: 'A house!', close: 1, p: [[.5, .12], [.82, .42], [.82, .86], [.18, .86], [.18, .42]] },
-  { n: 'A crown!', close: 1, alone: 1, p: [[.1, .82], [.1, .24], [.3, .52], [.5, .18], [.7, .52], [.9, .24], [.9, .82], [.5, .82]] },   // from here the next dot no longer lights up: its number has to be found
-  { n: 'A star!', close: 1, alone: 1, p: Array.from({ length: 10 }, (_, k) => { const r = k % 2 ? .2 : .44, a = Math.PI * k / 5 - Math.PI / 2; return [.5 + r * Math.cos(a), .52 + r * Math.sin(a)]; }) },
+  [{ n: 'A line!', p: [[.2, .5], [.8, .5]] }, { n: 'A line!', p: [[.5, .15], [.5, .85]] }, { n: 'A slide!', p: [[.2, .2], [.8, .8]] }],
+  [{ n: 'A mountain!', p: [[.15, .8], [.5, .2], [.85, .8]] }, { n: 'The letter V!', p: [[.18, .18], [.5, .82], [.82, .18]] }, { n: 'The letter L!', p: [[.28, .15], [.28, .82], [.78, .82]] }],
+  [{ n: 'A triangle!', close: 1, p: [[.5, .16], [.82, .8], [.18, .8]] }, { n: 'A sail!', close: 1, p: [[.26, .12], [.8, .82], [.26, .82]] }, { n: 'A flag!', close: 1, p: [[.2, .16], [.84, .48], [.2, .8]] }],
+  [{ n: 'A square!', close: 1, p: [[.24, .2], [.76, .2], [.76, .82], [.24, .82]] }, { n: 'A door!', close: 1, p: [[.3, .08], [.7, .08], [.7, .92], [.3, .92]] }, { n: 'A bowl!', close: 1, p: [[.08, .34], [.92, .34], [.7, .74], [.3, .74]] }],
+  [{ n: 'A diamond!', close: 1, p: [[.5, .12], [.82, .5], [.5, .88], [.18, .5]] }, { n: 'A kite!', close: 1, p: [[.5, .08], [.82, .36], [.5, .92], [.18, .36]] }, { n: 'The letter Z!', p: [[.2, .18], [.8, .18], [.2, .82], [.8, .82]] }],
+  [{ n: 'A house!', close: 1, p: [[.5, .12], [.82, .42], [.82, .86], [.18, .86], [.18, .42]] }, { n: 'The letter M!', p: [[.14, .85], [.14, .18], [.5, .6], [.86, .18], [.86, .85]] }, { n: 'The letter W!', p: [[.08, .2], [.29, .82], [.5, .34], [.71, .82], [.92, .2]] }],
+  [{ n: 'A crown!', p: [[.1, .82], [.1, .24], [.3, .52], [.5, .18], [.7, .52], [.9, .24], [.9, .82], [.5, .82]] }, { n: 'An arrow!', p: [[.06, .36], [.5, .36], [.5, .08], [.94, .5], [.5, .92], [.5, .64], [.06, .64]] },
+    { n: 'A tree!', p: [[.5, .06], [.94, .62], [.65, .62], [.65, .92], [.35, .92], [.35, .62], [.06, .62]] }].map(x => ({ ...x, close: 1, alone: 1 })),
+  [{ n: 'A star!', p: Array.from({ length: 10 }, (_, k) => { const r = k % 2 ? .2 : .44, a = Math.PI * k / 5 - Math.PI / 2; return [.5 + r * Math.cos(a), .52 + r * Math.sin(a)]; }) },
+    { n: 'A castle!', p: [[.06, .9], [.06, .14], [.35, .14], [.35, .44], [.65, .44], [.65, .14], [.94, .14], [.94, .9], [.65, .9], [.35, .9]] },
+    { n: 'A rocket!', p: [[.5, .04], [.68, .28], [.68, .6], [.94, .9], [.64, .9], [.36, .9], [.06, .9], [.32, .6], [.32, .28]] }].map(x => ({ ...x, close: 1, alone: 1 })),
 ];
 const dotsGame = { id: 'dots', name: 'Join the dots', art: `<span class="mini3"><i class="d1">1</i><i class="d1">2</i></span>`, group: 'hands', max: SHAPES.length - 1, age: 3,
   async play(lvl) {
-    const B = board(), R = Math.max(54, B.s * .085), sh = SHAPES[lvl], pts = sh.p.map(B.map);
+    const B = board(), R = Math.max(54, B.s * .085), sh = fresh(SHAPES[lvl], 'dots' + lvl), pts = sh.p.map(B.map);
     let got = -1, fin = false;
     const ds = pts.map((p, n) => { const d = el('div', 'dot', String(n + 1)); place(d, p); stage.append(d); return d; });
     const paint = finger => {
