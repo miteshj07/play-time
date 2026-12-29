@@ -73,6 +73,9 @@
   }
   const two = (a, b) => `<span class="fee-two">${a}${b}</span>`, lower = t => t[0].toLowerCase() + t.slice(1);
   const OUCH = `<span class="fee-over">${pic('leg')}${pic('collision', 'fee-ouch')}</span>`;   // a hurt knee: the red star sits on the knee
+  const naming = words => async btns => {                // a little show for several(): each card is lit while Jumbo says what it is
+    for (let k = 0; k < btns.length; k++) { btns[k].classList.add('glow'); await say(words[k]); btns[k].classList.remove('glow'); await wait(200); }
+  };
   const deal = pool => { const q = shuffle(pool); return () => q.pop(); };   // a round that asks more than once never asks the same thing twice
   /* the picture a question is about: a friend on the left, what happened on the right */
   function scene(left, art = '') {
@@ -82,17 +85,19 @@
 
   /* ---------- one-line stories. `near` is the feeling a fair-minded parent might also accept, so that face is never offered with the story. ---------- */
   const NEAR = { happy: 'surprised', sad: 'angry', angry: 'sad', scared: 'surprised', surprised: 'happy' };
+  const KNOCKED = `<svg class="pic" viewBox="0 0 100 100"><rect x="6" y="60" width="32" height="32" rx="6" fill="${INK.red}" transform="rotate(-9 22 76)"/><rect x="37" y="62" width="32" height="32" rx="6" fill="${INK.yellow}" transform="rotate(16 53 78)"/><rect x="60" y="30" width="32" height="32" rx="6" fill="${INK.blue}" transform="rotate(40 76 46)"/><path d="M40 24l-8-12M52 20l1-14M28 36l-14-6" stroke="#2B2350" stroke-opacity=".4" stroke-width="4" stroke-linecap="round"/></svg>`;
+  const TOWER = `<svg class="pic" viewBox="0 0 100 100"><rect x="34" y="66" width="32" height="32" rx="6" fill="${INK.red}"/><rect x="34" y="34" width="32" height="32" rx="6" fill="${INK.yellow}"/><rect x="34" y="2" width="32" height="32" rx="6" fill="${INK.blue}"/></svg>`;
   const STORIES = [
     { f: 'happy', art: pic('birthdaycake'), say: n => `It is ${n}'s birthday. Here is the cake!` },
     { f: 'happy', art: pic('ball'), say: n => `${n} got a new ball.` },
     { f: 'happy', art: pic('icecream'), say: n => `${n} is eating a yummy ice cream.` },
-    { f: 'happy', art: pic('hug'), say: n => `Mummy gave ${n} a big hug.` },
+    { f: 'happy', art: pic('hug'), say: n => `Mummy gave ${n} a big hug.`, comfort: 1 },   // a hug also comes after something sad or frightening, so it is never offered as what happened
     { f: 'sad', art: pic('softice', 'fee-fell'), say: n => `${n}'s ice cream fell on the floor.` },
     { f: 'sad', art: pic('balloon', 'fee-away'), say: n => `${n}'s balloon flew away.` },
     { f: 'sad', art: two(pic('teddy', 'fee-gone'), pic('question')), say: n => `${n}'s teddy bear is lost.`, skip: 'bear' },
     { f: 'sad', art: two(pic('raincloud'), pic('ball')), say: n => `It is raining. ${n} cannot play outside.` },
     { f: 'angry', art: two(pic('ball'), pic('dash')), say: n => `Someone took ${n}'s ball away.` },
-    { f: 'angry', art: `<svg class="pic" viewBox="0 0 100 100"><rect x="6" y="60" width="32" height="32" rx="6" fill="${INK.red}" transform="rotate(-9 22 76)"/><rect x="37" y="62" width="32" height="32" rx="6" fill="${INK.yellow}" transform="rotate(16 53 78)"/><rect x="60" y="30" width="32" height="32" rx="6" fill="${INK.blue}" transform="rotate(40 76 46)"/><path d="M40 24l-8-12M52 20l1-14M28 36l-14-6" stroke="#2B2350" stroke-opacity=".4" stroke-width="4" stroke-linecap="round"/></svg>`, say: n => `Someone knocked down ${n}'s tower.` },
+    { f: 'angry', art: KNOCKED, say: n => `Someone knocked down ${n}'s tower.` },
     { f: 'angry', art: `<span class="fee-over">${pic('frame')}<svg viewBox="0 0 100 100"><path d="M22 30Q40 84 50 42T80 62Q58 18 30 72T76 28" fill="none" stroke="#26222E" stroke-width="6" stroke-linecap="round"/></svg></span>`, say: n => `Someone scribbled on ${n}'s picture.` },
     { f: 'angry', art: pic('plate'), say: n => `Someone ate all of ${n}'s biscuits.` },
     { f: 'scared', art: pic('storm'), say: () => 'The thunder went boom!' },
@@ -103,6 +108,16 @@
     { f: 'surprised', art: two(pic('duck'), pic('sofa')), say: n => `A duck is sitting on ${n}'s sofa!` },   // a small animal: the scared face is one of the choices, and a cow indoors could frighten
     { f: 'surprised', art: two(pic('shoe'), pic('banana')), say: n => `${n} found a banana in a shoe!` },
     { f: 'surprised', art: pic('hatching'), say: () => 'The egg went crack. Out came a chick!' },
+  ];
+  /* two things happen, and the feeling changes: how was it first, and how is it now? */
+  const CHANGES = [
+    { f: ['happy', 'sad'], art: [pic('icecream'), pic('softice', 'fee-fell')], say: n => `${n} got an ice cream. Then it fell on the floor.` },
+    { f: ['happy', 'angry'], art: [TOWER, KNOCKED], say: n => `${n} built a tall tower. Then someone knocked it down.` },
+    { f: ['happy', 'scared'], art: [pic('kite'), pic('storm')], say: n => `${n} was flying a kite. Then the thunder went boom!` },
+    { f: ['sad', 'happy'], art: [pic('balloon', 'fee-away'), pic('balloon')], say: n => `${n}'s balloon flew away. Then Mummy got ${n} a new one.` },
+    { f: ['sad', 'happy'], art: [pic('raincloud'), pic('sun')], say: n => `It was raining. ${n} could not play outside. Then the sun came out!` },
+    { f: ['sad', 'happy'], art: [pic('teddy', 'fee-gone'), pic('teddy')], say: n => `${n}'s teddy bear was lost. Then ${n} found it!`, skip: 'bear' },
+    { f: ['scared', 'happy'], art: [pic('storm'), pic('rainbow')], say: n => `The thunder went boom! Then it stopped, and ${n} saw a rainbow.` },
   ];
   /* what would help: a feeling, why, and the kind thing. The wrong pictures are things that help nobody. */
   const HELPS = [
@@ -119,7 +134,7 @@
   const MORE = { worried: ['sad', 'scared', 'surprised'], excited: ['happy', 'surprised', 'silly'], sleepy: [], silly: ['happy', 'excited'] };
 
   const facesGame = {
-    id: 'faces', name: 'How do they feel?', art: face('cat', 'happy'), group: 'me', max: 7, age: 2, from: [0, 2, 3, 5], skill: 'Understanding feelings',
+    id: 'faces', name: 'How do they feel?', art: face('cat', 'happy'), group: 'me', max: 9, age: 2, from: [0, 2, 3, 5], skill: 'Understanding feelings',
     together: ['Make happy, sad and angry faces at each other in a mirror, and guess each one.', 'In a picture book, stop at a face and ask: "How does she feel? Why?"', 'At bedtime, each say one thing that made you happy today.'],
     async play(lvl) {                                    // with two faces a round asks three times, with three faces twice: a lucky tap must not earn a star
       if (lvl === 0) return { mistakes: await asks(2, () => {   // one friend, two faces: happy or sad
@@ -163,6 +178,28 @@
           await wait(500);
           return mistakes;
         }) };
+      }
+      if (lvl === 8) {                                   // the other way round: here is the feeling, what happened? One happy story, one sad or angry, one scared: no two could be mixed up
+        const next = deal([0, 1, 2]);
+        return { mistakes: Math.min(3, await asks(3, () => {
+          const set = ['happy', pick(['sad', 'angry']), 'scared'].map(f => pick(STORIES.filter(st => st.f === f && !st.comfort))), st = set[next()], cards = shuffle(set);
+          const who = fresh(WHO.filter(k => set.every(x => x.skip !== k)), 'fee-who'), n = nameOf(who);
+          scene(face(who, st.f));
+          return several({ prompt: `${n} is ${st.f}. What happened?`, cls: 'fee-low', first: naming(cards.map(x => x.say(n))),
+            items: cards.map(x => ({ html: x.art, ok: x === st, yes: `Yes! That is why ${n} is ${st.f}.`, wrong: `That would make ${n} ${x.f}.` })) });
+        })) };
+      }
+      if (lvl === 9) {                                   // the feeling changes: the other moment's face is always there to be mixed up with
+        const next = deal(CHANGES), when = deal([0, 1]);
+        return { mistakes: Math.min(3, await asks(3, async () => {
+          const c = next(), now = when(), want = c.f[now], who = fresh(WHO.filter(k => k !== c.skip), 'fee-who'), n = nameOf(who);
+          const other = pick(FEEL.filter(f => !c.f.includes(f) && c.f.every(x => f !== NEAR[x])));
+          const sc = scene(face(who, 'blank'), two(...c.art));
+          const mistakes = await one({ prompt: `${c.say(n)} ${now ? `How does ${n} feel now?` : `How did ${n} feel at first?`}`, praise: now ? `Yes! Now ${n} is ${want}.` : `Yes! At first, ${n} was ${want}.`, cls: 'fee-low',
+            items: shuffle([...c.f, other]).map(f => ({ html: face(who, f), ok: f === want, wrong: f === other ? `That face is ${f}.` : now ? `${n} was ${f} at first.` : `${n} is ${f} now.` })) }, () => { $('.fee-who', sc).innerHTML = face(who, want, 'fee-pop'); });
+          await wait(500);
+          return mistakes;
+        })) };
       }
       const want = fresh(Object.keys(MORE), 'fee-more');
       const others = shuffle([...FEEL, ...Object.keys(MORE)].filter(f => f !== want && !MORE[want].includes(f))).slice(0, 3);
@@ -228,30 +265,33 @@
       { steps: [[pic('cart'), 'shopping'], COOK, EAT, WASHUP], end: 'Shopping, cooking, eating, then washing up. All done!' },
       { steps: [SUNUP, [two(pic('bread'), pic('milk')), 'breakfast'], SCHOOL, MOON], end: 'Morning, breakfast, school, then night. What a day!' } ],
   ];
-  /* tap the steps of a routine in the order they happen. Each card is named first, because a picture of soap could mean many things. */
-  async function inOrder({ steps, end }) {
+  /* one step is missing between two others. The wrong cards: the step of the same routine that comes later or earlier, and one that belongs to another part of the day. */
+  const GAPS = ROUTINES[2].flatMap((r, k) => [0, 1].map(from => ({ steps: r.steps.slice(from, from + 3), near: r.steps[from ? 0 : 3], early: from, far: [SCHOOL, PJS, [pic('inbed'), 'sleep']][k] })));
+  /* tap the steps of a routine in the order they happen, or `back`: from the last to the first. Each card is named first, because a picture of soap could mean many things. */
+  async function inOrder({ steps, end }, back) {
     const n = steps.length, slots = el('div', 'fee-slots fit', steps.map(() => '<span></span>').join('<i></i>')), row = el('div', `choices n${n} fee-low`);
     const cards = shuffle(steps.map((s, k) => { const b = el('button', 'card', s[0]); b.dataset.at = k; return b; }));
-    cards.forEach(b => row.append(b)); stage.append(slots, row); slots.dataset.want = 0;
+    cards.forEach(b => row.append(b)); stage.append(slots, row);
+    const place = () => back ? n - 1 - at : at, here = () => { slots.dataset.want = place(); if (back) slots.children[place() * 2].classList.add('fee-next'); };   // the step wanted now
+    let at = 0, slips = 0, miss = 0, open = false, hinting = false; here();
     for (const b of cards) { b.classList.add('glow'); await say(cap(steps[b.dataset.at][1]) + '.'); b.classList.remove('glow'); await wait(200); }
-    let at = 0, slips = 0, miss = 0, open = false, hinting = false;
-    const next = () => cards.find(b => +b.dataset.at === at), q = () => at ? 'What comes next?' : 'What comes first?';
+    const next = () => cards.find(b => +b.dataset.at === place()), q = () => back ? (at ? 'What comes just before that?' : 'What comes last?') : at ? 'What comes next?' : 'What comes first?';
     const asked = ask(q()); coach(() => open && at < n && { tap: next() }, false, 12000);   // as in several(): no answer before a try
     (S.age < 4 ? asked : wait(400)).then(() => { open = true; });   // as in choose(): under four, touches made while Jumbo is still asking are play, not answers
     await live(new Promise(res => cards.forEach(b => b.addEventListener('pointerdown', async () => {
       const k = +b.dataset.at;
       if (!open || b.dataset.done) return;
-      if (k !== at) {
+      if (k !== place()) {
         if (hinting) return;
-        slips++; hinting = true; wobble(b); sfx.bad(); say(`${cap(steps[k][1])}: that comes later. ${q()}`).then(() => { hinting = false; });
+        slips++; hinting = true; wobble(b); sfx.bad(); say(`${cap(steps[k][1])}: that comes ${back ? 'earlier' : 'later'}. ${q()}`).then(() => { hinting = false; });
         if (++miss >= 2) { next().classList.add('hint'); showHand({ tap: next() }); }
         return;
       }
       open = false; miss = 0; b.dataset.done = 1; b.classList.remove('hint'); b.classList.add('fee-used'); sfx.drop();
-      const slot = slots.children[at * 2]; slot.innerHTML = steps[at][0]; slot.classList.add('on');
-      slots.dataset.want = ++at;
-      if (at === n) return res();                        // the last step is named in the closing sentence
-      await say(`${at === 1 ? 'First' : 'Then'}, ${steps[at - 1][1]}.`);
+      const slot = slots.children[k * 2]; slot.innerHTML = steps[k][0]; slot.className = 'on';
+      if (++at === n) return res();                      // the last step is named in the closing sentence
+      here();
+      await say(`${back ? (at === 1 ? 'Last' : 'Before that') : at === 1 ? 'First' : 'Then'}, ${steps[k][1]}.`);
       open = true; ask(q());
     }))));
     await wait(300); sfx.win(); await say(end);
@@ -262,6 +302,7 @@
     umbrella: ['an umbrella'], boot: ['boots', 'Boots are for rain and snow.'], hat: ['a sun hat'], sunglasses: ['sunglasses', 'Sunglasses are for a sunny day.'],
     coat: ['a coat', 'A coat is for a cold day.'], gloves: ['gloves', 'Gloves are for a cold day.'], scarf: ['a scarf', 'A scarf is for a cold day.'], sandal: ['sandals', 'Sandals are for a hot day.'],
     shorts: ['shorts', 'Shorts are for a hot day.'], swimsuit: ['a swimsuit', 'A swimsuit is for swimming.'], bucket: ['a bucket', 'A bucket is for the sand.'], sled: ['a sledge', 'A sledge is for the snow.'],
+    backpack: ['a bag'], pencil: ['a pencil'], openbook: ['a book'], crayon: ['a crayon'], pan: ['a pan'], spoon: ['a spoon'], plate: ['a plate'], bed: ['a bed'], bathtub: ['a bath'], shoe: ['shoes'],
   };
   const WEAR = [
     { cue: 'raincloud', say: 'It is raining.', ok: ['umbrella', 'boot'], no: ['sunglasses', 'gloves', 'scarf'], end: 'for the rain. Now we stay dry!' },
@@ -272,8 +313,13 @@
     { cue: 'beach', say: 'We are going to the beach.', ok: ['swimsuit', 'sunglasses', 'hat', 'sandal', 'bucket'], no: ['coat', 'gloves', 'scarf', 'sled', 'boot'], end: 'for the beach. Let us go!' },
     { cue: 'snowman', say: 'We are going to play in the snow.', ok: ['coat', 'gloves', 'scarf', 'sled', 'boot'], no: ['swimsuit', 'sandal', 'shorts'], end: 'for the snow. Let us go!' },
   ];
+  /* which one is NOT needed? The same trips, and two more. `ok` here are things nobody would leave behind. */
+  const LEAVE = [...BAGS,
+    { cue: 'school', say: 'We are going to school.', ok: ['backpack', 'pencil', 'openbook', 'crayon'], no: ['bed', 'sled', 'bathtub'] },
+    { cue: 'rice', say: 'We are going to cook and eat.', ok: ['pan', 'spoon', 'plate'], no: ['shoe', 'umbrella', 'sled'] },
+  ];
   const mydayGame = {
-    id: 'myday', name: 'My day', art: `<span class="mini3">${pic('sun')}${pic('moon')}</span>`, group: 'me', max: 6, age: 2, from: [0, 1, 3, 5], skill: 'Knowing daily routines',
+    id: 'myday', name: 'My day', art: `<span class="mini3">${pic('sun')}${pic('moon')}</span>`, group: 'me', max: 9, age: 2, from: [0, 1, 3, 5], skill: 'Knowing daily routines',
     together: ['While getting dressed, let your child say what comes next: "Socks on. What now?"', 'Look out of the window together and choose what to wear for the weather.', 'At bedtime, name the steps as you do them: bath, pyjamas, story, sleep.'],
     async play(lvl) {
       if (lvl < 2) {                                     // what do we use? Two things (asked three times), then three (asked twice)
@@ -287,6 +333,26 @@
       }
       if (lvl === 2) { const next = deal(ROUTINES[0]); return { mistakes: Math.min(3, await asks(2, () => inOrder(next()))) }; }   // two cards: the first tap could be a guess, so a round has three routines
       if (lvl < 5) return { mistakes: Math.min(3, await inOrder(fresh(ROUTINES[lvl - 2], 'fee-routine' + lvl))) };   // three cards in order, then four
+      if (lvl === 7) {                                   // three things we need and one we do not: find the one we do NOT need
+        const next = deal(LEAVE);
+        return { mistakes: Math.min(3, await asks(4, () => {
+          const t = next(), no = pick(t.no);
+          scene(pic(t.cue));
+          return one({ prompt: `${t.say} Which one do we not need?`, praise: `Yes! We do not need ${GEAR[no][0]}.`, cls: 'fee-low',
+            items: shuffle([{ html: pic(no), ok: true }, ...shuffle(t.ok).slice(0, 3).map(id => ({ html: pic(id), wrong: `We do need ${GEAR[id][0]}.` }))]) });
+        })) };
+      }
+      if (lvl === 8) {                                   // what goes in the middle? Worked out from what comes before it and after it
+        const next = deal(GAPS);
+        return { mistakes: Math.min(3, await asks(3, () => {
+          const g = next(), [a, b, c] = g.steps, cards = shuffle([b, g.near, g.far]);
+          const line = el('div', 'fee-slots fit', `<span class="on">${a[0]}</span><i></i><span class="fee-next">${pic('question')}</span><i></i><span class="on">${c[0]}</span>`); stage.append(line);
+          return several({ prompt: `First, ${a[1]}. Last, ${c[1]}. What goes in the middle?`, cls: 'fee-low', first: naming(cards.map(x => cap(x[1]) + '.')),
+            items: cards.map(x => ({ html: x[0], ok: x === b, wrong: `${cap(x[1])}: that comes ${x === g.near ? (g.early ? 'earlier' : 'later') : 'at another time'}.`,
+              yes: () => { const s = line.children[2]; s.innerHTML = b[0]; s.className = 'on'; return `Yes! ${cap(a[1])}, ${b[1]}, then ${c[1]}.`; } })) });
+        })) };
+      }
+      if (lvl === 9) return { mistakes: Math.min(3, await inOrder(fresh(ROUTINES[2], 'fee-routine9'), true)) };   // four cards, from the last to the first
       const t = fresh(lvl === 5 ? WEAR : BAGS, 'fee-trip' + lvl), k = lvl - 3; let got = 0;   // two right things out of five, then three out of six
       const sc = lvl === 5 ? scene(pic(t.cue)) : scene(pic('backpack'), pic(t.cue));
       const mistakes = await several({ prompt: `${t.say} ${lvl === 5 ? 'What do we need? Find two things.' : 'Pack three things.'}`, cls: 'fee-low',
@@ -318,12 +384,14 @@
   /* closer wrong choices: what helps with some other need, but not with any of these */
   const nearOf = keys => NEEDS.filter(k => !keys.includes(k) && keys.every(x => !NEED[x].no.includes(k))).map(k => pick(NEED[k].ok));
   const wrongOf = t => ({ html: pic(t[0]), wrong: `That is ${lower(t[1])}.` });
+  const LIKES = { banana: 'bananas', apple: 'apples', bread: 'bread', milk: 'milk', juice: 'juice' };
+  const crossed = id => `<span class="fee-over">${pic(id)}<svg viewBox="0 0 100 100"><path d="M14 14 86 86M86 14 14 86" stroke="${INK.red}" stroke-width="7" stroke-linecap="round"/></svg></span>`;
   function helped(node, x) {                             // the friend cheers up, with the thing that helped beside them
     $('.fee-who', node).innerHTML = face(x.who, x.d.look || 'happy', 'fee-pop');
     (node.children[1] || node.appendChild(el('span'))).innerHTML = pic(x.ok[0]);
   }
   const careGame = {
-    id: 'care', name: 'Kind helper', art: `<span class="mini3">${face('bear', 'happy')}${pic('redheart')}</span>`, group: 'me', max: 5, age: 2, from: [0, 1, 3, 4], skill: 'Helping and taking turns',
+    id: 'care', name: 'Kind helper', art: `<span class="mini3">${face('bear', 'happy')}${pic('redheart')}</span>`, group: 'me', max: 8, age: 2, from: [0, 1, 3, 4], skill: 'Helping and taking turns',
     together: ['Give teddy a pretend problem ("Teddy is cold") and let your child put it right.', 'Ask for help with one small job: carrying the cups to the table, or watering a plant.', 'Roll a ball back and forth and say "my turn, your turn" each time.'],
     async play(lvl) {
       if (lvl < 3) {                                     // one need: two choices (asked three times), then three (asked twice), then four that are closer
@@ -361,33 +429,58 @@
           } });
         })) };
       }
-      /* two friends at once: each thing goes to the friend it helps. A need with no picture of its own (thirsty) is left out, and so is a pair where one remedy could serve both. */
-      const keys = NEEDS.filter(k => k !== 'thirsty'); let a, b;
-      do [a, b] = shuffle(keys); while (NEED[a].no.includes(b) || NEED[b].no.includes(a));
-      const [w1, w2] = shuffle(WHO), xs = [need(a, w1), need(b, w2)], top = el('div', 'fee-friends fit'), bot = el('div', 'row');
+      if (lvl === 6) {                                   // a need, and one thing that will not do: both have to be kept in mind
+        const next = deal(['hungry', 'thirsty', 'cold']);
+        return { mistakes: Math.min(3, await asks(4, async () => {
+          const x = need(next(), fresh(WHO, 'fee-who')), bad = pick(x.d.ok.filter(t => t !== x.ok)), but = LIKES[bad[0]] ? `${x.n} does not like ${LIKES[bad[0]]}.` : `The ${bad[0]} is wet.`;
+          const sc = scene(friendFace(x), x.d.art ? two(x.d.art, crossed(bad[0])) : crossed(bad[0]));
+          const mistakes = await one({ prompt: `${x.line} ${but} What can we give ${x.n}?`, praise: `Yes! ${x.ok[1]} for ${x.n}. ${x.d.then(x.n)}`, cls: 'fee-low',
+            items: shuffle([{ html: pic(x.ok[0]), ok: true }, { html: pic(bad[0]), wrong: but }, ...shuffle(nearOf([x.key])).slice(0, 2).map(wrongOf)]) }, () => helped(sc, x));
+          await wait(500);
+          return mistakes;
+        })) };
+      }
+      if (lvl === 7) {                                   // fair turns: two friends have had two goes and one has had only one. Nothing marks the goes, so they are kept in mind
+        const next = deal(TURNS);
+        return { mistakes: Math.min(3, await asks(3, () => {
+          const t = next(), three = shuffle(WHO).slice(0, 3), last = three[2]; let goes;
+          do goes = shuffle([...three, three[0], three[1]]); while (goes.some((w, k) => k && w === goes[k - 1]));   // nobody goes twice running
+          const items = shuffle(three).map(w => ({ w, html: face(w, 'happy'), ok: w === last, yes: `Yes! Now it is ${nameOf(w)}'s turn. ${t[2]}`, wrong: `${nameOf(w)} had two turns.` }));
+          scene(pic(t[0]));
+          return several({ prompt: 'Who had only one turn? Tap who goes next.', cls: 'fee-low', items, async first(btns) {
+            await say('Watch the friends take turns.');
+            for (const w of goes) { const b = btns[items.findIndex(x => x.w === w)]; b.classList.add('glow'); sfx.drop(); await say(`${nameOf(w)}!`); b.classList.remove('glow'); await wait(350); }
+          } });
+        })) };
+      }
+      /* two friends at once: each thing goes to the friend it helps. A need with no picture of its own (thirsty) is left out, and so are needs where one remedy could serve both.
+         At the top there are three friends, and the pictures of what is wrong go away once Jumbo has told it: who needs what is remembered. Muddy and sleepy would still show on the face, so they are left out there. */
+      const three = lvl === 8, keys = NEEDS.filter(k => k !== 'thirsty' && !(three && (k === 'muddy' || k === 'sleepy'))); let ks;
+      do ks = shuffle(keys).slice(0, three ? 3 : 2); while (ks.some(a => ks.some(b => NEED[a].no.includes(b))));
+      const ws = shuffle(WHO), xs = ks.map((k, j) => need(k, ws[j])), top = el('div', 'fee-friends fit' + (three ? ' fee-three' : '')), bot = el('div', 'row');
       stage.className = 'fee-give'; stage.append(top, bot);
       xs.forEach(x => { x.node = el('div', 'fee-friend', `<span class="fee-who">${friendFace(x)}</span><span>${x.d.art || ''}</span>`); top.append(x.node); });
-      let left = 2, mistakes = 0;
-      ask(`${xs[0].line} ${xs[1].line} Give each friend what helps.`);
+      let left = xs.length, mistakes = 0;
+      ask(`${xs.map(x => x.line).join(' ')} Give each friend what helps.`).then(() => { if (three) top.classList.add('fee-hush'); });
       const move = () => { const p = $('.piece[data-ok]', bot); return p && { path: [p, p.to] }; };
       coach(move, novice);
-      await live(new Promise(res => shuffle([...xs.map(x => ({ t: x.ok, x })), ...shuffle(nearOf([a, b])).slice(0, 2).map(t => ({ t }))]).forEach(th => {
+      await live(new Promise(res => shuffle([...xs.map(x => ({ t: x.ok, x })), ...shuffle(nearOf(ks)).slice(0, three ? 1 : 2).map(t => ({ t }))]).forEach(th => {
         const p = el('div', 'piece', pic(th.t[0])); if (th.x) { p.dataset.ok = 1; p.to = th.x.node; } bot.append(p);
         drag(p, pt => {
           const x = xs.find(f => !f.done && inside(pt, f.node)) || xs.find(f => !f.done && inside(pt, f.node, 14));   // the friend it landed on; only then a near miss, because on a phone the two margins overlap
           if (!x) return false;
           if (x !== th.x) {
-            mistakes++; sfx.bad(); wobble(x.node); say(`That is ${lower(th.t[1])}. ${x.line}`);
+            mistakes++; sfx.bad(); wobble(x.node); x.node.classList.add('fee-told'); say(`That is ${lower(th.t[1])}. ${x.line}`);
             if (mistakes > 1) wait(400).then(() => { const m = move(); if (m && !$('.held', bot)) showHand(m); });   // two wrong tries: the hand shows a right move, once the thing has glided home
             return false;
           }
-          x.done = true; p.remove(); helped(x.node, x); sfx.drop();
+          x.done = true; p.remove(); x.node.classList.add('fee-told'); helped(x.node, x); sfx.drop();
           const said = say(`${th.t[1]} for ${x.n}. ${x.d.then(x.n)}`);
           if (!--left) res(said);                        // the round waits for these last words
           return true;
         });
       })));
-      await wait(300); sfx.win(); await say('Both friends are happy. Thank you!');
+      await wait(300); sfx.win(); await say(`${three ? 'All the' : 'Both'} friends are happy. Thank you!`);
       return { mistakes: Math.min(mistakes, 3) };
     },
   };

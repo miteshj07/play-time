@@ -33,13 +33,140 @@ const THEMES = {
   shapes: { name: 'Shapes', the: 1, draw: id => form(id), items: parse('circle square triangle star heart diamond rectangle oval') },
 };
 
-const EXTRA = parse('chick rose greenapple=green_apple redheart=red_heart yellowheart=yellow_heart greenheart=green_heart blueheart=blue_heart orangeheart=orange_heart purpleheart=purple_heart basketball eggplant=brinjal dolphin house');
+const EXTRA = parse('chick rose greenapple=green_apple redheart=red_heart yellowheart=yellow_heart greenheart=green_heart blueheart=blue_heart orangeheart=orange_heart purpleheart=purple_heart basketball eggplant=brinjal dolphin house shark octopus onion butter fork torch yoyo hat boot sandal=slipper shorts swimsuit sunglasses speedboat volcano ice snowflake plant sunflower egg nest web honey bone lock spider hen toothbrush');
 const WORD = Object.fromEntries([...Object.values(THEMES).flatMap(t => t.items), ...EXTRA]);
 
 const SOUNDS = [['cow', 'moo'], ['dog', 'woof woof'], ['cat', 'meow'], ['duck', 'quack quack'], ['sheep', 'baa'], ['pig', 'oink oink'], ['lion', 'roar'], ['rooster', 'cock-a-doodle-doo'], ['horse', 'neigh'], ['bee', 'buzz'], ['frog', 'ribbit'], ['bird', 'tweet tweet'], ['snake', 'hiss'], ['owl', 'hoo hoo'], ['mouse', 'squeak squeak'], ['monkey', 'ooh ooh, aah aah']];
 const FOODS = [['banana', 'banana', 'bananas'], ['mango', 'mango', 'mangoes'], ['carrot', 'carrot', 'carrots'], ['cookie', 'biscuit', 'biscuits'], ['strawberry', 'strawberry', 'strawberries'], ['tomato', 'tomato', 'tomatoes'], ['pear', 'pear', 'pears'], ['lemon', 'lemon', 'lemons']];
 const COUNTABLES = [['duck', 'duck', 'ducks'], ['ball', 'ball', 'balls'], ['car', 'car', 'cars'], ['star', 'star', 'stars'], ['frog', 'frog', 'frogs'], ['bee', 'bee', 'bees'], ['balloon', 'balloon', 'balloons'], ['fish', 'fish', 'fish'], ['flower', 'flower', 'flowers'], ['banana', 'banana', 'bananas']];
 const HUES = { red: 'apple strawberry tomato fireengine rose cherries redheart', yellow: 'banana sun lemon chick star corn yellowheart', green: 'frog leaf tree greenapple turtle broccoli greenheart', blue: 'whale water pants blueheart dolphin', orange: 'orange carrot tiger basketball orangeheart', purple: 'grapes eggplant purpleheart umbrella' };
+
+/* What is true of each thing, for the riddles on the higher levels of the word games. Asked as "Which one <q>?" or, for the opposite, "Which one <n>?"; told as "<s>." or "<t>." when a riddle has two clues.
+   yes and no list only the things nobody would argue about: a duck can fly, but not every child has seen it, so it is on neither list. A question uses nothing else. */
+const clue = (q, n, yes, no, s = 'It ' + q, t = 'It ' + n) => ({ q, n, s, t, yes: yes.split(' '), no: no.split(' ') });
+const CLUES = {
+  animals: [
+    clue('can fly', 'cannot fly', 'bird butterfly bee parrot owl', 'dog cat cow horse elephant fish penguin sheep bear snake tiger lion goat pig turtle zebra giraffe'),
+    clue('lives in the water', 'does not live in the water', 'fish whale dolphin shark octopus', 'dog cat lion tiger giraffe monkey camel horse rooster sheep goat bee butterfly owl'),
+    clue('has four legs', 'does not have four legs', 'dog cat cow horse elephant lion tiger pig sheep goat zebra camel giraffe deer', 'bird fish duck snake bee butterfly whale penguin parrot owl octopus rooster'),
+    clue('has wings', 'has no wings', 'bird butterfly bee parrot owl duck penguin peacock', 'dog cat cow lion fish snake pig elephant monkey bear zebra turtle whale'),
+    clue('has stripes', 'has no stripes', 'zebra tiger bee', 'lion elephant dog duck pig sheep frog horse camel bird whale parrot'),
+    clue('lives on a farm', 'does not live on a farm', 'cow pig sheep goat rooster', 'lion tiger whale zebra penguin giraffe shark dolphin octopus bear'),
+    clue('gives us milk to drink', '', 'cow goat', 'lion tiger bird fish duck rabbit dog cat monkey frog'),
+    clue('has a very long neck', '', 'giraffe', 'cat dog pig mouse bear frog lion monkey'),
+    clue('has a trunk', '', 'elephant', 'lion horse cow dog cat pig rabbit'),
+    clue('has no legs at all', '', 'snake', 'dog cat cow duck lion horse frog'),
+    clue('carries its house on its back', '', 'turtle', 'dog bird cat rabbit horse pig frog'),
+  ],
+  food: [
+    clue('is a fruit', 'is not a fruit', 'apple banana mango orange grapes strawberry pineapple pear watermelon cherries', 'milk egg bread rice roti potato cheese cookie cake icecream broccoli onion'),
+    clue('is sweet', 'is not sweet', 'cake cookie icecream mango banana grapes strawberry', 'potato egg broccoli rice roti onion cheese'),
+    clue('is yellow', 'is not yellow', 'banana lemon corn cheese butter', 'strawberry milk carrot broccoli tomato grapes apple watermelon cherries'),
+    clue('is red', 'is not red', 'apple strawberry tomato cherries', 'banana broccoli carrot milk lemon pear orange corn cheese'),
+    clue('grows under the ground', 'does not grow under the ground', 'carrot potato onion', 'apple banana mango grapes tomato egg milk cherries pear'),
+    clue('is made from milk', 'is not made from milk', 'cheese butter icecream', 'apple carrot rice egg potato banana grapes tomato'),
+    clue('do we drink', '', 'milk', 'apple bread banana cheese carrot cake roti'),
+    clue('comes from a hen', '', 'egg', 'apple milk bread rice carrot banana'),
+    clue('is very cold', '', 'icecream', 'bread cake roti corn potato cookie'),
+  ],
+  home: [
+    clue('do we use in the kitchen', 'do we not use in the kitchen', 'cup spoon plate fork', 'bed pencil umbrella toothbrush kite sofa book teddy key drum ball', 'We use it in the kitchen', 'We do not use it in the kitchen'),
+    clue('do we play with', 'do we not play with', 'ball kite drum teddy bat yoyo', 'soap toothbrush key clock spoon broom candle plate door scissors', 'We play with it', 'We do not play with it'),
+    clue('gives us light', 'does not give us light', 'bulb candle torch', 'spoon chair bag ball soap key book cup'),
+    clue('is round', 'is not round', 'ball plate clock', 'book door bed key pencil umbrella spoon kite teddy bat'),
+    clue('do we sit on', '', 'chair sofa', 'clock spoon key cup umbrella pencil phone kite', 'We sit on it'),
+    clue('tells us the time', '', 'clock', 'cup ball bed key spoon chair door'),
+    clue('keeps us dry in the rain', '', 'umbrella', 'spoon clock key ball pencil candle'),
+    clue('do we sleep in', '', 'bed', 'cup door clock bucket basket bag'),
+    clue('cleans our teeth', '', 'toothbrush', 'spoon key pencil broom phone cup'),
+    clue('opens a lock', '', 'key', 'spoon cup ball soap candle broom'),
+    clue('can we read', '', 'book', 'spoon cup ball bucket chair broom'),
+    clue('cuts paper', '', 'scissors', 'spoon ball cup pencil soap bag'),
+  ],
+  rides: [
+    clue('can fly', 'cannot fly', 'plane helicopter rocket', 'car bus train boat cycle truck tractor ship taxi auto'),
+    clue('goes on the water', 'does not go on the water', 'boat ship speedboat', 'car bus train truck cycle auto taxi helicopter rocket'),
+    clue('goes on the road', 'does not go on the road', 'car bus truck auto scooter bike cycle taxi', 'boat ship plane rocket helicopter train speedboat'),
+    clue('has only two wheels', 'does not have two wheels', 'cycle scooter bike', 'car bus train boat ship truck rocket taxi auto'),
+    clue('has wheels', 'has no wheels', 'car bus train cycle auto truck scooter tractor taxi bike', 'boat ship rocket speedboat'),
+    clue('carries a lot of people', 'does not carry many people', 'bus train plane ship', 'cycle scooter bike car boat speedboat helicopter taxi auto'),
+    clue('runs on rails', '', 'train', 'car bus boat cycle plane truck'),
+    clue('takes sick people to hospital', '', 'ambulance', 'tractor train boat cycle rocket fireengine'),
+    clue('helps to put out fires', '', 'fireengine', 'tractor train boat cycle ambulance bus'),
+    clue('works on a farm', '', 'tractor', 'train boat rocket ambulance ship bus'),
+    clue('goes up to the moon', '', 'rocket', 'car bus train boat cycle tractor'),
+    clue('do we pedal with our feet', '', 'cycle', 'car bus train boat plane truck'),
+  ],
+  body: [
+    clue('is on your face', 'is not on your face', 'eye nose mouth', 'hand foot leg', 'It is on your face', 'It is not on your face'),
+    clue('do you have two of', 'do you have only one of', 'eye ear hand foot leg', 'nose mouth tongue', 'You have two of these', 'You have only one'),
+    clue('helps you walk', 'does not help you walk', 'foot leg', 'eye ear nose mouth tooth tongue'),
+    clue('can open and close', 'does not open and close', 'eye mouth', 'ear nose foot leg'),
+    clue('is inside your mouth', '', 'tooth tongue', 'eye ear nose hand foot leg', 'It is inside your mouth', 'It is not inside your mouth'),
+    clue('do you see with', '', 'eye', 'ear nose hand foot leg mouth'),
+    clue('do you hear with', '', 'ear', 'eye nose hand foot leg mouth'),
+    clue('do you smell flowers with', '', 'nose', 'eye ear hand foot leg'),
+    clue('do you wave with', '', 'hand', 'eye ear nose foot tooth'),
+    clue('do you bite an apple with', '', 'tooth', 'eye ear nose hand foot leg'),
+    clue('has five fingers', '', 'hand', 'eye ear nose mouth tooth leg'),
+  ],
+  clothes: [
+    clue('do we wear on our feet', 'do we not wear on our feet', 'shoe socks boot sandal', 'shirt cap glasses gloves scarf dress coat pants', 'It goes on our feet', 'It does not go on our feet'),
+    clue('do we wear two of', 'do we wear only one of', 'shoe socks gloves boot sandal', 'shirt cap dress coat scarf hat swimsuit', 'We wear two of these', 'We wear only one'),
+    clue('keeps us warm in the cold', 'does not keep us warm', 'coat gloves scarf socks boot', 'sandal shorts swimsuit glasses sunglasses', 'It keeps us warm', 'It does not keep us warm'),
+    clue('do we wear on our head', '', 'cap hat', 'socks shoe gloves shirt pants boot', 'It goes on our head', 'It does not go on our head'),
+    clue('helps us to see better', '', 'glasses', 'socks shoe gloves shirt pants scarf'),
+    clue('do we wear for swimming', '', 'swimsuit', 'coat scarf socks boot shirt gloves'),
+    clue('do we wear on our hands', '', 'gloves', 'socks shoe cap shirt pants scarf'),
+    clue('goes around our neck', '', 'scarf', 'socks shoe cap gloves pants boot'),
+  ],
+  outside: [
+    clue('is up in the sky', 'is not up in the sky', 'sun moon star cloud rainbow', 'tree flower leaf mountain snowman fire plant volcano'),
+    clue('shines at night', 'does not shine at night', 'moon star', 'sun cloud tree flower leaf mountain rainbow plant'),
+    clue('is very hot', 'is not hot', 'sun fire volcano', 'snowman rain leaf flower moon cloud tree ice snowflake'),
+    clue('gives us light', 'does not give us light', 'sun moon star fire', 'tree cloud rainbow mountain flower leaf rain snowman plant'),
+    clue('is very cold', '', 'snowman ice snowflake', 'sun fire volcano'),
+    clue('grows', 'does not grow', 'tree flower plant sunflower', 'sun moon fire cloud star water snowman ice'),
+    clue('has many colours', '', 'rainbow', 'cloud water moon snowman leaf tree'),
+    clue('falls from the clouds', '', 'rain snowflake', 'tree sun mountain fire flower moon'),
+    clue('do we drink', '', 'water', 'sun tree fire star cloud leaf'),
+  ],
+  colours: (() => {                                      // things, by their colour and by what they are
+    const all = Object.values(HUES).join(' ').split(' '), not = yes => all.filter(id => !yes.includes(id)).join(' ');
+    const animal = 'frog turtle chick whale dolphin tiger', eat = 'apple strawberry tomato cherries banana lemon corn greenapple broccoli orange carrot grapes eggplant';
+    return [...Object.entries(HUES).map(([c, ids]) => clue('is ' + c, 'is not ' + c, ids, not(ids.split(' ')))),
+      clue('is an animal', 'is not an animal', animal, not(animal.split(' '))), clue('can we eat', '', eat, 'fireengine redheart sun yellowheart tree greenheart water pants blueheart basketball orangeheart purpleheart umbrella', 'We can eat it', 'We cannot eat it')];
+  })(),
+  shapes: [
+    clue('has three corners', '', 'triangle', 'circle square rectangle oval diamond star'),
+    clue('has four corners', '', 'square rectangle diamond', 'circle triangle oval star'),
+    clue('has no corners', '', 'circle oval', 'square triangle rectangle diamond star'),
+    clue('looks like a wheel', '', 'circle', 'square triangle heart diamond rectangle star'),
+    clue('looks like a door', '', 'rectangle', 'circle triangle heart diamond oval star'),
+    clue('looks like an egg', '', 'oval', 'square triangle heart diamond rectangle star'),
+    clue('looks like a slice of pizza', '', 'triangle', 'circle square heart oval rectangle star'),
+    clue('looks like a kite', '', 'diamond', 'circle square heart oval rectangle star'),
+  ],
+};
+/* The colour of something that is only named, so the child has to picture it. */
+const COLOUR_OF = [['a banana', 'yellow', 'green brown'], ['a strawberry', 'red', 'pink green'], ['the grass', 'green', 'yellow brown'], ['a carrot', 'orange', 'red'], ['milk', 'white', ''], ['snow', 'white', 'blue'], ['a crow', 'black', ''], ['chocolate', 'brown', 'black white'], ['a tomato', 'red', 'green orange'],
+  ['a brinjal', 'purple', 'black'], ['the sky on a sunny day', 'blue', 'white black'], ['a flamingo', 'pink', 'red orange'], ['a lemon', 'yellow', 'green'], ['a pig', 'pink', 'brown white black'], ['a fire engine', 'red', 'orange yellow']];   // last: colours that some of them can also be, never offered beside it
+const MIXES = [['red', 'yellow', 'orange'], ['blue', 'yellow', 'green'], ['red', 'blue', 'purple'], ['red', 'white', 'pink']];
+/* What happens, the face it brings, and the faces that could not be right. */
+const EVENTS = [
+  ['You got a present!', 'happy', 'sad angry sleepy'], ['Grandma is here to play with you!', 'happy', 'sad angry sleepy'], ['You are going to the park!', 'happy', 'sad angry sleepy'],
+  ['Your balloon flew away.', 'sad', 'happy sleepy silly'], ['Your ice cream fell on the floor.', 'sad', 'happy sleepy silly'], ['Your friend has to go home.', 'sad', 'happy silly sleepy'],
+  ['It is very late, and you played all day.', 'sleepy', 'angry surprised silly'], ['You cannot stop yawning.', 'sleepy', 'happy angry surprised silly'],
+  ['Someone took your toy and will not give it back.', 'angry', 'happy sleepy silly'], ['A rabbit jumped out of a hat!', 'surprised', 'sad sleepy angry'],
+  ['You stick out your tongue to make everyone laugh.', 'silly', 'sad angry sleepy'],
+];
+/* Two things that happen one after the other, the face after each, and two faces that fit neither. */
+const TURNS = [
+  ['Your balloon flew away.', 'sad', 'Then you got a new one!', 'happy', 'sleepy'], ['Your ice cream fell down.', 'sad', 'Then Mummy gave you another one!', 'happy', 'sleepy'],
+  ['You could not find your teddy.', 'sad', 'Then you found him under the bed!', 'happy', 'sleepy'], ['You were playing with your friend.', 'happy', 'Then your friend had to go home.', 'sad', 'sleepy'],
+  ['Someone took your ball and ran away.', 'angry', 'Then they gave it back and played with you.', 'happy', 'sleepy'], ['You played in the park. It was so much fun!', 'happy', 'Now it is late, and you cannot stop yawning.', 'sleepy', 'angry'],
+  ['You were in bed, and your eyes were closing.', 'sleepy', 'Then a frog jumped on your bed!', 'surprised', 'sad'], ['You built a tall tower. Hooray!', 'happy', 'Then someone kicked it over to be mean.', 'angry', 'sleepy'],
+];
 
 const tower = n => `<span class="tower">${'<i></i>'.repeat(n)}</span>`;
 const trainOf = n => `<span class="trainrow">${pic('train')}${pic('wagon').repeat(n)}</span>`;

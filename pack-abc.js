@@ -13,7 +13,7 @@
   new MutationObserver(() => { if (cur && MINE.includes(cur.id) && /\bzed\b/.test(bubble.textContent)) bubble.textContent = bubble.textContent.replace(/\bzed\b/g, 'Z'); }).observe(bubble, { childList: true });
 
   /* Letters sorted by the shape they are built from. Choices are taken from different families, and never from a pair in NEAR
-     (look-alikes, and for "starts with" the sound-alikes C K S, G J, K Q), so no round below the top level holds two letters that could be mixed up. */
+     (look-alikes, and for "starts with" the sound-alikes C K S, G J, K Q), so no round but level 8 holds two letters that could be mixed up. */
   const FAM = ['EFHILT', 'AKMNVWXYZ', 'CGOQSU', 'BDJPR', 'abdgpq', 'ceos', 'hmnru', 'kvwxyz', 'fijlt'];
   const NEAR = 'MN MW NW EF OQ CG CO PR BR BP IL IT VW VY XY KX AV DO PF RK BE HN HA HM IJ LJ TY UV UJ SZ CK CS GJ KQ bd pq bp dq gq ag mn nu hn rn il lt ft vw vy xy kx ao ob od og op oq ae ce co hb hk gy jg jy uv uy mw sz ck cs gj kq';
   const near = (a, b) => NEAR.includes(a + b) || NEAR.includes(b + a);
@@ -38,7 +38,8 @@
   const STARTS = parse('apple ant ball banana bus bed book bird bell bear cat car cow cup cake carrot dog duck door drum egg elephant fish frog flower fire foot goat guitar hat horse house hand hammer jar jellyfish kite key kangaroo koala lion leaf lemon ladder lock moon monkey mango milk mouse nose nest orange octopus pig pencil parrot pear pizza panda rabbit rose ring rocket robot rainbow sun spoon star snake sofa tiger tree tomato turtle tooth umbrella violin van volcano watch window worm watermelon yoyo=yo-yo zebra');
   const BY = {};
   for (const x of STARTS) { (BY[up(x[1][0])] = BY[up(x[1][0])] || []).push(x); if (!ALL_PICS.includes(x[0])) ALL_PICS.push(x[0]); if (!WORD[x[0]]) WORD[x[0]] = x[1]; }
-  const TWINS = ['bdpq', 'MWNV', 'EFLT', 'numw'];        // the top level: look-alikes side by side for the first time
+  const TWINS = ['bdpq', 'MWNV', 'EFLT', 'numw'];        // level 8: look-alikes side by side for the first time
+  const EARS = ['AEIOUL', 'JZ', 'FV', 'DT', 'GK'];       // first sounds that are easily mixed up (elephant begins like the name of L): kept apart when the child has only the word to go by
 
   const tint = () => 'abc-c' + rand(5);                  // one colour for every letter of a round, so the colour never gives the answer away
   const glyph = (l, ok) => `<b class="abc-let"${ok ? ' data-ok="1"' : ''}>${l}</b>`;
@@ -46,10 +47,10 @@
 
   /* ---------- Letters: match a capital, then find it by name, then its small partner, then the first letter of a word ---------- */
   const lettersGame = {
-    id: 'letters', name: 'Letters', group: 'letters', max: 8, age: 3, from: [0, 0, 2, 5], skill: 'Knowing the letters',
+    id: 'letters', name: 'Letters', group: 'letters', max: 9, age: 3, from: [0, 0, 2, 5], skill: 'Knowing the letters',
     art: sign('<text x="31" y="62" font-size="50">A</text><text x="71" y="83" font-size="44">a</text>', '#fff', '<rect x="5" y="12" width="52" height="62" rx="13" fill="#F0483E"/><rect x="47" y="40" width="48" height="54" rx="12" fill="#3B8FF0"/>'),
     together: ['Write the first letter of your child\'s name, big, on paper. Hunt for the same letter on a food packet or in a book.', 'Draw a letter with one finger in a tray of flour or sand, and say its name together.', 'On a walk, find one letter on a sign and name it. One a day is plenty.'],
-    async play(lvl) { let q = 0; return { mistakes: await asks([2, 3, 2, 3, 4, 3, 3, 3, 4][lvl], () => {   // with two or three choices a round asks more than once, each time about another letter
+    async play(lvl) { let q = 0; return { mistakes: await asks([2, 3, 2, 3, 4, 3, 3, 3, 4, 3][lvl], () => {   // with two or three choices a round asks more than once, each time about another letter
       const c = tint(), show = html => stage.append(el('div', 'abc-show fit ' + c, html));
       let t, opts, prompt, praise, tell = x => `That is ${said(x)}!`;
       if (lvl < 5) {                                     // capitals: the same one from two, from three; then by name from two, three, four
@@ -60,14 +61,14 @@
       } else if (lvl < 7) {                              // a capital and its small partner: first the pairs that look alike, then the ones that do not
         const big = fresh([...(lvl === 5 ? 'COSKPUVWXZ' : 'ABDEGQRFHNT')], 'abc-p'); t = low(big); opts = unlike([t], 2);
         show(glyph(big)); prompt = `This is big ${said(t)}! Find small ${said(t)}.`; praise = `Yes! Small ${said(t)}!`; tell = x => `That is small ${said(x)}!`;
-      } else if (lvl === 7) {                            // the first letter of a word: Jumbo names the picture and the letter
-        t = fresh(Object.keys(BY), 'abc-s'); const [id, w] = pick(BY[t]); opts = unlike([t], 2);
-        show(pic(id)); prompt = `${cap(w)} starts with ${said(t)}! Find ${said(t)}.`; praise = `Yes! ${cap(w)} starts with ${said(t)}!`;
+      } else if (lvl === 7 || lvl === 9) {               // the first letter of a word: at level 7 Jumbo names the picture and the letter, at level 9 only the picture
+        t = fresh(Object.keys(BY), 'abc-s'); const [id, w] = pick(BY[t]); opts = unlike([t], 2, lvl === 9 ? EARS.find(x => x.includes(t)) : '');
+        show(pic(id)); prompt = lvl === 9 ? `${cap(w)}! Which letter does ${w} start with?` : `${cap(w)} starts with ${said(t)}! Find ${said(t)}.`; praise = `Yes! ${cap(w)} starts with ${said(t)}!`;
       } else {
         const set = fresh(TWINS, 'abc-t'), sm = set === low(set); t = pick([...set]); opts = [...set].filter(x => x !== t);
         prompt = sm ? `Find small ${said(t)}.` : `Find the letter ${said(t)}.`; praise = sm ? `Yes! Small ${said(t)}!` : `Yes! ${said(t)}!`; if (sm) tell = x => `That is small ${said(x)}!`;
       }
-      return choose({ prompt, praise, cls: `${c}${lvl < 2 || lvl > 4 && lvl < 8 ? ' abc-pick' : ''}`,
+      return choose({ prompt, praise, cls: `${c}${lvl < 2 || lvl > 4 && lvl !== 8 ? ' abc-pick' : ''}`,
         items: shuffle([{ html: glyph(t, 1), ok: true }, ...opts.map(x => ({ html: glyph(x), wrong: tell(x) }))]) });
     }) }; },
   };
@@ -86,7 +87,7 @@
     coach(move, soon, 14000);                            // as slow to point as the tap rounds: the hand shows the answer, so a child who is thinking is left to think
     return live(new Promise(res => all.forEach(t => drag(t, pt => {
       const l = t.dataset.l, o = open(), far = p => Math.abs(centre(p.node).x - pt.x), by = (a, b) => far(a) - far(b);
-      if (!(zone ? inside(pt, zone, 14) : o.some(p => inside(pt, p.node, 22)))) return false;   // let go somewhere else: it glides home and nothing is counted
+      if (!o.length || !(zone ? inside(pt, zone, 14) : o.some(p => inside(pt, p.node, 22)))) return false;   // let go somewhere else: it glides home and nothing is counted
       const p = (inOrder ? o.slice(0, 1) : o).filter(x => suits(l, x.l)).sort(by)[0];
       if (!p || !inOrder && far(p) > reach && !inside(pt, p.node, 22)) {
         slips++; sfx.bad(); wobble(zone || o.sort(by)[0].node); say(`That is ${call(l)}! ${again}`);
@@ -111,8 +112,9 @@
   const EASY = 'dog cat ball car apple fish duck bus banana cow'.split(' ');
   const tag = (w, n, ok) => `<b class="abc-name" style="--n:${n}"${ok ? ' data-ok="1"' : ''}>${w}</b>`;   // n: the longest name on show, so every name is printed the same size
 
-  async function build(lvl, name, my) {                  // 4: onto a faint copy, any order. 5: from the first letter on. 6: no copy, the first letter given
-    const n = name.length, inOrder = lvl > 4, bare = lvl === 6, letters = [...name].slice(bare ? 1 : 0);
+  async function build(lvl, name, my) {                  // 4: onto a faint copy, any order. 5: from the first letter on. 6: no copy, the first letter given. 8: the same, with two tiles that are not in the name
+    const n = name.length, inOrder = lvl > 4, bare = lvl === 6 || lvl === 8, letters = [...name].slice(bare ? 1 : 0), its = [...low(name)], clash = x => its.filter(o => near(o, x)).length;
+    if (lvl === 8) letters.push(...shuffle([...low(AZ)]).filter(x => !its.includes(x)).sort((a, b) => clash(a) - clash(b)).slice(0, Math.min(2, 13 - n)));   // the letters least like those of the name; a name of twelve letters leaves room for one
     const W = stage.clientWidth - 20, H = stage.clientHeight - 20, u = Math.min((W - 16 - 4 * (n - 1)) / n, H * .17, 120), room = H * .9 - u * 1.5 - 44;
     let t = 0, cols = 1;                                 // the biggest tiles that fit under the board in one, two or three rows
     for (let r = 1; r <= 3; r++) { const k = Math.ceil(letters.length / r), s = Math.min((W - 10 * (k - 1)) / k, (room - 10 * (r - 1)) / r, 132); if (s > t + 1) { t = s; cols = k; } }
@@ -123,7 +125,7 @@
     if (inOrder) places.find(p => !p.done).node.classList.add('abc-next');
     stage.append(board, tray);
     let mixed = shuffle(letters); for (let k = 0; k < 8 && mixed.join('') === letters.join(''); k++) mixed = shuffle(letters);   // not already in order
-    const prompt = bare ? `Make ${my} name. It starts with ${said(name[0])}.` : inOrder ? `Make ${my} name. Start with ${said(name[0])}.` : `Make ${my} name.`;
+    const prompt = lvl === 8 ? `Make ${my} name. Careful! Some of these letters are not in it.` : bare ? `Make ${my} name. It starts with ${said(name[0])}.` : inOrder ? `Make ${my} name. Start with ${said(name[0])}.` : `Make ${my} name.`;
     ask(prompt);
     const mistakes = await tiles({ tray, letters: mixed, places, zone: board, inOrder, reach: Math.max(u * .9, 44), again: `Make ${my} name.`, call: l => (l === up(l) ? 'big ' : 'small ') + said(l) });
     await wait(500); board.classList.add('abc-done'); sfx.win(); await say(my === 'my' ? 'Jumbo! You made my name!' : `${name}! You made your name!`);
@@ -131,12 +133,12 @@
   }
 
   const nameGame = {
-    id: 'myname', name: 'My name', group: 'letters', max: 7, age: 3, from: [0, 0, 2, 4], skill: 'Knowing your own name',
+    id: 'myname', name: 'My name', group: 'letters', max: 8, age: 3, from: [0, 0, 2, 4], skill: 'Knowing your own name',
     get art() { return sign(`<text x="50" y="80" font-size="46">${printed().name[0]}</text>`, '#2B2350', '<rect x="9" y="14" width="82" height="74" rx="15" fill="#FFFDF7"/><path d="M9 38V29a15 15 0 0 1 15-15h52a15 15 0 0 1 15 15v9z" fill="#F0483E"/><rect x="38" y="22" width="24" height="7" rx="3.5" fill="#fff"/>'); },
     together: ['Write your child\'s name on a card and stick it on their cup or their door. Read it together, pointing at each letter.', 'Write the name in big letters, cut the letters apart, and put them back in order together.', 'Find the first letter of the name on a packet in the kitchen.'],
     async play(lvl) {
       const { name, own } = printed(), my = own ? 'your' : 'my', F = name[0], n = name.length;
-      if (lvl > 3 && lvl < 7) return build(lvl, name, my);
+      if (lvl > 3 && lvl !== 7) return build(lvl, name, my);
       if (lvl > 1 && lvl < 4) return { mistakes: await asks(lvl, () => {   // the first letter, from two and from three: the name stays in view with that letter coloured
         const c = tint(); stage.append(el('div', `abc-show abc-word fit ${c}`, tag(`<i>${F}</i>${name.slice(1)}`, n)));
         return choose({ prompt: `${cap(my)} name starts with ${said(F)}! Find ${said(F)}.`, praise: `Yes! ${name} starts with ${said(F)}!`, cls: `abc-pick ${c}`,

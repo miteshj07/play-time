@@ -41,7 +41,14 @@
   const STEADY = [['Stand on one foot. Count to five.', 'yoga'], ['Walk on your tiptoes.', 'footprints'], ['Walk backwards, three steps.', 'walker'], ['Hop on one foot, three times.', 'leg'],
     ['Run on the spot.', 'runner'], ['Stand still like a statue. Count to five.', 'yoga'], ['Walk in a straight line, heel to toe.', 'footprints']];
 
-  const moveGame = { id: 'move', name: 'Move with Jumbo', art: pic('dancer'), group: 'hands', max: 5, age: 2, from: [0, 1, 3, 4], skill: 'Moving the whole body',
+  const BOTH_AT_ONCE = [['Stand on one foot and clap three times.', 'leg', 'clap'], ['Stand on one foot and touch your nose.', 'leg', 'nose'], ['Walk on your tiptoes with your hands up high.', 'footprints', 'raisedhand'],
+    ['Pat your head and rub your tummy.', 'hand', 'hand'], ['March on the spot and touch each knee with your other hand.', 'leg', 'hand'], ['Put a sock on your head and walk five steps. Do not let it fall.', 'socks', 'walker']];
+  /* What Jumbo says, a picture of it (crossed out: it is what NOT to do), and what a child who did the opposite has done. */
+  const OPPOSITE = [['Reach up high.', 'raisedhand', 'reach down low'], ['Sit down.', 'chair', 'stand up'], ['Make yourself small.', 'snail', 'make yourself big'], ['Make a happy face.', 'happy', 'make a sad face'],
+    ['Take three steps forwards.', 'walker', 'take three steps backwards'], ['Say hello loudly.', 'hello', 'say it softly'], ['Look up.', 'eyes', 'look down']];
+  const not = id => `<span class="mov-not">${pic(id)}</span>`;
+
+  const moveGame = { id: 'move', name: 'Move with Jumbo', art: pic('dancer'), group: 'hands', max: 8, age: 2, from: [0, 1, 3, 4], skill: 'Moving the whole body',
     together: ['Put a line of tape on the floor and walk along it, then walk it backwards.', 'Roll a ball to each other, then try a gentle throw and catch with a soft toy.', 'Play statues: dance to a song and freeze when it stops.'],
     async play(lvl) {
       const n = lvl < 3 ? 3 : 2;                                   // three small things, or two longer ones
@@ -51,6 +58,12 @@
         else if (lvl === 2) { const a = fresh(COUNTED, 'movC'), c = 2 + rand(2); await task(`${a[0]} ${NUM[c]} times. ${cap(NUM.slice(1, c + 1).join(', '))}.`, Array(c).fill(pic(a[1])), 3500, false); }
         else if (lvl === 3) { const [a, b] = two(ONE, 'movB'); await task(`${a[0].slice(0, -1)}, then ${low(b[0])}.`, [pic(a[1]), pic(b[1])], 5000, false); }
         else if (lvl === 4) { const a = fresh(STEADY, 'movS'); await task(a[0], [pic(a[1])], 6000, false); }
+        else if (lvl === 6) { const a = fresh(BOTH_AT_ONCE, 'movT'); await task(a[0], a.slice(1).map(x => pic(x)), 7000, false); }
+        else if (lvl === 7) { const a = fresh(OPPOSITE, 'movO'); await task(`Do the opposite! ${a[0]}`, [not(a[1])], 5000, false); await say(`The opposite of ${low(a[0])} is ${a[2]}!`); }
+        else if (lvl === 8) {                                      // "before" turns the order round and "after" does not, so the little word must be heard. No pictures of the actions: they would show an order
+          const [a, b] = two(ONE.filter(x => x[1] !== 'eyes'), 'movB'), before = rand(2), [c, d] = before ? [b, a] : [a, b];
+          await task(`${before ? 'Before' : 'After'} you ${low(a[0])}, ${low(b[0])}.`, [pic('ear')], 7000, false); await say(`First ${low(c[0])}. Then ${low(d[0])}.`);
+        }
         else { const [a, b] = two(ONE, 'movB'), c = fresh(ANIMAL, 'movA'); await task(`${a[0].slice(0, -1)}, then ${low(b[0])}, then ${low(c[0])}.`, [pic(a[1]), pic(b[1]), pic(c[1])], 7000, false); }
       }
       return { mistakes: await verdict('Was that easy, or hard?', ['happy', 'Easy'], ['tired', 'Hard']) ? 0 : 2 };
@@ -61,10 +74,12 @@
   const KIND = [['something round', form('circle', INK.blue)], ['something soft', pic('teddy')], ['something hard', pic('rock')], ['something long', pic('pencil')], ['something shiny', pic('gem')], ['something that rolls', pic('wheel')], ['something square', form('square', INK.green)]];
   const USE = [['something you can wear', 'shirt'], ['something you eat with', 'fork'], ['something you can read', 'book'], ['something that makes a sound', 'bell'], ['something you drink from', 'glass'], ['something to sit on', 'sofa'], ['something that keeps you warm', 'coat']];
   const BOTH = [['small', 'red'], ['soft', 'white'], ['big', 'blue'], ['round', 'yellow'], ['long', 'green'], ['small', 'black']];
+  const BUT = [['something round', 'a ball', 'ball'], ['something soft', 'a toy', 'teddy'], ['something you can wear', 'a shirt', 'shirt'], ['something you can read', 'a book', 'book'], ['something to sit on', 'a chair', 'chair'], ['something that rolls', 'a ball', 'ball'], ['something long', 'a pencil', 'pencil']];
+  const SIZED = [['shoe', 'shoes'], ['book', 'books'], ['spoon', 'spoons'], ['bowl', 'bowls'], ['teddy', 'toys'], ['bag', 'bags']];   // most homes have these in several sizes, and none can break or cut
   Object.assign(WORD, { teddy: 'teddy', bottle: 'bottle', plate: 'plate', bowl: 'bowl', cap: 'cap', toothbrush: 'toothbrush', ...WORD });   // only the ones not named already
   const a = w => (/^[aeiou]/.test(w) ? 'an ' : /s$/.test(w) ? '' : 'a ') + w;      // a spoon, an egg, socks
 
-  const findGame = { id: 'findit', name: 'Find it at home', art: pic('magnifier'), group: 'me', max: 6, age: 2, from: [0, 1, 3, 4], skill: 'Finding real things from a clue',
+  const findGame = { id: 'findit', name: 'Find it at home', art: pic('magnifier'), group: 'me', max: 8, age: 2, from: [0, 1, 3, 4], skill: 'Finding real things from a clue',
     together: ['Take turns: your child names a colour and you find something of that colour.', 'At tidy-up time ask for things by clue: "Bring me something soft."', 'On a walk, look for three round things and three red things.'],
     async play(lvl) {
       const n = lvl < 4 ? 2 : 1; let found = 0;
@@ -76,9 +91,12 @@
         else if (lvl === 3) { const t = fresh(USE, 'finU'); text = `Find ${t[0]}.`; pics = [pic('magnifier')]; }
         else if (lvl === 4) { const [x, y] = two(THING, 'finT'); text = `Find ${a(WORD[x])} and ${a(WORD[y])}.`; pics = [pic(x), pic(y)]; }
         else if (lvl === 5) { const c = fresh(COLOUR.slice(0, 4), 'finC'), m = 2 + rand(2); text = `Find ${NUM[m]} things that are ${c}.`; pics = Array(m).fill(blob(c)); }
+        else if (lvl === 7) { const t = fresh(BUT, 'finN'); text = `Find ${t[0]}, but not ${t[1]}.`; pics = [not(t[2])]; }
+        else if (lvl === 8) { const t = fresh(SIZED, 'finS'); text = `Find three ${t[1]}. Put them in a line, from small to big.`; pics = [50, 75, 100].map(k => `<span class="mov-size">${sized(t[0], k)}</span>`); }
         else { const t = fresh(BOTH, 'finB'); text = `Find something ${t[0]} and ${t[1]}.`; pics = [blob(t[1])]; }
-        await task(text + ' Bring it here, or point to it.', pics, 4000, novice && !k);
-        if (await verdict('Did you find it?', ['thumbsup', 'Found it!'], ['thinking', 'Not this time'])) found++;
+        const line = lvl === 8;
+        await task(line ? text : text + ' Bring it here, or point to it.', pics, line ? 8000 : 4000, novice && !k);
+        if (await verdict(line ? 'Did you make the line?' : 'Did you find it?', ['thumbsup', line ? 'Did it!' : 'Found it!'], ['thinking', 'Not this time'])) found++;
       }
       return { mistakes: found === n ? 0 : n === 1 || !found ? 2 : 1 };
     } };

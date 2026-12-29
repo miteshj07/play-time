@@ -9,6 +9,7 @@
 .pln-tok { position: absolute; left: 0; top: 0; display: grid; place-items: center; pointer-events: none; transition: transform .14s ease-out; }
 .pln-tok > * { width: 72%; height: 72%; transition: transform .25s, opacity .25s; }
 .pln-tok.pln-me > * { width: 90%; height: 90%; }
+.pln-tok.pln-gate > * { width: 86%; height: 86%; }
 .pln-tok.pln-gone > * { transform: scale(.2); opacity: 0; }
 
 /* ---------- Jumbo's path: stepping stones, a row of arrow cards, arrow buttons round a green go button ---------- */
@@ -61,6 +62,8 @@ button.pln-stone:active { transform: scale(.96); }
 .pln-cell .pic { width: 84%; height: 84%; }
 .pln-gap { border: 3px dashed rgba(43, 35, 80, .25); background-color: rgba(255, 255, 255, .6); }
 .pln-gap[data-done] { border: 3px solid var(--leaf); background-color: #fff; animation: pop .35s; }
+.pln-fold { flex: none; align-self: stretch; border-top: 5px dashed var(--grape2); }   /* the line the picture is folded along */
+.pln-wide .pln-fold { border-top: 0; border-left: 5px dashed var(--grape2); }
 .pln-bits { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 6px; }
 .pln-nest { flex: none; width: var(--p); height: var(--p); border-radius: 22%; background: rgba(255, 255, 255, .35); }
 .pln-pot { position: relative; flex: none; margin: 0 2px; width: var(--p); height: var(--p); border-radius: 50%; box-shadow: var(--lift); }

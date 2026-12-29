@@ -62,9 +62,15 @@ function grade(id, clean) { const w = W(id); w.n++; w.d = day(); w.s = clamp(w.s
 
 /* ---------- levels: a clean round earns one of a level's three stars, and the third star opens the next level.
    Jumbo suggests a level (lvl): the next one after the third star or three clean rounds, the one before after two messy rounds in a row. ---------- */
-/* A game says where each age begins (from: [age 2, 3, 4, 5]): an older child skips the first steps, which stay open to go back to. */
+/* A game says where each age begins (from: [age 2, 3, 4, 5]): an older child skips the first steps, which come back only as a warm-up. */
 const startAt = (id, max) => { const g = GAMES.find(x => x.id === id), f = g && g.from; return Math.min(max, f ? f[clamp(S.age, 2, 5) - 2] || 0 : S.age >= 3 && max >= 2 ? 1 : 0); };
-const G = (id, max = 0) => S.g[id] || (S.g[id] = { lvl: startAt(id, max), s0: startAt(id, max), ok: 0, bad: 0, plays: 0 });   // s0: the levels below it were skipped for the child's age, not won
+function G(id, max = 0) {
+  const g = S.g[id] || (S.g[id] = { lvl: startAt(id, max), s0: startAt(id, max), ok: 0, bad: 0, plays: 0 });   // s0: the levels below it were skipped for the child's age, not won
+  if (g.lvl < max && g.lvl === topOf(g) && g.st && g.st[g.lvl] === 3) { g.lvl++; g.ok = g.bad = 0; }   // every star was won, and an update has since added levels on top
+  return g;
+}
+/* A child's level 1 is the level they began at. The easier ones below it have no number (0 or less here): Jumbo brings one out as a warm-up when it is needed. */
+const numOf = (g, k) => k - (g.s0 || 0) + 1;
 const forAge = g => S.all || (g.age || 2) <= S.age || !!(S.g[g.id] || {}).plays;      // a game for older children waits until the age goes up, or a grown-up shows them all; one already played stays on the shelf
 const topOf = g => Math.max(g.top || 0, g.lvl);          // the highest level opened so far: it never closes again
 const starsOf = (g, k) => k >= (g.s0 || 0) && k < topOf(g) ? 3 : g.st && g.st[k] || 0;

@@ -5,7 +5,7 @@
 .ctl-band { flex: none; height: var(--h); display: flex; align-items: center; justify-content: center; gap: clamp(6px, 2.4vw, 30px); }
 .ctl-note { flex: none; width: calc(var(--h) * .36); height: calc(var(--h) * .36); transition: transform .18s; }
 .ctl-note.ctl-hop { transform: translateY(-36%) rotate(-8deg); }
-.ctl-still .ctl-note { opacity: .3; filter: grayscale(1); }
+.ctl-still .ctl-note, .ctl-quiet .ctl-note { opacity: .3; filter: grayscale(1); }
 .ctl-sign { position: relative; flex: none; height: 100%; aspect-ratio: 24 / 25; margin: 0 calc(var(--h) * .26); transition: transform .18s; }
 .ctl-sign.ctl-hop { transform: translateY(-5%); }
 /* Jumbo's raised hand: it is there only while the music is off */
@@ -49,16 +49,19 @@
 .ctl-face { width: var(--f); height: var(--f); padding: 5%; border-radius: 50%; opacity: .45; transform: scale(.8); }
 .ctl-face.ctl-on { opacity: 1; transform: none; background: radial-gradient(closest-side, rgba(255, 200, 61, .6) 70%, rgba(255, 200, 61, 0)); }
 .ctl-js .ctl-cards { --s: min(40vw, 38vh); }
+.ctl-js .ctl-cards.n4 { --s: min(21vw, 38vh); }
 .ctl-cards .card { transition: none; }   /* the mark on a card comes and goes at once: it never lingers into the next order */
 .ctl-lock .card { opacity: .45; filter: grayscale(.8); }
 @media (prefers-reduced-motion: no-preference) {
   .ctl-monkey.talk .pic { animation: ctl-chat .28s ease-in-out infinite alternate; }
 }
+@media (orientation: portrait) { .ctl-js .ctl-cards.n4 { --s: min(40vw, 22vh); } }
 /* a phone on its side: the play area is too low for faces above cards, so they stand side by side */
 @media (orientation: landscape) and (max-height: 500px) {
   .ctl-js { flex-direction: row; --f: min(19vw, 30vh); }
   .ctl-js.ctl-small { --f: min(10vw, 16vh); }
   .ctl-js .ctl-cards { --s: min(26vw, 44vh); }
+  .ctl-js .ctl-cards.n4 { --s: min(17vw, 44vh); }
   .ctl-faces { gap: 2vw; }
 }
 @keyframes ctl-chat { to { transform: translateY(-5%) rotate(4deg); } }
@@ -74,6 +77,8 @@
 /* a card: its colour fills it, or (from the fourth level) the shape itself is coloured on plain paper */
 .ctl-cd { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 18%; background: var(--ctl-ink, var(--paper)); }
 .ctl-cd.ctl-plain { box-shadow: inset 0 0 0 3px rgba(43, 35, 80, .14); }
+.ctl-cd.ctl-frame { box-shadow: inset 0 0 0 calc(var(--p) * .07) #2B2350; }   /* the frame tells which game the card plays */
+.ctl-mini .ctl-frame { box-shadow: inset 0 0 0 3px #2B2350; }
 .ctl-cd svg { display: block; width: 76%; height: 76%; }
 @media (orientation: portrait) {
   .ctl-sw { grid-template: "a b" 1.1fr "m m" 1fr / 1fr 1fr; --p: min(36vw, 22vh); --m: min(30vw, 17vh); }

@@ -68,11 +68,25 @@
     }
   }
   const FRUIT = [['banana', 'bananas'], ['mango', 'mangoes'], ['apple', 'apples'], ['pear', 'pears'], ['orange', 'oranges'], ['strawberry', 'strawberries']];
+  /* A maze with two gates, each opened by the key of its colour. One gate stands on the way to the peanut; its key lies behind the other gate, and the key to that one lies free.
+     So the way has to be thought out from the end: the peanut, this gate, its key, that gate, its key. `todo` is the order it can be done in. */
+  function gated(n) {
+    for (;;) {
+      const m = grow(n), { links, start, goal } = m, all = [...links.keys()], way = route(links, start, goal), last = pick(way.slice(2, -1)); if (last == null) continue;
+      const to = new Map(all.map(k => [k, route(links, start, k)])), side = all.filter(k => k !== start && !way.includes(k) && !to.get(k).includes(last));   // the side lanes on the near side of the last gate
+      const first = pick(side.filter(k => links.get(k).length > 1)), lone = k => links.get(k).length === 1;
+      const far = pick(side.filter(k => lone(k) && to.get(k).includes(first))), near = pick(side.filter(k => lone(k) && !to.get(k).includes(first)));
+      if (far != null && near != null) return { ...m, todo: [near, far], gates: [first, last] };
+    }
+  }
+  const LOCKS = [['orange', INK.orange], ['blue', INK.blue]];         // two colours that stay apart for colour-blind eyes
+  const KEY = c => `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="50" r="20"/><path d="M52 50h40v20M72 50v16"/></g></svg>`;
+  const GATE = c => `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="14" fill="${c}"/><path d="M26 6v88M74 6v88" stroke="#fff" stroke-opacity=".5" stroke-width="7"/><circle cx="50" cy="42" r="13" fill="#2B2350"/><path d="M50 42 61 76H39Z" fill="#2B2350"/></svg>`;
   const MAZE_ART = `<svg class="pic" viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="10" width="80" height="80" rx="10" fill="#FFFCF3"/><path d="M10 37h27M37 37v26M63 10v27M63 63h27M37 90V63M63 63H50" fill="none" stroke="#2A8F47" stroke-width="7" stroke-linecap="round"/><rect x="10" y="10" width="80" height="80" rx="10" fill="none" stroke="#2A8F47" stroke-width="7"/><circle cx="24" cy="76" r="8" fill="#8EA6EE"/><circle cx="77" cy="24" r="7" fill="#D9A066"/></svg>`;
-  const mazeGame = { id: 'maze', name: 'Maze', art: MAZE_ART, group: 'think', max: 6, age: 3, from: [0, 0, 2, 4], skill: 'Planning a way through',
+  const mazeGame = { id: 'maze', name: 'Maze', art: MAZE_ART, group: 'think', max: 8, age: 3, from: [0, 0, 2, 4], skill: 'Planning a way through',
     together: ['Lay a winding line of cushions or tape on the floor and walk a toy along it to a snack.', 'Draw a simple maze on paper. Ask your child to find the way with a finger first, then with a crayon.', 'On the way home, stop at a corner and ask: "Which way now?"'],
     async play(lvl) {
-      const m = lvl < 3 ? lane(lvl, upright()) : grow([4, 5, 6, 6][lvl - 3]), { links, start, goal } = m;
+      const m = lvl < 3 ? lane(lvl, upright()) : lvl === 8 ? gated(5) : grow([4, 5, 6, 6, 6][lvl - 3]), { links, start, goal } = m;
       const under = gutter(), u = Math.floor(Math.min((stage.clientWidth - 24) / m.cols, (stage.clientHeight - 24 - under) / m.rows, 150));
       const board = el('div', 'pln-maze fit'), sq = new Map();
       board.style.cssText = `width:${m.cols * u}px;height:${m.rows * u}px;margin-bottom:${under}px`;
@@ -82,25 +96,49 @@
         STEPS.forEach(([dr, dc], d) => { if (!to.includes(K(r + dr, c + dc))) walls += [`M${c} ${r}h1`, `M${c + 1} ${r}v1`, `M${c} ${r + 1}h1`, `M${c} ${r}v1`][d]; });
       }
       board.insertAdjacentHTML('beforeend', `<svg class="pln-walls" viewBox="0 0 ${m.cols} ${m.rows}" aria-hidden="true"><path d="${walls}"/></svg>`);
-      /* The top level: three fruits to pick up, mostly down side lanes, so the way has to be planned and not only followed. */
+      /* Level 6: three fruits to pick up, mostly down side lanes, so the way has to be planned and not only followed. */
       const kind = fresh(FRUIT, 'maze'), main = new Set([start, ...route(links, start, goal)]), fruit = new Map();
       if (lvl === 6) [...shuffle([...links.keys()].filter(k => !main.has(k))), ...shuffle([...main].filter(k => k !== start && k !== goal))].slice(0, 3).forEach(k => fruit.set(k, token(board, u, 'pln-food', pic(kind[0]), k)));
-      const need = new Set([...main, ...[...fruit.keys()].flatMap(k => route(links, start, k))]);   // every square that is on the way to something
+      /* Level 7: three different fruits, each at the end of a lane of its own, to be picked up in the order Jumbo says. Level 8: two keys and two gates. */
+      const names = lvl === 7 ? shuffle(FRUIT.map(f => f[0]).filter(id => id !== 'mango')).slice(0, 3) : [];   // no mango: it looks like the orange and like the pear
+      const ends = [...links.keys()].filter(k => links.get(k).length === 1 && k !== start && k !== goal), todo = m.todo || shuffle(ends).slice(0, names.length), gates = new Map();
+      names.forEach((id, i) => fruit.set(todo[i], token(board, u, 'pln-food', pic(id), todo[i])));
+      if (m.gates) m.gates.forEach((k, i) => {
+        gates.set(k, { key: todo[i], name: LOCKS[i][0], node: token(board, u, 'pln-gate', GATE(LOCKS[i][1]), k) });
+        fruit.set(todo[i], token(board, u, 'pln-food', KEY(LOCKS[i][1]), todo[i]));
+      });
+      const need = new Set([...main, ...[...gates.keys()].flatMap(k => route(links, start, k)), ...[...fruit.keys()].flatMap(k => route(links, start, k))]);   // every square that is on the way to something
       const nut = token(board, u, 'pln-food', pic('peanuts'), goal), jumbo = token(board, u, 'pln-me', JUMBO, start);
       stage.append(board); sq.get(start).classList.add('pln-been');
-      let at = start, turns = 0, got = 0, over = false, end;
-      const target = () => fruit.size ? [...fruit.keys()].map(k => route(links, at, k)).sort((a, b) => a.length - b.length)[0] : route(links, at, goal);   // the way to the nearest fruit, then to the peanut
+      let at = start, turns = 0, slips = 0, got = 0, knock = -1, hush = false, over = false, end;
+      const target = () => todo.length ? route(links, at, todo[got] ?? goal) : fruit.size ? [...fruit.keys()].map(k => route(links, at, k)).sort((a, b) => a.length - b.length)[0] : route(links, at, goal);   // the way to the nearest fruit, then to the peanut
       const step = k => {
-        if (over) return;
+        if (over || !links.get(at).includes(k)) return;             // not next to him: a shut gate has just stopped him one square before
+        const gate = gates.get(k);
+        if (gate && fruit.has(gate.key)) {
+          if (hush) return;                                         // the finger is still on the gate: Jumbo has said so once
+          if (knock !== at) turns++;
+          knock = at; hush = true; sfx.bad(); wobble(gate.node.firstElementChild); return sayGently(`This gate is shut. Find the ${gate.name} key!`);
+        }
+        if (gate) { gates.delete(k); gate.node.classList.add('pln-gone'); say(`The ${gate.name} gate is open!`); }
+        knock = -1;
         if (need.has(at) && !need.has(k)) turns++;                 // a wrong turn: off the way, into a lane that leads nowhere
         at = k; put(jumbo, k, u); sq.get(k).classList.add('pln-been'); sfx.tap();
         const f = fruit.get(k);
-        if (f) { fruit.delete(k); f.classList.add('pln-gone'); got++; sfx.drop(); say(got < 3 ? cap(NUM[got]) + '!' : `Three! Three ${kind[1]}. Now the peanut!`); }
+        if (f && names.length && k !== todo[got]) {                 // a fruit out of its turn stays where it is
+          slips++; sfx.bad(); wobble(f.firstElementChild); say(`Not yet. ${got ? 'Next' : 'First'}, the ${names[got]}!`);
+          if (slips > 1) showHand({ path: [k, ...target().slice(0, 3)].map(x => sq.get(x)) });
+          return;
+        }
+        if (f && todo.length) {
+          fruit.delete(k); f.classList.add('pln-gone'); got++; sfx.drop();
+          say(names.length ? `${cap(names[got - 1])}!${got === 3 ? ' Now the peanut!' : ''}` : `The ${LOCKS[got - 1][0]} key!`);
+        } else if (f) { fruit.delete(k); f.classList.add('pln-gone'); got++; sfx.drop(); say(got < 3 ? cap(NUM[got]) + '!' : `Three! Three ${kind[1]}. Now the peanut!`); }
         if (k !== goal) {
           if (links.get(k).length === 1 && !need.has(k)) { sayGently('No way through here. Go back!'); if (turns > 1) showHand({ path: [k, ...target().slice(0, 3)].map(x => sq.get(x)) }); }   // after two wrong turns, the hand shows the way back
           return;
         }
-        if (fruit.size) return sayGently(`First pick up the ${kind[1]}!`);
+        if (fruit.size) return sayGently(`First pick up the ${names.length ? 'fruit' : kind[1]}!`);
         over = true; end();
       };
       /* Jumbo goes to the square under the finger when it is the next one along an open lane (or the one after: a finger cuts corners). */
@@ -112,7 +150,7 @@
         if (way.length <= 2) way.forEach(step);
       };
       const last = {};
-      board.addEventListener('pointerdown', e => { reach(last[e.pointerId] = { x: e.clientX, y: e.clientY }, .5); });
+      board.addEventListener('pointerdown', e => { hush = false; reach(last[e.pointerId] = { x: e.clientX, y: e.clientY }, .5); });
       board.addEventListener('pointermove', e => {
         const a = last[e.pointerId]; if (!a) return;
         if (e.pointerType === 'mouse' && !e.buttons) { delete last[e.pointerId]; return; }
@@ -122,15 +160,19 @@
       });
       for (const t of ['pointerup', 'pointercancel']) board.addEventListener(t, e => { delete last[e.pointerId]; });   // lifting the finger leaves Jumbo where he is
       board.next = () => over ? null : sq.get(target()[0]);        // for the pointing hand and the test player
+      board.gate = () => links.get(at).filter(k => gates.has(k) && fruit.has(gates.get(k).key)).map(k => sq.get(k))[0];   // a shut gate beside him
+      board.early = () => names.length && got < 2 ? sq.get(route(links, at, todo[got + 1])[0]) : null;   // the way to a fruit whose turn has not come
+      board.slips = () => slips;
       board.stray = () => { const k = !over && need.has(at) && links.get(at).find(x => !need.has(x)); return k ? sq.get(k) : null; };
       board.here = () => sq.get(at); board.goal = sq.get(goal);
       board.shut = () => { const [r, c] = RC(at); return STEPS.map(([dr, dc]) => K(r + dr, c + dc)).filter(k => links.has(k) && !links.get(at).includes(k)).map(k => sq.get(k)); };   // the squares next to him behind a hedge: the test player checks that he cannot be sent through
-      ask(lvl === 6 ? `Pick up three ${kind[1]}. Then take Jumbo to the peanut!` : 'Take Jumbo to the peanut!');
+      ask(lvl === 6 ? `Pick up three ${kind[1]}. Then take Jumbo to the peanut!` : lvl === 7 ? `First the ${names[0]}, then the ${names[1]}, then the ${names[2]}. Then the peanut!`
+        : lvl === 8 ? 'Each key opens the gate of its own colour. Take Jumbo to the peanut!' : 'Take Jumbo to the peanut!');
       coach(() => over ? null : { path: [at, ...target().slice(0, 3)].map(k => sq.get(k)) }, novice, 9000);
       await live(new Promise(res => { end = res; }));
       nut.classList.add('pln-gone'); jumbo.classList.add('yum'); sfx.win(); burst(sq.get(goal));
-      await say(lvl === 6 ? `Yum! Three ${kind[1]} and the peanut!` : 'Yum! Jumbo found the peanut!');
-      return { mistakes: clamp(turns - [0, 0, 0, 1, 1, 2, 2][lvl], 0, 3) };   // in a real maze, a look down one wrong lane is part of finding the way
+      await say(lvl === 6 ? `Yum! Three ${kind[1]} and the peanut!` : lvl === 7 ? `Yum! The ${names[0]}, the ${names[1]}, the ${names[2]}, and the peanut!` : lvl === 8 ? 'Yum! You opened both gates!' : 'Yum! Jumbo found the peanut!');
+      return { mistakes: Math.min(3, clamp(turns - [0, 0, 0, 1, 1, 2, 2, 2, 2][lvl], 0, 3) + slips) };   // in a real maze, a look down one wrong lane is part of finding the way
     } };
 
   /* ---------- Jumbo's path: arrows that walk him, first one tap at a time, then as a plan laid out before he moves ---------- */
@@ -265,11 +307,58 @@
   const LOP = ['ell', 'step', 'hook', 'flag', 'notch'];                                                 // lopsided: no amount of turning makes one of these into its mirror image
   const cut = (id, fill, flip) => `<path d="${SHAPE[id]}" fill="${fill}" stroke="${fill}" stroke-width="5" stroke-linejoin="round"${flip ? ' transform="translate(100 0) scale(-1 1)"' : ''}/>`;
   const flat = (id, fill, flip) => `<svg class="pln-shape" viewBox="-20 -20 140 140" aria-hidden="true">${cut(id, fill, flip)}</svg>`;   // room all round, so a turned piece is never clipped
+  /* A shape made of two pieces, and two pieces that have no part in it. Points are x then y. The sizes are chosen so that no other two of the four cover as much as the whole. */
+  const arc = (x, y, rad, from, to) => Array.from({ length: 25 }, (_, k) => { const a = (from + (to - from) * k / 24) * Math.PI / 180; return [x + rad * Math.cos(a), y + rad * Math.sin(a)]; }).flat();
+  const rect = (x, y, w, h) => [x, y, x + w, y, x + w, y + h, x, y + h];
+  const DUO = [
+    ['a house', [8, 46, 50, 8, 92, 46], rect(20, 46, 60, 46), [28, 60, 50, 40, 72, 60], rect(40, 27, 20, 46)],
+    ['a square', [10, 10, 90, 10, 10, 90], [90, 10, 90, 90, 10, 90], rect(28, 28, 44, 44), [28, 28, 72, 28, 28, 72]],
+    ['a circle', arc(50, 50, 42, 90, 270), arc(50, 50, 42, -90, 90), arc(50, 50, 26, 90, 270), rect(38, 8, 24, 84)],
+    ['a diamond', [8, 50, 50, 6, 92, 50], [8, 50, 92, 50, 50, 94], [26, 50, 50, 25, 74, 50], rect(33, 33, 34, 34)],
+    ['an arrow', [8, 50, 50, 8, 92, 50], rect(34, 50, 32, 44), arc(50, 50, 24, 180, 360), rect(28, 41, 44, 18)],
+    ['an ice cream', arc(50, 40, 30, 180, 360), [20, 40, 80, 40, 50, 94], rect(36, 36, 28, 28), [34, 40, 66, 40, 50, 69]],
+    ['a boat', [6, 62, 94, 62, 76, 92, 24, 92], [50, 8, 80, 62, 20, 62], arc(50, 50, 20, 0, 180), rect(18, 43, 64, 14)],
+    ['a big square', [10, 10, 50, 10, 50, 50, 90, 50, 90, 90, 10, 90], rect(50, 10, 40, 40), rect(37, 37, 26, 26), rect(20, 43, 60, 14)],
+  ];
+  const middle = pts => [0, 1].map(o => { const v = pts.filter((_, k) => k % 2 === o); return (Math.min(...v) + Math.max(...v)) / 2; });
+  const slab = (pts, fill, home) => { const [x, y] = middle(pts); return `<polygon points="${pts.map(v => v.toFixed(1)).join(' ')}" fill="${fill}" stroke="${fill}" stroke-width="4" stroke-linejoin="round"${home ? '' : ` transform="translate(${50 - x} ${50 - y})"`}/>`; };
+  /* Four pieces, two of them wanted: each goes to its own place in the hole, turning upright on the way. turned: every piece lies its own way round. */
+  async function twoPieces(turned) {
+    const [name, ...parts] = fresh(DUO, 'fit-duo'), tint = INK[fresh(['red', 'blue', 'green', 'orange', 'purple', 'pink'], 'fit-ink')], angs = shuffle([90, 135, 180, -90, -135]);
+    const W = stage.clientWidth - 24, H = stage.clientHeight - 24 - gutter(), cols = W > H ? 4 : 2, rows = 1 + 4 / cols, t = Math.floor(Math.min((W - (cols - 1) * 14) / cols, (H - (rows - 1) * 14) / rows, 250));
+    const draw = inner => `<svg class="pln-shape" viewBox="-20 -20 140 140" aria-hidden="true">${inner}</svg>`;
+    const wrap = el('div', 'pln-fit fit'), top = el('div', 'pln-hole', draw(slab(parts[0], '#2B2350', 1) + slab(parts[1], '#2B2350', 1))), tray = el('div', 'pln-tray');
+    wrap.style.cssText = `--t:${t}px;max-width:${cols * t + (cols - 1) * 14}px;padding-bottom:${gutter()}px`; wrap.append(top, tray); stage.append(wrap);
+    let slips = 0, left = 2, busy = false, end;
+    const next = () => $('.pln-piece[data-ok]:not(.pln-up)', tray);
+    shuffle([...parts.keys()]).forEach((i, n) => {
+      const b = el('button', 'pln-piece', draw(slab(parts[i], tint))), sh = b.firstElementChild, lie = turned ? `rotate(${angs[n]}deg)` : '';
+      sh.style.transform = lie; if (i < 2) b.dataset.ok = 1; tray.append(b);
+      b.addEventListener('pointerdown', async () => {
+        if (busy || !left || b.matches('.pln-up')) return;
+        busy = true; $$('.pln-hint', tray).forEach(x => x.classList.remove('pln-hint'));
+        const a = centre(b), h = centre(top), [x, y] = i < 2 ? middle(parts[i]) : [50, 50], there = `translate(${h.x - a.x + (x - 50) * t / 140}px,${h.y - a.y + (y - 50) * t / 140}px)`;
+        b.classList.add('pln-up'); sh.style.transform = there; sfx.tap(); await wait(700);
+        if (i < 2) { busy = false; if (--left) { sfx.drop(); return say('Yes! Now the other piece.'); } top.classList.add('pln-full'); return end(); }
+        sfx.bad(); sh.animate([{ transform: there }, { transform: there + ' translateX(-9px)' }, { transform: there + ' translateX(9px)' }, { transform: there }], { duration: 420 });
+        say('That piece does not belong in this shape.'); await wait(900);
+        sh.style.transform = lie; await wait(450); b.classList.remove('pln-up');
+        slips++; wrap.dataset.slips = slips; busy = false;
+        if (slips > 1) { next().classList.add('pln-hint'); showHand({ tap: next() }); }   // after two wrong tries, show the answer
+      });
+    });
+    ask(turned ? 'Two pieces make this shape. Turn them in your head. Tap the two!' : 'Two pieces make this shape. Which two? Tap them!');
+    coach(() => !busy && left && { tap: next() }, novice, 14000);
+    await live(new Promise(res => { end = res; }));
+    sfx.good(); burst(top); await say(`Yes! Two pieces make ${name}!`);
+    return slips;
+  }
   const FIT_ART = `<svg class="pic" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="8" width="60" height="60" rx="11" fill="#FFFCF3"/><path d="M34 20 54 56H14Z" fill="#2B2350" opacity=".8"/><path d="M34 20 54 56H14Z" fill="#FF8A2B" stroke="#FF8A2B" stroke-width="3" stroke-linejoin="round" transform="translate(38 32) rotate(38 34 40)"/></svg>`;
-  const fitGame = { id: 'fit', name: 'Fit it', art: FIT_ART, group: 'think', max: 6, age: 3, from: [0, 0, 2, 4], skill: 'Turning shapes in your head',
+  const fitGame = { id: 'fit', name: 'Fit it', art: FIT_ART, group: 'think', max: 8, age: 3, from: [0, 0, 2, 4], skill: 'Turning shapes in your head',
     together: ['Cut holes in a cardboard box and post lids, blocks and spoons through them. Ask which hole each one fits before trying.', 'Do a shape puzzle together and use the words turn, flip, corner and side.', 'Cut two paper shapes in half, mix up the four halves, and put the shapes back together.'],
     /* One lucky tap must not earn a star: a round asks three times with two pieces, twice with three. */
     play: async lvl => ({ mistakes: Math.min(3, await asks(lvl ? 3 : 2, async () => {
+      if (lvl > 6) return twoPieces(lvl === 8);
       const halves = lvl === 2, mirror = lvl > 4, tint = INK[fresh(['red', 'blue', 'green', 'orange', 'purple', 'pink'], 'fit-ink')];
       const it = fresh(lvl < 3 ? NAMED : mirror ? LOP : KIN.flat(), 'fit');
       const others = lvl < 3 ? shuffle(NAMED.filter(x => x !== it)).slice(0, lvl ? 2 : 1).map(id => ({ id }))
@@ -319,30 +408,33 @@
 
   /* ---------- Copy the picture: a picture to copy, the child's own empty squares, and loose things. Each thing goes where it is in the picture. ---------- */
   const COPY_ART = `<svg class="pic" viewBox="0 0 100 100" aria-hidden="true"><rect x="3" y="27" width="44" height="46" rx="9" fill="#FFFCF3" stroke="#9B6BF2" stroke-width="4"/><rect x="55" y="29" width="42" height="42" rx="9" fill="#FFFCF3"/><circle cx="15" cy="40" r="7" fill="#F0483E"/><circle cx="35" cy="60" r="7" fill="#3B8FF0"/><circle cx="66" cy="40" r="7" fill="#F0483E"/><circle cx="86" cy="60" r="6" fill="none" stroke="#3B8FF0" stroke-width="3" stroke-dasharray="4 3"/></svg>`;
-  const copyGame = { id: 'copy', name: 'Copy the picture', art: COPY_ART, group: 'think', max: 6, age: 3, from: [0, 0, 2, 4], skill: 'Copying where things go',
+  const copyGame = { id: 'copy', name: 'Copy the picture', art: COPY_ART, group: 'think', max: 8, age: 3, from: [0, 0, 2, 4], skill: 'Copying where things go',
     together: ['Put a spoon and a cup side by side on a tray. Ask your child to set up a second tray just the same.', 'Build a small pattern with three blocks. Your child builds the same one beside it.', 'Look at a picture together and ask: "What is at the top? What is on the left?"'],
     /* With only two squares the first thing lands right half the time by luck, and the second has one place left: that level is asked three times. */
     play: async lvl => ({ mistakes: Math.min(3, await asks(lvl ? 6 : 2, async () => {
-      const [rows, cols, n] = [[1, 2, 2], [2, 2, 2], [2, 2, 4], [3, 3, 3], [3, 3, 5], [3, 3, 5], [3, 3, 5]][lvl], paint = lvl > 4, hides = lvl === 6;
+      const [rows, cols, n] = [[1, 2, 2], [2, 2, 2], [2, 2, 4], [3, 3, 3], [3, 3, 5], [3, 3, 5], [3, 3, 5], [3, 3, 5], [3, 3, 5]][lvl], paint = lvl > 4, hides = lvl === 6, trade = lvl === 7, mirror = lvl === 8;
       const inks = shuffle([pick(['red', 'green']), 'blue', 'yellow']);   // never red and green together: some children cannot tell them apart
       /* Pictures that cannot be mistaken for each other: one from each kind of thing, the fifth a second thing from the home. No ball (round like the fruit), no grapes ("the grapes" would need other words). */
       const kinds = ['home', ...shuffle(['animals', 'food', 'rides'])], used = new Set(['ball', 'grapes']);
       const things = paint ? inks.flatMap((c, i) => Array(i < 2 ? 2 : 1).fill([c, c]))
         : Array.from({ length: n }, (_, i) => { const t = pick(THEMES[kinds[i % 4]].items.slice(0, 9).filter(x => !used.has(x[0]))); used.add(t[0]); return t; });
-      const where = shuffle([...Array(rows * cols).keys()]).slice(0, n);
+      /* trade: two colours change places on the way over. mirror: the child's squares are the other half of the picture, folded along the line between them. */
+      const [c1, c2, c3] = inks, becomes = c => trade && c === c1 ? c2 : trade && c === c2 ? c1 : c;
+      const across = stage.clientWidth > stage.clientHeight, fold = k => { const r = Math.floor(k / cols), c = k % cols; return !mirror ? k : across ? r * cols + cols - 1 - c : (rows - 1 - r) * cols + c; };   // side by side it folds left to right, one above the other top to bottom
+      let where; do where = shuffle([...Array(rows * cols).keys()]).slice(0, n); while (mirror && where.filter((k, i) => (things[where.indexOf(fold(k))] || [])[0] !== things[i][0]).length < 4);   // a picture that looks the same in the mirror would ask nothing new
       /* Sizes: u a square, p a loose thing. Wide: the picture and the empty squares side by side. Tall: the picture, smaller, above them; with three rows of squares the loose things give up room to them on a short screen. Room is left under the lowest row. */
       const W = stage.clientWidth - 24, H = stage.clientHeight - 24, wide = W > H, under = gutter(), edge = k => (k - 1) * 6 + 16;
       const m = paint ? 3 : n, p = clamp(Math.floor(Math.min((W - (m - 1) * 6) / m, wide || rows < 3 ? 96 : H * .13)), 64, 96), lines = Math.ceil(m / Math.floor((W + 6) / (p + 6))), trayH = lines * p + (lines - 1) * 6;
-      const u = Math.floor(Math.min(140, wide ? (W - 28 - 2 * edge(cols)) / (2 * cols) : (W - edge(cols)) / cols, (H - under - trayH - 14 - (wide ? edge(rows) : 14 + 2 * edge(rows))) / (rows * (wide ? 1 : 1.6))));
+      const u = Math.floor(Math.min(140, wide ? (W - (mirror ? 61 : 28) - 2 * edge(cols)) / (2 * cols) : (W - edge(cols)) / cols, (H - under - trayH - 14 - (wide ? edge(rows) : (mirror ? 33 : 14) + 2 * edge(rows))) / (rows * (wide ? 1 : mirror ? 2 : 1.6))));
       const box = el('div', 'pln-copy fit' + (wide ? ' pln-wide' : '')), grids = el('div', 'pln-grids'), model = el('div', 'pln-model'), mine = el('div', 'pln-mine'), bits = el('div', 'pln-bits');
-      box.style.cssText = `--c:${cols};--u:${u}px;--p:${p}px;padding-bottom:${under}px`; model.style.setProperty('--u', (wide ? u : Math.floor(u * .6)) + 'px'); bits.style.cssText = `max-width:${W}px;height:${trayH}px`;
+      box.style.cssText = `--c:${cols};--u:${u}px;--p:${p}px;padding-bottom:${under}px`; model.style.setProperty('--u', (wide || mirror ? u : Math.floor(u * .6)) + 'px'); bits.style.cssText = `max-width:${W}px;height:${trayH}px`;
       const gaps = Array.from({ length: rows * cols }, (_, k) => {
-        const t = things[where.indexOf(k)], shown = el('div', 'pln-cell', t && !paint ? pic(t[0]) : ''), g = el(paint ? 'button' : 'div', 'pln-cell pln-gap');
+        const t = things[where.indexOf(k)], w = things[where.indexOf(fold(k))], shown = el('div', 'pln-cell', t && !paint ? pic(t[0]) : ''), g = el(paint ? 'button' : 'div', 'pln-cell pln-gap');
         if (t && paint) shown.style.backgroundColor = INK[t[0]];
-        if (t) g.dataset.want = t[0];
+        if (w) g.dataset.want = becomes(w[0]);
         model.append(shown); mine.append(g); return g;
       });
-      grids.append(model, mine); box.append(grids, bits); stage.append(box);
+      grids.append(model, mine); if (mirror) model.after(el('i', 'pln-fold')); box.append(grids, bits); stage.append(box);
       let slips = 0, left = n, over = false, ink = '', peeks = 0, end;
       const spot = k => {                                           // where a square is, in words
         const v = rows < 2 ? '' : ['at the top', rows > 2 ? 'in the middle' : 'at the bottom', 'at the bottom'][Math.floor(k / cols)], h = ['on the left', cols > 2 ? 'in the middle' : 'on the right', 'on the right'][k % cols];
@@ -352,7 +444,7 @@
       const home = id => gaps.find(g => !g.dataset.done && g.dataset.want === id);
       const fill = (g, text) => { g.dataset.done = 1; calm(); sfx.drop(); if (--left) return say(`${text} ${spot(gaps.indexOf(g))}.`); over = true; end(); };
       const miss = (g, text) => { slips++; box.dataset.slips = slips; sfx.bad(); wobble(g); say(text); };
-      const yours = () => { sayGently('That is the picture to copy. Make yours in the empty squares!'); mine.classList.add('pln-hint'); wait(1600).then(() => mine.classList.remove('pln-hint')); };   // a thing put on the picture itself: not a mistake
+      const yours = () => { sayGently(mirror ? 'That half is done. Make the other half!' : 'That is the picture to copy. Make yours in the empty squares!'); mine.classList.add('pln-hint'); wait(1600).then(() => mine.classList.remove('pln-hint')); };   // a thing put on the picture itself: not a mistake
       const cover = el('button', 'pln-cover', JUMBO);
       const peek = async () => { const k = ++peeks; model.classList.remove('pln-shut'); await wait(5000); if (k === peeks && !over) model.classList.add('pln-shut'); };   // the picture shows for five seconds more
 
@@ -382,7 +474,9 @@
           if (over || g.dataset.done) return;
           if (!ink) { pots.forEach(b => b.classList.add('pln-hint')); return sayGently('First tap a colour!'); }
           if (g.dataset.want === ink) { g.style.backgroundColor = INK[ink]; return fill(g, cap(ink) + ','); }
-          miss(g, g.dataset.want ? 'Look at the picture. What colour is that square?' : 'Look at the picture. That square stays empty.');
+          miss(g, mirror ? 'Think of a mirror. What is next to the line stays next to the line.'
+            : trade && g.dataset.want && g.dataset.want !== c3 ? `That one is ${becomes(g.dataset.want)} in the picture. ${cap(c1)} and ${c2} change places!`
+            : g.dataset.want ? 'Look at the picture. What colour is that square?' : 'Look at the picture. That square stays empty.');
           if (slips > 1) { if (hides) peek(); const t = want(); t.classList.add('pln-hint'); showHand({ tap: t }); }   // after two wrong tries, show the picture and the answer
         }));
         model.addEventListener('pointerdown', e => { if (!over && e.target !== cover) yours(); });
@@ -391,7 +485,8 @@
         cover.setAttribute('aria-label', 'show the picture again'); model.append(cover); cover.addEventListener('pointerdown', () => { sfx.pop(); peek(); });
         box.peek = peek;                                            // for the Jumbo at the top of the screen
       }
-      ask(hides ? 'Look carefully. The picture will hide! Tap Jumbo to see it again.' : paint ? 'Tap a colour, then a square. Make yours the same!' : 'Look at the picture. Put each thing in the same place!').then(() => hides && peek());
+      ask(trade ? `${cap(c1)} and ${c2} change places! ${cap(c1)} turns ${c2}, ${c2} turns ${c1}.`
+        : mirror ? 'This is a mirror! Paint the other half, so that both sides match.' : hides ? 'Look carefully. The picture will hide! Tap Jumbo to see it again.' : paint ? 'Tap a colour, then a square. Make yours the same!' : 'Look at the picture. Put each thing in the same place!').then(() => hides && peek());
       coach(() => {
         if (over) return null;
         if (paint) return { tap: model.classList.contains('pln-shut') ? cover : want() };
@@ -399,7 +494,7 @@
       }, novice, 12000);
       await live(new Promise(res => { end = res; }));
       model.classList.remove('pln-shut'); sfx.good(); burst(mine);
-      await say('Yes! Yours is the same as the picture!');
+      await say(trade ? `Yes! ${cap(c1)} and ${c2} changed places!` : mirror ? 'Yes! Both sides match, like in a mirror!' : 'Yes! Yours is the same as the picture!');
       return slips;
     })) }) };
   /* "Tap Jumbo to see it again": the Jumbo at the top of the screen answers too, not only the one on the hidden picture. One listener for the whole pack, so none pile up round after round. */

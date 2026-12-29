@@ -6,8 +6,8 @@
   const list = s => s.split(' ');
   /* how these games say a picture; kept apart from WORD so that no other pack can change a sentence here */
   const SAID = { box: 'box', bone: 'bone', hat: 'hat', boot: 'boot', juice: 'juice', boy: 'boy', girl: 'girl', baby: 'baby', beach: 'beach', school: 'school', shop: 'shop', castle: 'castle', bathtub: 'bath',
-    truck: 'truck', cookie: 'biscuit', socks: 'socks', sofa: 'sofa', crayon: 'crayon', taxi: 'taxi', cycle: 'cycle', cherries: 'cherries', cake: 'cake', hospital: 'hospital', nest: 'nest', sandal: 'sandal' };
-  const word = id => SAID[id] || WORD[id], the = id => 'the ' + word(id);
+    truck: 'truck', cookie: 'biscuit', socks: 'socks', sofa: 'sofa', crayon: 'crayon', taxi: 'taxi', cycle: 'cycle', cherries: 'cherries', cake: 'cake', hospital: 'hospital', nest: 'nest', sandal: 'sandal', ant: 'ant', ladybird: 'ladybird', ring: 'ring', house: 'house' };
+  const word = id => SAID[id] || WORD[id], the = id => 'the ' + word(id), an = id => (/^[aeiou]/.test(word(id)) ? 'an ' : 'a ') + word(id);
   const MANY = list('socks grapes gloves cherries');
   const thatIs = id => `${MANY.includes(id) ? 'Those are' : 'That is'} ${the(id)}.`;
   /* n pictures whose names all begin differently, so that no two on the screen can be misheard for each other (bed and bread, cat and car) */
@@ -39,8 +39,9 @@
     })();
   }
   /* Several pictures to tap: in the order Jumbo said them (ordered), or every one of a group in any order.
-     items: [{ html, name, wrong }]; want: the places of the right ones. A picture tapped too early is put right kindly, and nothing already done is lost. */
-  function tapAll({ prompt, items, want, ordered, cheer }) {
+     items: [{ html, name, wrong }]; want: the places of the right ones. A picture tapped too early is put right kindly, and nothing already done is lost.
+     notYet: what Jumbo says then, where naming the next picture would give the answer away. */
+  function tapAll({ prompt, items, want, ordered, cheer, notYet }) {
     return live(new Promise(res => {
       const row = el('div', `choices n${items.length}`); stage.append(row);
       let got = 0, misses = 0, mistakes = 0, busy = false, over = false, asking = S.age < 4, openAt = Date.now() + 500;
@@ -60,7 +61,7 @@
           mistakes++; busy = true; openAt = Date.now() + 500;
           const early = ordered && k > got;
           if (early) sfx.tap(); else { sfx.bad(); wobble(b); }
-          say(early ? `Not yet. First, ${items[want[got]].name}.` : ordered && got ? `${it.wrong} Now, ${items[want[got]].name}.` : `${it.wrong} ${prompt}`).then(() => { busy = false; });
+          say(early ? notYet || `Not yet. First, ${items[want[got]].name}.` : ordered && got ? `${it.wrong} Now, ${items[want[got]].name}.` : `${it.wrong} ${prompt}`).then(() => { busy = false; });
           if (++misses >= 2) { next().classList.add('hint'); showHand({ tap: next() }); }
         });
         return b;
@@ -82,9 +83,9 @@
       front: `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * .05}" fill="#D9A066"/>` + (open ? '' : `<rect x="${cx - w * .08}" y="${y - d}" width="${w * .16}" height="${h * .36 + d}" fill="#C28A4E"/>`),
       in: [cx - s / 2, y - s * .66, s], on: stand(cx, y - d * .4, s) };
   };
-  const table = (x, w) => {
+  const table = (x, w, wood = '#C9824A', legs = '#9A6234') => {
     const top = FLOOR - w * .78, leg = w * .09, cx = x + w / 2;
-    return { back: [x + w * .07, x + w * .93 - leg].map(lx => `<rect x="${lx}" y="${top + 3}" width="${leg}" height="${FLOOR - top - 3}" fill="#9A6234"/>`).join('') + `<rect x="${x}" y="${top}" width="${w}" height="${w * .11}" rx="${w * .04}" fill="#C9824A"/>`,
+    return { back: [x + w * .07, x + w * .93 - leg].map(lx => `<rect x="${lx}" y="${top + 3}" width="${leg}" height="${FLOOR - top - 3}" fill="${legs}"/>`).join('') + `<rect x="${x}" y="${top}" width="${w}" height="${w * .11}" rx="${w * .04}" fill="${wood}"/>`,
       front: '', on: stand(cx, top + 1, w * .6), under: stand(cx, FLOOR, w * .6) };
   };
   const scene = (w, parts, pets = [], floor = true) => `<svg class="lis-scene" viewBox="0 0 ${w} 100">${floor ? `<rect x="1" y="${FLOOR - 1}" width="${w - 2}" height="4" rx="2" fill="rgba(43,35,80,.1)"/>` : ''}${parts.map(p => p.back).join('')}${pets.map(([id, at]) => img(id, at)).join('')}${parts.map(p => p.front).join('')}</svg>`;
@@ -134,8 +135,22 @@
   /* the first time a child meets dragging in these games, the hand shows the move at once */
   const firstDrag = () => { const first = novice || !S.seen.lisDrag; if (!S.seen.lisDrag) { S.seen.lisDrag = 1; save(); } return first; };
 
+  const BROAD = list('bird hat cap car shoe');         // never the one to leave out: "not the car" would be unfair beside a taxi, "not the bird" beside an owl
+  /* "Tap all the animals, but not the dog." Two or three to tap, one that belongs with them but must be left alone, and others that do not belong. */
+  function allBut() {
+    const g = fresh(GROUPS, 'lisGroup'), no = pick(g.of.filter(id => !BROAD.includes(id))), yes = shuffle(g.of.filter(id => id !== no)).slice(0, 2 + rand(2));
+    const items = shuffle([no, ...yes, ...shuffle(g.rest).slice(0, 5 - yes.length)]);
+    return tapAll({ prompt: g.ask.replace('.', `, but not ${the(no)}.`), cheer: `Yes! You left out ${the(no)}.`, want: yes.map(id => items.indexOf(id)), items: items.map(id => ({ html: pic(id), name: the(id), wrong: thatIs(id) })) });
+  }
+  /* "If there is a cow, tap the ball. If there is no cow, tap the cup." The child has to look before the order means anything. No bird here (a duck is one too), and no bread (nobody says "a bread"). */
+  function ifThere() {
+    const [a, b, c, d, e] = apart(SIMPLE.filter(id => id !== 'bird' && id !== 'bread'), 5), there = rand(2), ok = there ? a : b, seen = `There is ${there ? an(c) : 'no ' + word(c)}`;
+    return one({ prompt: `If there is ${an(c)}, tap ${the(a)}. If there is no ${word(c)}, tap ${the(b)}.`, praise: `Yes! ${seen}, so you tapped ${the(ok)}.`,
+      items: shuffle([a, b, d, there ? c : e]).map(id => ({ html: pic(id), ok: id === ok, wrong: id === a || id === b ? `Look! ${seen}.` : thatIs(id) })) });
+  }
+
   const followGame = {
-    id: 'follow', name: 'Listen and do', art: pic('ear'), group: 'words', max: 7, age: 2, from: [0, 2, 4, 6], skill: 'Following spoken directions',
+    id: 'follow', name: 'Listen and do', art: pic('ear'), group: 'words', max: 10, age: 2, from: [0, 2, 4, 6], skill: 'Following spoken directions',
     together: ['Ask for two things from another room: "Bring me the spoon and the cup."', 'Play "Jumbo says": "Touch your nose, then clap your hands." Take turns giving the orders.', 'At tidy-up time, give one small job at a time: "Put the red car in the box."'],
     async play(lvl) {
       if (lvl < 2) return { mistakes: await asks(lvl + 2, () => {   // one step: two pictures, then three
@@ -143,6 +158,8 @@
         return one({ prompt: `Tap ${the(t)}.`, praise: `Yes! ${cap(the(t))}!`, items: shuffle(set).map(id => ({ html: pic(id), ok: id === t, wrong: thatIs(id) })) });
       }) };
       if (lvl < 4) return { mistakes: await put(lvl === 3) };   // two key words, then three
+      if (lvl === 8) return { mistakes: await allBut() };
+      if (lvl === 9) return { mistakes: await asks(4, ifThere) };
       let items, steps;
       if (lvl === 5) {                                 // each step has a describing word, and the screen holds a wrong choice for it
         const toy = fresh(Object.keys(TOY), 'lisToy'), pet = fresh(SIZED, 'lisSized');
@@ -151,11 +168,11 @@
         items.forEach(it => { it.wrong = `That is ${it.name}.`; });
       } else {
         items = apart(SIMPLE, 4).map(id => ({ html: pic(id), name: the(id), wrong: thatIs(id) }));
-        steps = shuffle(items).slice(0, lvl === 6 ? 3 : 2);
+        steps = shuffle(items).slice(0, lvl === 6 || lvl === 10 ? 3 : 2);
       }
       const [a, b, c] = steps.map(s => s.name), inOrder = `${a}, then ${b}${c ? `, then ${c}` : ''}`;
-      /* the top level turns on the order words: in two of the four sentences the thing said first is tapped second */
-      const prompt = lvl === 7 ? pick([`Before you tap ${b}, tap ${a}.`, `Tap ${b} after you tap ${a}.`, `Tap ${a} before you tap ${b}.`, `After you tap ${a}, tap ${b}.`]) : `Tap ${inOrder}.`;
+      /* level 7 turns on the order words: in two of the four sentences the thing said first is tapped second. Level 10 does the same with three steps */
+      const prompt = lvl === 10 ? pick([`Tap ${b}, then ${c}. But first, tap ${a}.`, `Tap ${c} last. First, tap ${a}, then ${b}.`]) : lvl === 7 ? pick([`Before you tap ${b}, tap ${a}.`, `Tap ${b} after you tap ${a}.`, `Tap ${a} before you tap ${b}.`, `After you tap ${a}, tap ${b}.`]) : `Tap ${inOrder}.`;
       return { mistakes: await tapAll({ prompt, items, want: steps.map(s => items.indexOf(s)), ordered: true, cheer: `Yes! ${cap(inOrder)}.` }) };
     },
   };
@@ -187,18 +204,23 @@
       return { w: 100, sky: true, parts: [{ back: img(id, [31, 31, 38]), front: '' }],
         spots: [...shuffle([{ say: `above ${o}`, at: [35, 0, 30] }, { say: `below ${o}`, at: [35, 70, 30] }]), { say: `next to ${o}`, at: [side ? 70 : 0, 35, 30] }] };
     }
+    if (lvl === 9) {                                   // two tables, told apart by their colour (never yellow, which is lost against the land)
+      const hues = shuffle(['blue', pick(['red', 'green'])]), ts = hues.map((c, k) => table(6 + k * 62, 54, INK[c], INK[c]));
+      return { w: 128, parts: ts, spots: ts.flatMap((t, k) => ['on', 'under'].map(p => ({ say: `${p} the ${hues[k]} table`, at: t[p] }))) };
+    }
     const h = home(lvl < 5 ? 6 : 42);
     if (lvl >= 5) h.spots.unshift({ say: h.flip ? 'between the table and the box' : 'between the box and the table', at: stand(h.mid, FLOOR, 36) });
     return h;
   }
   /* "Put the cat under the table." The animal is carried to one of the glowing places: by dragging, or by tapping it and then the place. */
   async function place(lvl) {
-    const { w, parts, spots, sky } = setUp(lvl), two = lvl === 7;
+    const { w, parts, spots, sky } = setUp(lvl === 8 ? fresh([2, 3, 4, 6], 'lisNot') : lvl), two = lvl === 7 || lvl === 9;
     const pets = two ? apart(PETS, 2) : [fresh(sky ? FLIERS : PETS, sky ? 'lisFly' : 'lisPet')];
     /* level 2 asks for any place; later levels ask for the new word (or one of the new pair) three times in five, and for an older word the rest: never the same older place twice running */
-    const from = lvl === 2 ? spots : rand(5) < 3 ? [spots[0]] : spots.slice(1), said = fresh(from.map(sp => sp.say), 'lisSpot');
-    const goals = two ? shuffle(spots.slice(1)).slice(0, 2) : [spots.find(sp => sp.say === said)];
-    const tell = i => `Put ${the(pets[i])} ${goals[i].say}`, prompt = two ? `${tell(0)}, and ${the(pets[1])} ${goals[1].say}.` : tell(0) + '.';
+    const from = lvl === 2 || lvl === 8 ? spots : rand(5) < 3 ? [spots[0]] : spots.slice(1), said = fresh(from.map(sp => sp.say), 'lisSpot');
+    const goals = two ? shuffle(lvl === 7 ? spots.slice(1) : spots).slice(0, 2) : [spots.find(sp => sp.say === said)];
+    /* level 8 says only where it does not go: two of the three places are ruled out, and the child works out the other one */
+    const tell = i => lvl === 8 ? `${cap(spots.filter(sp => sp !== goals[i]).map(sp => 'not ' + sp.say).join(', and '))}! Put ${the(pets[i])} in the other place` : `Put ${the(pets[i])} ${goals[i].say}`, prompt = two ? `${tell(0)}, and ${the(pets[1])} ${goals[1].say}.` : tell(0) + '.';
     const wrap = el('div', 'lis-where fit'), tray = el('div', 'row'), room = el('div', 'lis-room'), view = el('div', '', scene(w, parts, [], !sky)), there = [];
     room.style.setProperty('--w', w); room.append(view); wrap.append(tray, room); stage.append(wrap);
     for (const sp of spots) {
@@ -237,11 +259,11 @@
   }
 
   const whereGame = {
-    id: 'where', name: 'Where is it?', art: scene(100, [box(14, 72, true)], [['cat', box(14, 72, true).in]], false).replace('lis-scene', 'pic'), group: 'words', max: 7, age: 2, from: [0, 1, 3, 5], skill: 'Position words',
+    id: 'where', name: 'Where is it?', art: scene(100, [box(14, 72, true)], [['cat', box(14, 72, true).in]], false).replace('lis-scene', 'pic'), group: 'words', max: 9, age: 2, from: [0, 1, 3, 5], skill: 'Position words',
     together: ['Hide a teddy and give clues: "He is under the chair. He is behind the door."', 'At tidy-up time, say where each toy goes: in the box, on the shelf, next to the bed.', 'Take turns being the boss: "Stand behind me. Now sit between the cushions."'],
     async play(lvl) {
-      /* with three places a guess is right one time in three, so a round with three places asks twice */
-      if (lvl > 1) return { mistakes: await asks(lvl === 7 ? 6 : 3, () => place(lvl)) };
+      /* with three places a guess is right one time in three, so a round with three places asks twice. Level 8 asks three times and level 9 twice */
+      if (lvl > 1) return { mistakes: await asks(lvl === 7 ? 6 : lvl === 8 ? 2 : 3, () => place(lvl)) };
       return { mistakes: await asks(lvl + 2, () => {
         const id = fresh(PETS, 'lisPet'), name = word(id);
         let cards;                                     // the same animal in each picture: only where it is differs
@@ -298,24 +320,25 @@
   const NOISE = Object.fromEntries(SOUNDS), VOICED = list('cow dog cat duck sheep pig bee');   // "It says moo." No other picture here could be said to make one of these sounds
   const many = verb => verb.replace(/^(is|has|does|lives|says)\b/, m => ({ is: 'are', has: 'have', does: 'do', lives: 'live', says: 'say' })[m]);
   /* A riddle: k clues that only one picture fits, and three other pictures that each fit some of the clues.
-     No clue gives the answer away alone: another picture fits it too (but for a sound, which only one animal makes). With a "not", one picture is ruled out by it.
-     ponytail: found by drawing clues at random and checking them, up to 500 times; tools/bot-listen.js makes 3,000 riddles and checks that each comes out with one answer. */
+     No clue gives the answer away alone: another picture fits it too (but for a sound, which only one animal makes). With a "not", one picture is ruled out by it; with two, each rules out a picture that nothing else does.
+     ponytail: found by drawing clues at random and checking them, up to 500 times; tools/bot-listen.js makes 4,000 riddles and checks that each comes out with one answer. */
   function riddle(k, not) {
     const all = Object.keys(FACTS);
     for (let n = 0; n < 500; n++) {
       const t = pick(all);
       if (t === lastOf.lisRiddle) continue;
       const holds = (tag, id) => tag === 'says' ? id === t : FACTS[id][0].includes(tag) ? true : FACTS[id][1].includes(tag) ? null : false;
-      const clues = shuffle([...FACTS[t][0], ...(VOICED.includes(t) ? ['says'] : [])]).slice(0, k - not).map(tag => ({ tag }));
+      const clues = shuffle([...FACTS[t][0], ...(not < 2 && VOICED.includes(t) ? ['says'] : [])]).slice(0, k - not).map(tag => ({ tag }));
       const hue = clues.some(c => COLOURS.includes(c.tag));   // "It is red. It is not yellow." would say nothing new
-      if (not) clues.push({ tag: shuffle(TURNED).find(x => holds(x, t) === false && !(hue && COLOURS.includes(x))), not: true });
-      if (clues.length < k || !clues[k - 1].tag) continue;
+      for (const tag of shuffle(TURNED).filter(x => holds(x, t) === false && !(hue && COLOURS.includes(x))).slice(0, not)) clues.push({ tag, not: true });
+      if (clues.length < k) continue;
       const fits = (c, id) => { const h = holds(c.tag, id); return h === null ? null : h !== !!c.not; };   // null: could be argued, so that picture stays away
       const score = id => clues.filter(c => fits(c, id)).length, lures = [];
       const pool = shuffle(all.filter(id => id !== t && clues.every(c => fits(c, id) !== null) && score(id) > 0 && score(id) < k)).sort((x, y) => score(y) - score(x));   // the nearest misses first
       const add = test => { const id = pool.find(x => !lures.includes(x) && test(x)); if (id) lures.push(id); return id; };
       if (clues.some(c => c.tag !== 'says' && !lures.some(id => fits(c, id)) && !add(id => fits(c, id)))) continue;
-      if (not && !lures.some(id => !fits(clues[k - 1], id)) && !add(id => !fits(clues[k - 1], id))) continue;
+      const out = (c, id) => !fits(c, id) && (not < 2 || score(id) === k - 1);
+      if (clues.some(c => c.not && !lures.some(id => out(c, id)) && !add(id => out(c, id)))) continue;
       while (lures.length < 3 && add(() => true));
       if (lures.length !== 3) continue;
       lastOf.lisRiddle = t;
@@ -336,8 +359,19 @@
     ['Tap all the things that can fly.', 'They can all fly.', 'bird bee butterfly plane helicopter owl parrot', 'dog cat cow fish car bus apple banana ball book shoe chair tree bed'],
   ].map(([ask, done, of, rest]) => ({ ask, done, of: list(of), rest: list(rest) }));
 
+  /* Real sizes, smallest first, in steps that nobody could argue about. The pictures are all drawn the same size, so the child has to think of the real thing. */
+  const SIZES = [['ant bee ladybird', 'mouse chick frog', 'cat rabbit duck', 'cow horse tiger zebra', 'elephant', 'whale'],
+    ['key crayon ring', 'cup shoe book', 'chair bed sofa cycle', 'car taxi auto', 'bus house', 'castle mountain']].map(row => row.map(list));
+  /* "It is bigger than a cat. It is smaller than an elephant." One picture fits, and at least one wrong picture fits each half. */
+  function between() {
+    const row = fresh(SIZES, 'lisSizes'), [lo, hi] = pick([[1, 3], [1, 4], [2, 4]]), low = pick(row[lo]), high = pick(row[hi]), t = fresh(row.slice(lo + 1, hi).flat(), 'lisSize');
+    const small = shuffle(row.slice(0, lo).flat()), big = shuffle(row.slice(hi + 1).flat()), lures = [small.pop(), big.pop()];
+    lures.push(pick([...small, ...big]));
+    return { t, lures, low, high, q: `It is bigger than ${an(low)}. It is smaller than ${an(high)}.`, why: id => `${cap(the(id))} is not ${small.includes(id) || id === lures[0] ? 'bigger than ' + an(low) : 'smaller than ' + an(high)}.` };
+  }
+
   const cluesGame = {
-    id: 'clues', name: 'Clue hunt', art: pic('magnifier'), group: 'words', max: 7, age: 2, from: [0, 1, 3, 5], skill: 'Describing words and clues',
+    id: 'clues', name: 'Clue hunt', art: pic('magnifier'), group: 'words', max: 9, age: 2, from: [0, 1, 3, 5], skill: 'Describing words and clues',
     together: ['Play "I spy" with clues, not letters: "I spy something we eat. It is yellow."', 'In the kitchen, hold things up and ask, "What do we do with this?"', 'Hide a toy in a bag and take turns to describe it, for the other to guess: its colour, its size, what it does.'],
     async play(lvl) {
       if (lvl < 3) return { mistakes: await asks(lvl + 2, () => {   // what a thing is for: two, three, then four pictures
@@ -353,8 +387,12 @@
         const g = fresh(GROUPS, 'lisGroup'), n = 2 + rand(3), items = shuffle([...shuffle(g.of).slice(0, n), ...shuffle(g.rest).slice(0, 6 - n)]);
         return { mistakes: await tapAll({ prompt: g.ask, cheer: `Yes! ${g.done}`, want: items.flatMap((id, i) => g.of.includes(id) ? [i] : []), items: items.map(id => ({ html: pic(id), name: the(id), wrong: thatIs(id) })) }) };
       }
-      return { mistakes: await asks(4, () => {         // two clues, three clues, three clues with a "not"
-        const r = riddle(lvl === 3 ? 2 : 3, lvl === 7 ? 1 : 0);
+      if (lvl === 9) return { mistakes: await asks(4, () => {
+        const r = between();
+        return one({ prompt: `${r.q} Which one is it?`, praise: `Yes! ${cap(the(r.t))} is bigger than ${an(r.low)}, and smaller than ${an(r.high)}.`, items: shuffle([r.t, ...r.lures]).map(id => ({ html: pic(id), ok: id === r.t, wrong: r.why(id) })) });
+      }) };
+      return { mistakes: await asks(4, () => {         // two clues, three clues, three clues with a "not", three clues with two of them
+        const r = riddle(lvl === 3 ? 2 : 3, Math.max(0, lvl - 6));
         return one({ prompt: `${r.clues.join(' ')} Which one is it?`, praise: `Yes! ${cap(the(r.t))}!`, items: shuffle([r.t, ...r.lures]).map(id => ({ html: pic(id), ok: id === r.t, wrong: id === r.t ? '' : r.why(id) })) });
       }) };
     },
@@ -468,6 +506,21 @@
     const lines = tell.split('|');
     return { tell: lines, show: show.split('|').map(list), qs: [{ kind, q, a, yes: yes || lines[lines.length - 1], not: list(not), near: list(near) }] };
   });
+  /* three things that happen one after another, told with no pictures and then put in order. The order cannot be guessed: only the story says it. [the story, its three pictures] */
+  const ORDERED = [
+    ['The girl ate a mango.|Then she flew her kite.|Then she had a bath.', 'mango kite bathtub'],
+    ['The boy kicked his ball.|Then he read a book.|Then he drank some milk.', 'ball book milk'],
+    ['The monkey rode on a bus.|Then he ate a banana.|Then he played a drum.', 'bus banana drum'],
+    ['The baby slept in her bed.|Then she ate some bread.|Then she played with a balloon.', 'bed bread balloon'],
+    ['The elephant sat on a chair.|Then he ate an apple.|Then he put on a hat.', 'chair apple hat'],
+    ['The cat hid in a box.|Then she saw a fish.|Then she ran up a tree.', 'box fish tree'],
+    ['The man fed the cow.|Then he drove his tractor.|Then he ate a carrot.', 'cow tractor carrot'],
+    ['The rabbit found a key.|Then he opened his umbrella.|Then he ate some cake.', 'key umbrella cake'],
+    ['The dog jumped on the sofa.|Then he hid a shoe.|Then he ran to the car.', 'sofa shoe car'],
+    ['The duck saw a boat.|Then she met a frog.|Then she sat on a book.', 'boat frog book'],
+    ['Teddy rode his cycle.|Then he ate a biscuit.|Then he put on his socks.', 'cycle cookie socks'],
+    ['The mouse ate some cheese.|Then he saw a train.|Then he sat on a flower.', 'cheese train flower'],
+  ].map(([tell, pics]) => ({ tell: tell.split('|'), pics: list(pics) }));
   const TOLD = [...Object.values(TALES).flat(), ...LONG], FOLK = list('baby boy girl man woman'), BUILT = list('school hospital shop castle');
   /* every answer of a kind, from all the stories: the wrong answers are drawn from these. People are left out (their faces are too alike to choose between). */
   const ANSWERS = kind => [...new Set(TOLD.flatMap(t => t.qs).filter(q => q.kind === kind).map(q => q.a))].filter(id => !FOLK.includes(id));
@@ -498,7 +551,7 @@
   }
 
   const storyGame = {
-    id: 'story', name: 'Story time', art: pic('openbook'), group: 'words', max: 7, age: 3, from: [0, 0, 2, 4], skill: 'Listening to a short story',
+    id: 'story', name: 'Story time', art: pic('openbook'), group: 'words', max: 8, age: 3, from: [0, 0, 2, 4], skill: 'Listening to a short story',
     together: ['After a bedtime story, ask one question: "Who was hiding?" or "Where did they go?"', 'Stop a story part-way and ask, "What do you think happens next?"', 'Tell a three-sentence story about your day, then ask your child to tell you one.'],
     async play(lvl) {
       if (lvl === 7) {                                 // one story, two questions
@@ -506,6 +559,13 @@
         const first = await question(t, t.qs[0]); await wait(300);
         return { mistakes: Math.min(first + await question(t, t.qs[1]), 3) };
       }
+      if (lvl === 8) return { mistakes: await asks(3, async () => {   // tell it back: what came first, next and last
+        const t = fresh(ORDERED, 'lisOrder'), story = t.tell.join(' '), [a, b, c] = t.pics.map(the), items = shuffle(t.pics), prompt = 'What came first? What came next? What came last? Tap them in order.';
+        await tellTale(t, true);
+        const done = tapAll({ prompt, items: items.map(id => ({ html: pic(id), name: the(id) })), want: t.pics.map(id => items.indexOf(id)), ordered: true, notYet: `Not yet. Listen again. ${story}`, cheer: `Yes! First ${a}, then ${b}, then ${c}.` });
+        lastAsk = `${story} ${prompt}`;                // "say it again" tells the whole story again
+        return done;
+      }) };
       const kind = list('what who where happened why next')[lvl];
       /* three answers to choose from, so a round tells two stories: one lucky tap must not earn a star */
       return { mistakes: await asks(3, async () => { const t = fresh(kind ? TALES[kind] : LONG, 'lisTale'); await tellTale(t, !kind); return question(t, kind ? t.qs[0] : pick(t.qs)); }) };
@@ -514,10 +574,10 @@
 
   GAMES.push(followGame, whereGame, cluesGame, storyGame);
   /* every picture these games can name aloud, and every picture they show */
-  const NAMED = [...SIMPLE, ...THINGS, ...SIZED, ...Object.keys(PLACE), ...PETS, ...FLIERS, ...SKY, ...Object.keys(RIDES), ...PLAIN, ...USES.flatMap(u => u.ok), ...Object.keys(FACTS), ...GROUPS.flatMap(g => [...g.of, ...g.rest]),
+  const NAMED = [...SIMPLE, ...THINGS, ...SIZED, ...Object.keys(PLACE), ...PETS, ...FLIERS, ...SKY, ...Object.keys(RIDES), ...PLAIN, ...USES.flatMap(u => u.ok), ...Object.keys(FACTS), ...GROUPS.flatMap(g => [...g.of, ...g.rest]), ...SIZES.flat(2), ...ORDERED.flatMap(t => t.pics),
     ...TOLD.flatMap(t => t.qs.map(q => q.a)).filter(id => !SEEN[id])];
   const USED = ['ear', 'magnifier', 'openbook', ...NAMED.filter(id => id !== 'box'), ...TOLD.flatMap(t => [...t.show.flat(), ...t.qs.map(q => q.a)])];
   for (const id of new Set(USED)) if (!ALL_PICS.includes(id)) ALL_PICS.push(id);
   for (const id in SAID) if (!WORD[id]) WORD[id] = SAID[id];
-  storyGame.checks = { riddle, others, told: TOLD, named: NAMED };   // what tools/bot-listen.js checks before it plays
+  storyGame.checks = { riddle, between, sizes: SIZES, others, told: TOLD, ordered: ORDERED, named: NAMED };   // what tools/bot-listen.js checks before it plays
 })();

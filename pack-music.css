@@ -51,6 +51,7 @@
 .mus-slots { display: flex; gap: clamp(6px, 1.2vw, 14px); }
 .mus-slots i { flex: none; width: var(--q); height: var(--q); --q: min(10vw, 11vh); padding: calc(var(--q) * .1); border-radius: 24%; border: 3px dashed rgba(43, 35, 80, .25); background: rgba(255, 255, 255, .55); }
 .mus-slots i.mus-in { border: 4px solid var(--c); background: #fff; animation: pop .4s; }
+.mus-slots i.mus-next { border: 4px solid var(--sun); background: #fff; }   /* backwards: the place to fill now */
 .mus-pick.n2 { --s: min(34vw, 38vh); }
 .mus-pick.n3 { --s: min(28vw, 38vh); }
 
@@ -63,6 +64,10 @@
 @keyframes mus-hard { 40% { transform: scale(1.28); } }
 @keyframes mus-soft { 40% { transform: scale(1.05); } }
 .mus-duo.n2 { --s: min(34vw, 36vh); }
+.mus-duo.n4 { --s: min(22vw, 36vh); }
+.mus-both { position: relative; width: 100%; height: 100%; }   /* two animals on one card: above, how loud; below, how fast */
+.mus-both .pic { position: absolute; left: -3%; top: -3%; width: 58%; height: 58%; }
+.mus-both .pic + .pic { left: 45%; top: 45%; }
 /* high and low: a strip of sky over a strip of grass. The sound rises into the sky or sinks to the grass. */
 .mus-sky { width: min(60vw, 52vh); height: min(26vh, 38vw); border-radius: 26px; background: linear-gradient(#CDE9FB 0 82%, #A6DDB0 82%); box-shadow: var(--down); }
 .mus-sky .mus-spot { position: absolute; left: 50%; top: 31%; width: auto; height: 38%; aspect-ratio: 1; margin-left: -9%; transition: top .35s; }
@@ -100,6 +105,7 @@
   .mus-show { --q: min(30vw, 20vh); }
   .mus-sky { width: min(72vw, 40vh); height: min(24vh, 46vw); }
   .mus-duo.n2 { --s: min(40vw, 30vh); }
+  .mus-duo.n4 { --s: min(40vw, 24vh); }
   .mus-pairs.n8 { --s: min(38vw, 16.5vh); }   /* four rows: kept clear of the bottom edge */
 }
 /* a short phone: the top bar takes a bigger share of the screen, so the tallest rounds are made smaller */

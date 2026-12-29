@@ -89,26 +89,28 @@ async function openGame(game) {
 
 /* ---------- the level cards: any level opened so far can be played again; three stars on one turn the next one over ---------- */
 const openTo = game => S.open ? game.max : topOf(G(game.id, game.max));
-const snap = game => { const g = G(game.id, game.max); return { open: openTo(game), lvl: g.lvl, st: Array.from({ length: game.max + 1 }, (_, k) => starsOf(g, k)) }; };
+const snap = game => { const g = G(game.id, game.max); return { open: openTo(game), lvl: g.lvl, s0: g.s0 || 0, st: Array.from({ length: game.max + 1 }, (_, k) => starsOf(g, k)) }; };
 function pickLevel(game, was) {                         // was: how the cards looked before the level just played
   const now = snap(game), deck = el('div', 'levels');
   stage.innerHTML = ''; stage.className = 'picking'; $('#finish').hidden = true; $('#steps').innerHTML = '';
   stage.append(el('div', 'lvhead', `${game.art}<b>${game.name}</b>`), deck);
   return live(new Promise(res => {
     const openAt = Date.now() + 500;                     // a tap still on its way from the screen before does not pick a level
-    const cards = now.st.map((n, k) => {
-      const shut = k > now.open;
-      const b = el('button', `lv t${k % 6}${shut ? ' shut' : ''}${k === now.lvl ? ' next' : ''}${was && !shut && k > was.open ? ' fresh' : ''}`, shut ? ICON.lock : `<b>${k + 1}</b>${starRow(n, was ? was.st[k] : n)}`);
-      b.setAttribute('aria-label', shut ? `Level ${k + 1}, not open yet` : `Level ${k + 1}, ${n} of 3 stars`);
+    const cards = {};                                    // by level. The first card is the level this child began at; an easier one lies in front of it, with Jumbo on it, only while it is needed (or when a grown-up opens every level)
+    now.st.forEach((n, k) => {
+      const no = numOf(now, k), shut = k > now.open, name = no > 0 ? `Level ${no}` : 'Warm-up';
+      if (no < 1 && k !== now.lvl && !S.open) return;
+      const b = el('button', `lv t${(k - now.s0 + 60) % 6}${no < 1 ? ' warm' : ''}${shut ? ' shut' : ''}${k === now.lvl ? ' next' : ''}${was && !shut && k > was.open ? ' fresh' : ''}`, shut ? ICON.lock : `${no < 1 ? JUMBO : `<b>${no}</b>`}${starRow(n, was ? was.st[k] : n)}`);
+      b.setAttribute('aria-label', shut ? `${name}, not open yet` : `${name}, ${n} of 3 stars`);
       b.addEventListener('pointerdown', () => {
         if (Date.now() < openAt) return;
         if (!shut) { sfx.tap(); deaf = true; setTimeout(() => { deaf = false; }, 500); return res(k); }
         wobble(b); sfx.bad(); sayGently('Not yet! Play this one first.'); showHand({ tap: cards[now.lvl] });
       });
-      deck.append(b); return b;
+      deck.append(b); cards[k] = b;
     });
-    const gap = parseFloat(getComputedStyle(deck).columnGap) || 0, wide = cards[0].offsetWidth + gap, fit = Math.floor((deck.clientWidth + gap) / wide);
-    if (fit > 0) deck.style.maxWidth = Math.ceil(cards.length / Math.ceil(cards.length / fit)) * wide + 'px';   // rows of even length: seven cards lie four and three, not six and one
+    const gap = parseFloat(getComputedStyle(deck).columnGap) || 0, all = deck.children.length, wide = deck.children[0].offsetWidth + gap, fit = Math.floor((deck.clientWidth + gap) / wide);
+    if (fit > 0) deck.style.maxWidth = Math.ceil(all / Math.ceil(all / fit)) * wide + 'px';   // rows of even length: seven cards lie four and three, not six and one
     const opened = was && now.open > was.open, starred = was && now.st.some((n, k) => n > was.st[k]);
     if (opened) { party(); sfx.up(); }
     ask(!was ? `${game.name.replace(/!$/, '')}! Tap a card.` : opened ? 'Wow! A new level is open!' : now.lvl < was.lvl ? 'Let us try this one.' : starred ? 'Well done! You got a star!' : 'Well done! Tap a card.');
@@ -202,12 +204,13 @@ function picker(node, options, current, onPick) {      // a row of choices where
   });
 }
 /* ---------- the weekly review: what was played, how it went and what Play Time changed by itself. key: the Monday of the week ---------- */
+const levelOf = (game, k) => { const n = numOf(G(game.id, game.max), k); return n > 0 ? `level ${n}` : 'warm-up'; }, levelsOf = game => numOf(G(game.id, game.max), game.max);   // the numbers on the cards the child sees
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function review(key) {
   const w = S.wk[key] || { g: {}, nw: [], miss: {} }, at = k => { const d = new Date(key + 'T12:00'); d.setDate(d.getDate() + k); return d; };
   const days = Array.from({ length: 7 }, (_, k) => S.days[at(k).toLocaleDateString('en-CA')]).filter(d => d && d.rounds);
   const mins = Math.round(days.reduce((a, d) => a + d.ms, 0) / 60000), todays = days.reduce((a, d) => a + (d.sessions || 0), 0);
-  const rows = GAMES.filter(g => w.g[g.id]).map(g => ({ g, lvl: G(g.id, g.max).lvl + 1, ...w.g[g.id] })).sort((a, b) => b.r - a.r);
+  const rows = GAMES.filter(g => w.g[g.id]).map(g => ({ g, lvl: levelOf(g, G(g.id, g.max).lvl), ...w.g[g.id] })).sort((a, b) => b.r - a.r);
   const list = (f, say = x => x.g.name) => rows.filter(f).map(say).join(', ');
   const idle = rows.length ? GAMES.filter(g => !w.g[g.id] && !S.off[g.id] && forAge(g)).map(g => g.name) : [];
   const slips = Object.entries(w.miss).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => `${WORD[id] || id} (${n})`).join(', ');
@@ -215,14 +218,14 @@ function review(key) {
     ['', `Played on ${days.length} of 7 days, ${plural(mins, 'minute')} in all. Today's play finished ${plural(todays, 'time')}.`],
     ['Going well', list(x => x.r >= 3 && x.c >= x.r * .7)],
     ['Finding it hard', list(x => x.r >= 3 && x.m && x.m >= x.c)],
-    ['Moved up a level', list(x => x.up, x => `${x.g.name} (now level ${x.lvl})`)],
+    ['Moved up a level', list(x => x.up, x => `${x.g.name} (now ${x.lvl})`)],
     ['Made easier', list(x => x.dn)],
     ['Left in the middle', list(x => x.q >= 2, x => `${x.g.name} (${plural(x.q, 'time')})`)],
     ['Not opened', idle.length > 8 ? `${idle.length} games` : idle.join(', ')],
     ['New words', w.nw.map(id => WORD[id] || id).join(', ')],
     ['Slipped on', slips],
   ].filter(l => l[1]);
-  const per = x => `${x.g.max ? `level ${x.lvl} of ${x.g.max + 1}, ` : ''}${plural(x.r, 'round')}, ${x.c} with no slips${x.m ? `, ${x.m} hard` : ''}${x.q ? `, left in the middle ${plural(x.q, 'time')}` : ''}, ${plural(Math.max(1, Math.round(x.s / 60)), 'minute')}`;
+  const per = x => `${x.g.max ? `${x.lvl} of ${levelsOf(x.g)}, ` : ''}${plural(x.r, 'round')}, ${x.c} with no slips${x.m ? `, ${x.m} hard` : ''}${x.q ? `, left in the middle ${plural(x.q, 'time')}` : ''}, ${plural(Math.max(1, Math.round(x.s / 60)), 'minute')}`;
   const title = `Week of ${at(0).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`;
   return {
     html: rows.length ? `${lines.map(([h, t]) => `<p class="fact">${h ? `<b>${h}:</b> ` : ''}${esc(t)}</p>`).join('')}<div class="wkrows">${rows.map(x => `<div><span>${x.g.name}</span><em>${per(x)}</em></div>`).join('')}</div>` : '<p class="fact">Nothing was played in this week.</p>',
@@ -255,8 +258,8 @@ function showGrown() {
     ${learning.length ? `<p class="chips">${learning.map(w => `<span>${w}</span>`).join('')}</p>` : ''}
     ${shaky.length ? `<p class="fact">Needs more practice: ${shaky.join(', ')}.</p>` : ''}
     <h2>Games</h2>
-    ${played.length ? GROUPS.map(([k, title]) => { const list = played.filter(g => g.group === k); return list.length ? `<h3>${title}</h3><div class="bars">${list.map(g => `<div><span>${g.name}${g.skill ? `<small>${g.skill}</small>` : ''}</span><i><b style="width:${Math.round((topOf(S.g[g.id]) + 1) / (g.max + 1) * 100)}%"></b></i><em>${g.max ? `Level ${topOf(S.g[g.id]) + 1} of ${g.max + 1}` : 'Free play'}</em></div>`).join('')}</div>` : ''; }).join('') : '<p class="fact">No games played yet.</p>'}
-    <p class="fact">Play Time adjusts itself as your child plays. Every game begins at a level that suits the age you set. Each round with no slips earns a star, and three stars on a level open the next one. After two hard rounds in a row Jumbo points back to an easier level. Words that were missed come back more often.</p>
+    ${played.length ? GROUPS.map(([k, title]) => { const list = played.filter(g => g.group === k); return list.length ? `<h3>${title}</h3><div class="bars">${list.map(g => `<div><span>${g.name}${g.skill ? `<small>${g.skill}</small>` : ''}</span><i><b style="width:${g.max ? Math.round(numOf(S.g[g.id], topOf(S.g[g.id])) / levelsOf(g) * 100) : 100}%"></b></i><em>${g.max ? `Level ${numOf(S.g[g.id], topOf(S.g[g.id]))} of ${levelsOf(g)}` : 'Free play'}</em></div>`).join('')}</div>` : ''; }).join('') : '<p class="fact">No games played yet.</p>'}
+    <p class="fact">Play Time adjusts itself as your child plays. Every game begins at a level that suits the age you set, and that level is number 1. Each round with no slips earns a star, and three stars on a level open the next one. After two hard rounds in a row Jumbo points back to an easier level; if that is easier than level 1, it is a warm-up card with Jumbo on it. Words that were missed come back more often.</p>
     ${S.age < 5 && !S.all && full.length * 2 > shelf.length ? `<p class="fact"><b>Ready for more:</b> every star is won in ${full.length} of ${shelf.length} games. Set the age to ${S.age + 1} below to open new ones.</p>` : ''}
     <h2>Weekly review</h2>
     <div class="pickrow" id="weekPick"></div>
@@ -431,7 +434,7 @@ async function selftest() {
     stage.innerHTML = ''; stage.className = '';
     result('sort', 0, 6); grade(L[1][0], false);
     const rv = review(weekOf());
-    A(rv.text.includes('Sort: level 1 of 7, 1 round, 1 with no slips') && rv.text.includes(`Slipped on: ${L[0][1]} (1), ${L[1][1]} (1)`) && rv.html.includes('wkrows'), 'the weekly review lists games and missed words'); }
+    A(rv.text.includes('Sort: level 1 of 9, 1 round, 1 with no slips') && rv.text.includes(`Slipped on: ${L[0][1]} (1), ${L[1][1]} (1)`) && rv.html.includes('wkrows'), 'the weekly review lists games and missed words'); }
     const plan = planToday();
     A(plan.length === 5 && plan.every(p => p.game && p.rounds > 0), "today's play has five games");
     { let passed = 0; const wanted = () => $('#gateQ').textContent.match(/one|two|three|four|five|six|seven|eight|nine/g).map(w => NUM.indexOf(w)), key = n => $$('#gateOpts .chip')[n - 1].click();
@@ -452,8 +455,19 @@ async function selftest() {
     A(new Set(GAMES.map(g => g.id)).size === GAMES.length, 'game ids are unique');
     GROUPS.forEach(([g]) => A(GAMES.some(x => x.id === JUMP[g] && x.group === g), g + ' has no picture in the jump row'));
     GAMES.forEach(g => A(GROUPS.some(x => x[0] === g.group) && (!g.age || AGES.includes(g.age)) && (!g.from || g.from.length === 4 && g.from.every((v, k) => v >= 0 && v <= g.max && (!k || v >= g.from[k - 1]))), g.id + ' has a wrong shelf, age or starting level'));
+    GAMES.forEach(g => A(!g.max || g.id === 'breathe' || g.max - g.from[3] >= 4, g.id + ' leaves a five year old fewer than five levels'));   // Balloon breathing is for calming down, not for climbing
     for (const a of AGES) { S.age = a; const p = planToday(); A(p.length === 5 && p.every(x => (x.game.age || 2) <= a), "today's play suits age " + a); }
     S.age = 5; A(G('count', 5).lvl === 4 && startAt('nothing', 3) === 1 && startWords() === 14, 'an older child starts further on');
+    { const game = { id: 'count', name: 'Test', art: '', max: 5 }, g = G('count', 5), faces = () => { pickLevel(game); coach(null); return $$('.levels .lv').map(b => b.matches('.shut') ? '-' : b.matches('.warm') ? 'J' : $('b', b).textContent).join(''); };
+    const play = (n, slips) => { for (let k = 0; k < n; k++) result('count', slips, 5); };
+    A(faces() === '1-' && $('.lv.next b').textContent === '1', 'the level a child begins at is number 1, and the easier ones are not shown');
+    play(2, 2);
+    A(faces() === 'J1-' && $('.lv.next').matches('.warm') && levelOf(game, g.lvl) === 'warm-up', 'two hard rounds bring out one easier card, and the numbers stay');
+    play(3, 0);
+    A(faces() === '1-' && g.lvl === 4, 'three clean rounds on the easier card put it away');
+    play(6, 0);
+    A(faces() === '12' && G('count', 7).lvl === 6 && g.st[5] === 3, 'levels added by an update open for a child who had won every star');
+    S.open = true; A(faces() === 'JJJJ12', 'a grown-up who opens every level sees the easier ones too'); S.open = false; stage.innerHTML = ''; stage.className = ''; }
     S.age = 2; delete S.g.count; A(G('count', 5).lvl === 0 && !forAge({ age: 3 }) && forAge({}), 'a two year old starts at the beginning, without the games for older children');
     A(kidOf('nobody').age === 2 && KIDS.list.includes(KEY), 'each child has a record');
     Object.entries(THEMES).forEach(([k, t]) => A(new Set(t.items.map(x => x[0])).size === t.items.length, k + ' repeats a word'));

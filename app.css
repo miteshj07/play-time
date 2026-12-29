@@ -181,6 +181,7 @@ input:focus, select:focus { outline: none; border-color: var(--blue); }
 .lv { position: relative; flex: none; width: var(--s); height: calc(var(--s) * 1.18); border-radius: calc(var(--s) * .2); background: var(--paper); box-shadow: var(--lift); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6%; transform: rotate(var(--r, 0deg)); }
 .lv:active { transform: rotate(var(--r, 0deg)) translateY(3px) scale(.96); box-shadow: var(--down); }
 .lv b { font-size: calc(var(--s) * .52); font-weight: 700; line-height: 1; color: var(--num, var(--tomato)); }
+.lv.warm .jb { height: calc(var(--s) * .62); width: auto; }
 .stars { display: flex; gap: calc(var(--s) * .03); justify-content: center; }
 .star { width: calc(var(--s) * .22); }
 .star svg { display: block; width: 100%; fill: rgba(43, 35, 80, .14); }
@@ -208,6 +209,8 @@ input:focus, select:focus { outline: none; border-color: var(--blue); }
 .n6 { --c: 3; --s: min(26vw, 27vh); }
 .n8 { --c: 4; --s: min(22vw, 27vh); }
 .n12 { --c: 4; --s: min(22vw, 19vh); }
+.n7 { --c: 4; --s: min(22vw, 27vh); }
+.n9, .n10 { --c: 5; --s: min(17vw, 27vh); }
 .card { position: relative; width: var(--s); height: var(--s); background: var(--paper); border-radius: clamp(18px, 3vw, 32px); padding: 9%; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: var(--lift); }
 button.card:active { transform: translateY(3px) scale(1.02, .95); box-shadow: var(--down); }
 .card .blob { width: 80%; height: 80%; }
@@ -227,6 +230,7 @@ button.card:active { transform: translateY(3px) scale(1.02, .95); box-shadow: va
 .numeral { font-size: calc(var(--s) * .62); font-weight: 700; line-height: 1; color: var(--blue); }
 .no:not(.bal) { animation: shake .5s; }
 .card.flip .face { display: block; width: 100%; height: 100%; }
+.card.flip .face:not(:has(> .pic)) { display: grid; place-items: center; }
 .card.flip.down { background: var(--grape); }
 .card.flip.down .face { visibility: hidden; }
 .card.flip.down::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--s) * .5); font-weight: 700; color: rgba(255, 255, 255, .85); }
@@ -243,16 +247,25 @@ button.card:active { transform: translateY(3px) scale(1.02, .95); box-shadow: va
 .tower i:nth-child(4) { background: var(--leaf); }
 .tower i:nth-child(5) { background: var(--grape); }
 .bunch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4%; width: 100%; align-content: center; }
+.fit1 { display: block; aspect-ratio: 1; }
+.crowds { display: flex; align-items: center; justify-content: center; gap: 14px; width: min(94vw, 860px); }
+.crowds > b { font-size: min(9vw, 9vh); }
+.crowd { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; background: rgba(255, 252, 243, .7); border-radius: 24px; padding: 12px; }
+.crowd .pic { width: min(13vw, 12vh); height: min(13vw, 12vh); }
+.choices.low { --s: min(27vw, 25vh); }
 .bunch .pic { height: auto; aspect-ratio: 1; }
 
 /* a line of pictures: counting and patterns */
 .strip { display: flex; gap: 8px; align-items: center; justify-content: center; max-width: 96vw; background: rgba(255, 252, 243, .7); border-radius: 24px; padding: 10px 16px; }
 .strip > * { flex: 0 1 auto; width: min(14vw, 13vh); min-width: 0; height: auto; aspect-ratio: 1; display: grid; place-items: center; }   /* a long line shrinks to fit, it never runs off the screen */
 .strip .q { border: 4px dashed var(--grape); border-radius: 18px; background: #fff; font-size: min(6vw, 9vh); font-weight: 700; color: var(--grape2); }
+.strip > b { width: auto; aspect-ratio: auto; font-size: min(8vw, 9vh); }
 .strip .in { animation: pop .45s; }
 
 /* ---------- things to drag ---------- */
 .row { display: flex; gap: clamp(10px, 2vw, 24px); justify-content: center; align-items: center; }
+.row.five { flex-wrap: wrap; }
+@media (orientation: landscape) { .row.five { --p: min(16vw, 28vh); } }
 .hole, .piece { flex: none; width: var(--p); height: var(--p); }
 .hole { background: rgba(255, 255, 255, .55); border: 4px dashed rgba(43, 35, 80, .2); border-radius: 26px; padding: calc(var(--p) * .08); }
 .hole.filled { background: #fff; border: 4px solid var(--leaf); animation: pop .4s; }
@@ -281,6 +294,10 @@ button.card:active { transform: translateY(3px) scale(1.02, .95); box-shadow: va
 .eater > .jumbo { width: min(29vw, 36vh); }
 .plate { display: flex; gap: 6px; background: var(--paper); border-radius: 99px; padding: 8px 18px; box-shadow: var(--down); }
 .plate i { display: block; width: min(8vw, 10vh); height: min(8vw, 10vh); }
+.plate.many { flex-wrap: wrap; justify-content: center; max-width: 42vw; min-width: 24vw; min-height: calc(min(7vw, 8vh) + 16px); border-radius: 40px; }
+.plate.many i { width: min(7vw, 8vh); height: min(7vw, 8vh); }
+.plate.many i:empty { border-radius: 50%; background: rgba(43, 35, 80, .1); }
+.enough { --s: clamp(72px, 13vh, 110px); }
 .ghost { opacity: .22; filter: grayscale(1); }
 .pile { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-content: center; max-width: 46vw; }
 
@@ -295,6 +312,7 @@ button.card:active { transform: translateY(3px) scale(1.02, .95); box-shadow: va
 /* puzzle */
 .pboard { position: absolute; border-radius: 22px; background: rgba(255, 255, 255, .6); outline: 4px dashed rgba(43, 35, 80, .2); }
 .pboard .pic { opacity: .16; }
+.pboard.blind .pic { opacity: 0; }
 .pboard.done { background: #fff; outline: 5px solid var(--leaf); animation: pop .5s; }
 .pboard.done .pic { opacity: 1; }
 .ppiece { position: absolute; z-index: 2; border-radius: 12px; background-color: #fff; background-repeat: no-repeat; box-shadow: 0 0 0 3px #fff, 0 7px 0 rgba(43, 35, 80, .2); touch-action: none; cursor: grab; transition: transform .25s; }
@@ -432,8 +450,10 @@ div.form label { display: flex; flex-direction: column; gap: 6px; }
   .n6 { --c: 2; --s: min(38vw, 24vh); }
   .n8 { --c: 2; --s: min(38vw, 18vh, (100vh - 210px) / 4); }
   .n12 { --c: 3; --s: min(29vw, 17.5vh); }
+  .n7 { --c: 2; --s: min(38vw, 18vh, (100vh - 210px) / 4); }
+  .n9, .n10 { --c: 3; --s: min(29vw, 17.5vh); }
   #stage.feed { flex-direction: column; --p: min(20vw, 13vh); }
-  .pile { max-width: 92vw; }
+  .pile, .plate.many { max-width: 92vw; }
 }
 @media (max-width: 600px) {
   .pill span { display: none; }

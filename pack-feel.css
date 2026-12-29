@@ -11,6 +11,8 @@
 .fee-wide > :last-child { aspect-ratio: 2; }
 .fee-two { display: flex; align-items: center; width: 100%; height: 100%; }
 .fee-two .pic { width: 50%; }
+.fee-two .fee-over { flex: none; width: 50%; }   /* a thing crossed out, beside another picture */
+.fee-two .fee-over .pic { width: 100%; height: 100%; }
 .fee-fell { transform: rotate(158deg) scale(.86); }
 .fee-away { transform: translate(24%, -26%) rotate(24deg) scale(.56); }
 .fee-gone { opacity: .3; }
@@ -52,6 +54,7 @@
 .fee-slots { flex: none; display: flex; align-items: center; gap: 4px; }
 .fee-slots span { flex: none; width: min(19vh, 18vw); aspect-ratio: 1; display: grid; place-items: center; padding: 1vmin; border: 4px dashed rgba(43, 35, 80, .2); border-radius: 22px; background: rgba(255, 255, 255, .55); }
 .fee-slots span.on { background: #fff; border: 4px solid var(--leaf); animation: pop .4s; }
+.fee-slots span.fee-next { border: 4px solid var(--sun); background: #fff; }   /* the place to fill now */
 .fee-slots i { flex: none; border: 7px solid transparent; border-left: 10px solid rgba(43, 35, 80, .3); border-right: 0; }
 .card.fee-used { visibility: hidden; }
 
@@ -62,10 +65,15 @@
 .fee-friend { display: flex; align-items: center; justify-content: center; gap: 1vmin; height: min(28vh, 24vw); padding: 1vmin 2vmin; background: rgba(255, 252, 243, .72); border-radius: 26px; box-shadow: var(--down); }
 .fee-friend > * { flex: none; height: 100%; aspect-ratio: 1; display: grid; place-items: center; }
 .fee-friend > :last-child { height: 56%; }
+.fee-three .fee-friend { height: min(22vh, 16vw); }
+.fee-three .fee-friend > :last-child { height: 68%; }
+.fee-hush .fee-friend:not(.fee-told) > :last-child { visibility: hidden; }   /* told, and now remembered: it comes back after a wrong try */
 @media (orientation: portrait) {
   .fee-friend { flex-direction: column; width: 42vw; height: auto; }
+  .fee-three .fee-friend { width: 28vw; height: auto; }
   .fee-friend > * { width: 68%; height: auto; }
   .fee-friend > :last-child { width: 48%; height: auto; }
+  .fee-three .fee-friend > :last-child { width: 62%; height: auto; }
 }
 
 /* a phone turned on its side: the play area is little more than half the screen's height, so the scene and the cards under it are smaller, and six cards lie in one row */
@@ -76,6 +84,7 @@
   .choices.fee-low.n4 { --s: min(22vw, 32vh); }
   .choices.fee-low.n5 { --s: min(17vw, 32vh); }
   .choices.fee-low.n6 { --c: 6; --s: min(14vw, 32vh); }
+  .fee-three .fee-friend { height: 28vh; }
   .fee-slots span { width: 19vh; padding: 1px; border-width: 3px; }
   .fee-breath { --h: 44vh; }
 }

@@ -9,25 +9,28 @@
   const FRUIT = [['apple', 'apple', 'apples'], ['banana', 'banana', 'bananas'], ['mango', 'mango', 'mangoes'], ['orange', 'orange', 'oranges'], ['pear', 'pear', 'pears'], ['lemon', 'lemon', 'lemons'], ['strawberry', 'strawberry', 'strawberries']];
   const CLEAR = FRUIT.filter(f => 'apple banana orange pear'.includes(f[0]));   // four that cannot be mixed up at a glance, for catching in order
   const STEP = 200, GRACE = 3;                         // a fall moves every 200 ms; a fruit can still be caught for three more steps on its way to the grass
-  const catchGame = { id: 'catch', name: 'Catch', art: `<span class="mini3">${pic('apple')}${pic('basket')}</span>`, group: 'hands', max: 5, age: 3, from: [0, 0, 2, 3],
+  const catchGame = { id: 'catch', name: 'Catch', art: `<span class="mini3">${pic('apple')}${pic('basket')}</span>`, group: 'hands', max: 7, age: 3, from: [0, 0, 2, 3],
     skill: 'Moving a hand to a target',
     together: ['Roll a ball to each other across the floor and catch it with two hands.', 'Drop a scarf from high up and let your child catch it before it lands.', 'Hold out a bowl and let your child drop rolled-up socks into it. Then swap.'],
     async play(lvl) {
       const old = S.age >= 4;                            // letting something go by is asked only from four: a younger child gets a second kind of fruit to catch instead, and a third at the top
-      const n = lvl ? 5 : 3, steps = (lvl < 2 ? 4000 : 3000) / STEP, leafy = old && (lvl === 3 || lvl === 4), two = lvl >= 4, inOrder = old && lvl === 5, kinds = old || lvl < 3 ? 1 : lvl < 5 ? 2 : 3;
+      const n = lvl ? 5 : 3, steps = (lvl < 2 ? 4000 : 3000) / STEP, leafy = old && (lvl === 3 || lvl === 4), two = lvl >= 4, inOrder = old && lvl === 5, kinds = lvl > 6 && !old ? 4 : lvl > 5 ? 3 : old || lvl < 3 ? 1 : lvl < 5 ? 2 : 3;
+      const not = old && lvl > 5, windy = !old && lvl > 5;   // the two top levels: every fruit but one kind, and at the last a new kind to leave half way. Under four, the wind moves the fruit instead
       const w = stage.clientWidth, h = stage.clientHeight, cw = w / n;
       const size = Math.round(clamp(Math.min(cw * .78, h * .16), 44, 108)), bs = Math.round(clamp(Math.min(cw * .92, h * .2), 64, 136));
       const ch = Math.round(clamp(h * .13, 54, 88)), y0 = ch - size * .35, yB = h - bs - Math.max(44, h * .1), yL = yB - size * .5, yG = h - size - 4;
       const field = el('div', 'hnd-sky fit', `<div class="hnd-canopy" style="height:${ch}px;--n:${n}"></div><div class="hnd-grass"></div>`);
       const basket = el('div', 'hnd-basket', pic('basket')); basket.style.cssText = `width:${bs}px;height:${bs}px;top:${yB}px`;
       const spots = Array.from({ length: n }, (_, c) => { const s = el('div', 'hnd-spot'); s.style.cssText = `left:${c * cw}px;top:${yB}px;width:${cw}px;height:${bs}px`; field.append(s); return s; });
-      const fruit = fresh(FRUIT, 'catch'), crop = [fruit, ...shuffle(FRUIT.filter(f => f !== fruit))].slice(0, kinds), leaf = 'apple strawberry orange mango'.includes(fruit[0]) ? 'leaf' : 'fallenleaf';   // green leaves with red and orange fruit, brown ones with yellow: never alike
-      const seq = inOrder ? [0, 1, 2].flatMap(() => shuffle(CLEAR).slice(0, 2)) : Array.from({ length: 5 }, (_, k) => crop[k % kinds]), need = seq.length;
-      const tally = el('div', 'hnd-tally', seq.map((f, k) => `<i${inOrder && k % 2 ? ' class="hnd-gap"' : ''}>${pic(f[0], 'hnd-ghost')}</i>`).join(''));
+      const fruit = fresh(FRUIT, 'catch'), four = shuffle(CLEAR); let crop = lvl > 5 ? four.slice(0, kinds) : [fruit, ...shuffle(FRUIT.filter(f => f !== fruit))].slice(0, kinds), leave = four[3];
+      const leaf = 'apple strawberry orange mango'.includes(fruit[0]) ? 'leaf' : 'fallenleaf';   // green leaves with red and orange fruit, brown ones with yellow: never alike
+      const later = [four[3], four[1], four[2]];         // the kinds to catch once the one to leave has changed
+      const seq = inOrder ? [0, 1, 2].flatMap(() => shuffle(CLEAR).slice(0, 2)) : not ? [...crop, ...(lvl > 6 ? later : crop)] : Array.from({ length: 5 }, (_, k) => crop[k % kinds]), need = seq.length;
+      const tally = el('div', 'hnd-tally', seq.map((f, k) => `<i${inOrder && k % 2 || not && k === 2 ? ' class="hnd-gap"' : ''}>${pic(f[0], 'hnd-ghost')}</i>`).join(''));
       tally.style.setProperty('--t', Math.round(clamp(ch * .5, 26, 44)) + 'px');
       field.append(basket, tally); stage.append(field);
       const air = new Set(); let col = -1, got = 0, drops = 0, misses = 0, slips = 0, over = false, pause = false, lastOther = true;
-      const want = () => seq[got], other = () => leafy ? [leaf, 'leaf', 'leaves'] : inOrder ? seq[got ^ 1] : null;
+      const want = () => seq[got], other = () => leafy ? [leaf, 'leaf', 'leaves'] : inOrder ? seq[got ^ 1] : not ? leave : null;
       const wanted = kind => kinds > 1 ? crop.includes(kind) : kind === want();
       const mark = () => air.forEach(f => f.toggleAttribute('data-ok', wanted(f.kind)));
       const setCol = c => { if (c === col) return; col = c; field.dataset.col = c; basket.style.transform = `translateX(${c * cw + (cw - bs) / 2}px)`; };
@@ -36,17 +39,20 @@
       field.addEventListener('pointerdown', toCol);
       field.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons) toCol(e); });
       setCol(n >> 1);
-      const told = () => inOrder ? `First the ${seq[got][1]}. Then the ${seq[got + 1][1]}.` : leafy ? `Catch the ${fruit[2]}. Let the leaves go by.` : kinds > 2 ? 'Catch all the fruit!' : kinds > 1 ? `Catch the ${fruit[2]} and the ${crop[1][2]}!` : `Catch the ${fruit[2]}!`;
+      const told = () => not ? `${got ? 'Now catch' : 'Catch'} the fruit, but not the ${leave[2]}.` : windy ? 'Catch all the fruit! The wind will blow it.' : inOrder ? `First the ${seq[got][1]}. Then the ${seq[got + 1][1]}.` : leafy ? `Catch the ${fruit[2]}. Let the leaves go by.` : kinds > 2 ? 'Catch all the fruit!' : kinds > 1 ? `Catch the ${fruit[2]} and the ${crop[1][2]}!` : `Catch the ${fruit[2]}!`;
 
       async function drop(kind, c) {
+        const x0 = c * cw + (cw - size) / 2; let blown = 0;
+        const to = windy ? pick([c - 1, c + 1].filter(x => x >= 0 && x < n)) : c;   // the wind takes it to the next column, early enough to follow
         const f = el('div', 'hnd-fall', pic(kind[0])); f.kind = kind; f.dataset.col = c; f.at = 0;
-        f.style.cssText = `width:${size}px;height:${size}px;left:${c * cw + (cw - size) / 2}px;top:${y0}px`;
+        f.style.cssText = `width:${size}px;height:${size}px;left:${x0}px;top:${y0}px`;
         field.append(f); air.add(f); mark();
-        if (wanted(kind) && misses >= 2) showHand({ tap: spots[c] });   // missed twice: the hand shows where the basket should go
+        if (wanted(kind) && misses >= 2) showHand({ tap: spots[to] });   // missed twice: the hand shows where the basket should go
         let y = 0, hit = false;
         for (let k = 1; k <= steps + GRACE && !hit; k++) {
           y = k <= steps ? (yL - y0) * k / steps : yL - y0 + (yG - yL) * (k - steps) / GRACE;
-          f.style.transform = `translateY(${y}px)`; f.at = k;
+          if (c !== to && k * 3 >= steps) { blown = (to - c) * cw; c = to; f.dataset.col = c; }
+          f.style.transform = `translate(${blown}px, ${y}px)`; f.at = k;
           await wait(STEP);
           if (f.gone) return;
           hit = k >= steps && col === c && (k === steps || wanted(kind));   // a leaf counts only as it passes the basket; a fruit can still be scooped up on its way down
@@ -54,15 +60,16 @@
         air.delete(f); f.dataset.done = 1;
         const good = wanted(kind);
         if (hit && good) {
-          f.style.transform = `translateY(${yB - y0 + bs * .2}px) scale(.4)`; f.classList.add('hnd-out');
+          f.style.transform = `translate(${blown}px, ${yB - y0 + bs * .2}px) scale(.4)`; f.classList.add('hnd-out');
           tally.children[got].innerHTML = pic(kind[0]); got++; sfx.drop(); burst(basket);
           if (got === need) { over = true; clearAir(); }   // the round is won: whatever is still falling goes, so nothing more can land in the basket
+          else if (not && lvl > 6 && got === 3) { pause = true; clearAir(); crop = later; leave = four[0]; await ask(told()); pause = false; }   // the rule turns round: the kind that was left is now caught
           else if (kinds < 2 && !inOrder) say(cap(NUM[got]) + '!');
           else if (kinds > 1 || got % 2) { say(cap(kind[1]) + '!'); mark(); }
           else { pause = true; clearAir(); await say(`${cap(seq[got - 2][1])}, then ${kind[1]}!`); mark(); await ask(told()); pause = false; }
         } else if (hit) {                                // a leaf, or a fruit out of turn: a kind word, and it tumbles out again
           slips++; field.dataset.slips = slips; sfx.bad(); wobble(basket.firstChild); f.classList.add('hnd-out');
-          sayGently(leafy ? `That is a leaf. Catch the ${fruit[2]}!` : `That is the ${kind[1]}. ${got % 2 ? 'Then' : 'First'} the ${want()[1]}.`);
+          sayGently(not ? `That is ${an(kind[1])}. Let the ${leave[2]} go by.` : leafy ? `That is a leaf. Catch the ${fruit[2]}!` : `That is the ${kind[1]}. ${got % 2 ? 'Then' : 'First'} the ${want()[1]}.`);
           if (slips >= 2) field.classList.add('hnd-show');
         } else {
           if (good) { misses++; note(196, 0, .18, 'sine', .1); }
@@ -71,18 +78,18 @@
         await wait(350); f.remove();
       }
       const next = () => {                               // what falls next, and where: never where the basket is waiting, never on top of another
-        const o = other(), kind = kinds > 1 ? crop[drops++ % kinds] : o && !lastOther && Math.random() < .45 ? o : want(); lastOther = kind === o;   // the kinds to catch take turns, so every one comes
+        const o = other(), kind = o && !lastOther && Math.random() < .45 ? o : kinds > 1 ? crop[drops++ % kinds] : want(); lastOther = kind === o;   // the kinds to catch take turns, so every one comes
         const taken = [...air].map(f => +f.dataset.col), free = [...Array(n).keys()].filter(c => c !== col && !taken.includes(c));
         return [kind, pick(free.length ? free : [...Array(n).keys()].filter(c => !taken.includes(c)))];
       };
       coach(() => { const f = [...air].filter(x => x.hasAttribute('data-ok')).sort((a, b) => b.at - a.at)[0]; return f && +f.dataset.col !== col && { tap: spots[f.dataset.col] }; }, novice, 6000);
-      if (inOrder) await ask(told()); else ask(told());
+      if (inOrder || not) await ask(told()); else ask(told());
       while (!over) {
         if (!pause) { const d = drop(...next()); if (!two) await d; }
         if (!over) await wait(two ? 2000 : 500);
       }
       clearAir(); await wait(300); sfx.win();
-      await say(inOrder ? 'You caught them in order! Well done!' : kinds > 2 ? 'You caught all the fruit! Well done!' : kinds > 1 ? `${cap(fruit[2])} and ${crop[1][2]}! Well done!` : `${cap(NUM[need])} ${fruit[2]}! Well done!`);
+      await say(not ? 'You caught the right fruit! Well done!' : inOrder ? 'You caught them in order! Well done!' : kinds > 2 ? 'You caught all the fruit! Well done!' : kinds > 1 ? `${cap(fruit[2])} and ${crop[1][2]}! Well done!` : `${cap(NUM[need])} ${fruit[2]}! Well done!`);
       /* One fruit on the grass is part of the game. A leaf in the basket gets a kind word and never makes a hard round; but a round with more than one is not a clean one,
          or catching everything that falls would earn the star for letting go. */
       return { mistakes: Math.min(3, Math.max(0, misses - 1) + (slips > 1 ? 1 : 0)) };
@@ -94,6 +101,7 @@
   const CLOUD = '<svg viewBox="0 -6 170 96" aria-hidden="true"><path d="M30 78a26 26 0 0 1-2-52 36 36 0 0 1 66-10 30 30 0 0 1 46 22 20 20 0 0 1 2 40z" fill="#FFFDF7"/></svg>';
   /* When the child must say who it is from a part, the pictures to choose from come from different families of colour, so any part that shows tells them apart. */
   const KIN = ['dog cat lion tiger bear horse monkey giraffe camel chick fox owl deer goat', 'fish whale dolphin', 'turtle snake crocodile', 'pig flamingo ladybird crab', 'elephant mouse koala', 'zebra cow panda penguin'].map(s => s.split(' '));
+  const HERD = 'dog cat giraffe camel deer goat'.split(' ');   // all walk on four legs and are coloured alike: a patch of colour does not say which, so the head, the tail or the horns must be found
   /* Every finger that is down rubs (a mouse rubs while its button is held). on(from, to): two points, each 0 to 1 across and down the node. */
   function rub(node, on) {
     const last = new Map(), at = e => { const r = node.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
@@ -105,21 +113,22 @@
     });
     for (const k of ['pointerup', 'pointercancel']) node.addEventListener(k, e => last.delete(e.pointerId));
   }
-  const wipeGame = { id: 'wipe', name: 'Rub and find', art: pic('cloud'), group: 'hands', max: 5, age: 2, from: [0, 1, 2, 3],
+  const wipeGame = { id: 'wipe', name: 'Rub and find', art: pic('cloud'), group: 'hands', max: 7, age: 2, from: [0, 1, 2, 3],
     skill: 'Sweeping a finger across',
     together: ['Let your child wipe the table with a damp cloth, in big sweeps from side to side.', 'Hide a toy under a cloth and ask "Who is hiding?" before your child pulls the cloth away.', 'Draw on a steamy mirror with a finger, then rub it clean together.'],
     async play(lvl) {
-      const n = lvl - 1;                                 // from level 3 the child says who it is: from two, three, then four pictures
+      const n = Math.min(lvl - 1, 4);                    // from level 3 the child says who it is: from two, three, then four pictures
       const one = () => hidden(lvl, n);
       return { mistakes: Math.min(3, n > 1 ? await asks(n, one) : await one()) };   // with two or three to choose from, more than one is found in a round, so a guess cannot earn the star
     } };
-  /* One hidden picture: rub, and from level 3 say who it is. Gives back the number of wrong picks. */
+  /* One hidden picture: rub, and from level 3 say who it is. At level 6 the pictures to choose from are alike; at level 7 three animals hide and the child finds the one that does not. Gives back the number of wrong picks. */
   async function hidden(lvl, n) {
     const w = stage.clientWidth, h = stage.clientHeight, land = w > h;
-    const kin = shuffle(KIN), id = n > 1 ? fresh(kin[0], 'wipe') : fresh(THEMES.animals.items, 'wipe')[0], word = WORD[id];
+    const kin = shuffle(KIN), alike = lvl === 6, trio = lvl === 7, id = alike ? fresh(HERD, 'wipe') : n > 1 ? fresh(kin[0], 'wipe') : fresh(THEMES.animals.items, 'wipe')[0], word = WORD[id];
+    const others = alike ? shuffle(HERD.filter(x => x !== id)).slice(0, n - 1) : kin.slice(1, n).map(f => pick(f));
     const P = Math.floor(n > 1 ? (land ? Math.min(h - 64, w * .46) : Math.min(w - 24, h * .44)) : Math.min(w - 24, h - 64, 600));   // clear of the bottom edge
     const low = land ? '' : ';margin-bottom:34px';        // on a tall page the pictures to choose from are at the bottom: they keep clear of the edge too
-    const panel = el('div', 'hnd-hide fit', pic(id)), room = el('div', 'hnd-room'); panel.style.width = panel.style.height = P + 'px';
+    const panel = el('div', 'hnd-hide fit' + (trio ? ' hnd-trio' : ''), trio ? others.map(o => pic(o)).join('') : pic(id)), room = el('div', 'hnd-room'); panel.style.width = panel.style.height = P + 'px';
     stage.append(panel);
     let best = [1, 0, 1];                              // the pictures to choose from: as many across as gives the biggest cards in the room beside (or under) the hidden one
     if (n > 1) {
@@ -129,7 +138,7 @@
       if (land) stage.classList.add('hnd-row');
       stage.append(room);
     }
-    ask('Who is hiding? Rub the clouds away.');
+    ask(trio ? 'Three animals are hiding. Rub the clouds away.' : 'Who is hiding? Rub the clouds away.');
     let lift = () => {};
     if (lvl < 2) {                                     // big cloud tiles: any touch clears one, and a sweep clears every tile it crosses
       const g = lvl + 3; let left = g * g;
@@ -145,9 +154,10 @@
     } else {
       /* Fog, kept as a grid of small cells. From level 3 only so much can be clear at one time: as new cells open the oldest mist over again,
          so every part of the picture can be looked at, a half, a quarter or a ninth at a time. */
-      const G = 12, N = G * G, part = [1, .5, .25, 1 / 9][lvl - 2], d = window.devicePixelRatio || 1, u = P * d / G;
+      const G = 12, N = G * G, part = [1, .5, .25, 1 / 9][Math.min(lvl, 5) - 2], d = window.devicePixelRatio || 1, u = P * d / G;
       const c = el('canvas'); c.width = c.height = P * d; panel.append(c);
       const x = c.getContext('2d'), open = [], seen = new Set(); let opened = 0;
+      const near = (a, b) => [...seen].filter(i => i % G >= a && i % G < a + 5 && (i / G | 0) >= b && (i / G | 0) < b + 5).length >= 15;   // most of one of three hiding animals has been looked at (each is about five cells across)
       const draw = () => {
         x.globalCompositeOperation = 'source-over'; x.fillStyle = '#B7CBE9'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = 'rgba(255,255,255,.5)';
         for (let k = 1; k < 15; k++) { x.beginPath(); x.arc(k * .7549 % 1 * c.width, k * .5698 % 1 * c.width, (.1 + k % 3 * .03) * c.width, 0, 7); x.fill(); }   // puffs of cloud, spread evenly
@@ -164,12 +174,12 @@
       };
       lift = () => c.classList.add('hnd-lift');
       draw();
-      coach(() => { const r = panel.getBoundingClientRect(), q = (a, b) => ({ x: r.left + r.width * a, y: r.top + r.height * b }); return { path: [q(.2, .3), q(.8, .38), q(.2, .56), q(.8, .64)] }; }, novice);
+      coach(() => { const r = panel.getBoundingClientRect(), q = (a, b) => ({ x: r.left + r.width * a, y: r.top + r.height * b }); return { path: trio ? [q(.15, .25), q(.85, .25), q(.3, .75), q(.7, .75)] : [q(.2, .3), q(.8, .38), q(.2, .56), q(.8, .64)] }; }, novice);
       await live(new Promise(res => rub(panel, (a, b) => {
         const far = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * G * 2) || 1;
         for (let k = 1; k <= far; k++) dab(a.x + (b.x - a.x) * k / far, a.y + (b.y - a.y) * k / far);
         draw();
-        if (n > 1 ? seen.size >= N * Math.max(part, .3) : open.length >= N * .6) res();   // most is clear: the rest fades. Or enough has been seen to say who it is
+        if (trio ? near(1, 1) && near(6, 1) && near(4, 6) : n > 1 ? seen.size >= N * Math.max(part, .3) : open.length >= N * .6) res();   // most is clear: the rest fades. Or enough has been seen to say who it is
       })));
     }
     if (n < 2) {
@@ -177,9 +187,9 @@
       await say(`${cap(an(word))}! The ${word} was hiding.`);
       return 0;
     }
-    const items = shuffle([{ html: pic(id), ok: true }, ...kin.slice(1, n).map(f => pick(f)).map(o => ({ html: pic(o), wrong: `That is the ${WORD[o]}.` }))]);
+    const items = shuffle([{ html: pic(id), ok: true }, ...others.map(o => ({ html: pic(o), wrong: trio ? `The ${WORD[o]} is hiding.` : `That is the ${WORD[o]}.` }))]);
     room.remove();
-    const picked = choose({ prompt: 'Who is hiding?', praise: `Yes! The ${word}!`, items });
+    const picked = choose({ prompt: trio ? 'Who is not hiding?' : 'Who is hiding?', praise: trio ? `Yes! The ${word} is not hiding!` : `Yes! The ${word}!`, items });
     const row = $('.choices', stage), right = $$('.card', row)[items.findIndex(i => i.ok)];
     row.style.cssText = `--c:${best[0]};--s:${best[1]}px;gap:16px${low}`;
     right.dataset.ok = 1; right.addEventListener('pointerdown', () => { if (right.classList.contains('yes')) lift(); });
@@ -260,30 +270,31 @@
       ['apples', '<circle cx="62" cy="70" r="11"/><circle cx="104" cy="54" r="11"/><circle cx="118" cy="96" r="11"/>', [[62, 70], [104, 54], [118, 96]], '#F0483E']] },
   ];
   const those = n => /s$/.test(n) && n !== 'grass';       // "Those are the wheels." but "That is the grass."
-  const paintGame = { id: 'paint', name: 'Colour in', art: pic('paintbrush'), group: 'hands', max: 5, age: 2, from: [0, 0, 2, 3],
+  const paintGame = { id: 'paint', name: 'Colour in', art: pic('paintbrush'), group: 'hands', max: 7, age: 2, from: [0, 0, 2, 3],
     skill: 'Colouring inside shapes',
     together: ['Colour a picture together with crayons and name each colour as you pick it up.', 'Draw a big circle on paper and ask your child to colour inside it.', 'Give your child a brush and a cup of plain water to paint a wall or the floor outside.'],
     async play(lvl) {
-      const art = fresh(ART, 'paint'), w = stage.clientWidth, h = stage.clientHeight, land = w > h, cols = land && h >= 420 ? 2 : 3, rows = 6 / cols;
+      const few = lvl === 0 || lvl === 7, own = lvl === 4 || lvl === 5 || lvl === 7;   // few: only the three big parts are left to colour. own: each part has a colour of its own. The kite has too few parts with a name for the top levels
+      const art = fresh(lvl > 5 ? ART.filter(a => a.name !== 'kite') : ART, 'paint'), w = stage.clientWidth, h = stage.clientHeight, land = w > h, cols = land && h >= 420 ? 2 : 3, rows = 6 / cols;
       let sw = clamp(Math.floor(land ? (h - 64 - (rows - 1) * 12) / rows : Math.min(w, h) * .15), 64, 100);
       const side = Math.floor(land ? Math.min(h - 64, w - 68 - cols * sw - (cols - 1) * 12) : Math.min(w - 24, h - 104 - 2 * sw));
       if (!land) sw = clamp(Math.floor(Math.min((h - side - 100) / 2, (w - 48) / 3)), sw, 100);   // on a tall page the colours take the room that is left
-      const parts = art.parts.map(([n, d, at, first]) => ({ n, d, at, first, open: lvl > 0 || first === 1 })).filter(p => lvl > 0 || p.first !== 0);
+      const parts = art.parts.map(([n, d, at, first]) => ({ n, d, at, first, open: !few || first === 1 })).filter(p => !few || p.first !== 0);
       const toFill = parts.filter(p => p.open), hues = shuffle(INKS);
-      if (lvl >= 4) toFill.forEach((p, i) => { p.want = hues[i % 6]; });   // each part asks for its own colour: shown as a dot, then as a numeral
-      const mark = p => !p.want ? '' : p.at.map(([x, y]) => `<g class="hnd-mark"><circle cx="${x}" cy="${y}" r="8.5" fill="#fff" stroke-width="1.5"/>${lvl === 4 ? `<circle cx="${x}" cy="${y}" r="5.5" fill="${INK[p.want]}" stroke="none"/>`
+      if (own) toFill.forEach((p, i) => { p.want = hues[i % 6]; });   // each part asks for its own colour: shown as a dot, then as a numeral, then only for a moment at the start
+      const mark = p => !p.want || lvl === 7 ? '' : p.at.map(([x, y]) => `<g class="hnd-mark"><circle cx="${x}" cy="${y}" r="8.5" fill="#fff" stroke-width="1.5"/>${lvl === 4 ? `<circle cx="${x}" cy="${y}" r="5.5" fill="${INK[p.want]}" stroke="none"/>`
         : `<text x="${x}" y="${y + 4.6}" text-anchor="middle" font-size="13" font-weight="700" fill="#2B2350" stroke="none">${INKS.indexOf(p.want) + 1}</text>`}</g>`).join('');
       const box = el('div', 'hnd-paint fit' + (land ? '' : ' hnd-tall')), pal = el('div', 'hnd-pal');
       const card = el('div', 'hnd-card', `<svg viewBox="0 0 200 200" stroke="#2B2350" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${parts.map((p, i) => `<g data-r="${i}" fill="${p.open ? '#fff' : p.first}">${p.d}${mark(p)}</g>`).join('')}<g class="hnd-deco" fill="none">${art.extra || ''}</g></svg>`);
       card.style.width = card.style.height = side + 'px'; pal.style.cssText = `--c:${cols};--sw:${sw}px`;
       parts.forEach((p, i) => { p.g = $(`[data-r="${i}"]`, card); });
-      let ink = '', mistakes = 0, openAt = 0, hinting = false, asking = false, job = null, over = false, done;
+      let ink = '', mistakes = 0, openAt = 0, hinting = false, asking = false, job = null, over = false, looking = false, done;
       const sws = {}, setInk = c => { ink = c; INKS.forEach(k => sws[k].classList.toggle('hnd-on', k === c)); };
       const point = p => { const r = $('svg', card).getBoundingClientRect(); return { x: r.left + p.at[0][0] / 200 * r.width, y: r.top + p.at[0][1] / 200 * r.height }; };
       /* What is under a point: [the part, whether the shape touched is a small one]. A small shape is caught by a touch a little way outside it as well. */
       const R = Math.max(14, side * .04), small = clamp(side * .18, 64, 96), ring = [[0, 0], ...Array.from({ length: 8 }, (_, k) => [R * Math.cos(k * Math.PI / 4), R * Math.sin(k * Math.PI / 4)])];
       const under = (x, y) => { const n = document.elementFromPoint(x, y), g = n && card.contains(n) && n.closest('[data-r]'), b = g && n.getBoundingClientRect(); return g ? [parts[g.dataset.r], Math.min(b.width, b.height) < small] : []; };
-      const right = p => p && p.open && !p.lock && (job ? p === job.p : !p.want || p.want === ink);
+      const right = p => p && p.open && !p.lock && (job ? job.todo.some(t => t.p === p) : !p.want || p.want === ink);
       const slip = (words, p, c) => {                    // a kind word; after two slips on the same part, the part and its colour glow and the hand shows the way
         mistakes++; box.dataset.slips = mistakes; hinting = true; openAt = Date.now() + 500; sfx.bad(); wobble(card);
         say(words).then(() => { hinting = false; });
@@ -291,19 +302,20 @@
       };
       const touch = p => {
         if (over || Date.now() < openAt) return;
-        if (!p || !p.open || p.lock) return sfx.tap();
+        if (looking || !p || !p.open || p.lock) return sfx.tap();
         if ((job || p.want) && asking) return sfx.tap();   // under four, touches made while Jumbo is still asking are play, not answers
-        if (job && (p !== job.p || ink !== job.c)) {
-          if (!hinting) slip(`${p !== job.p ? `${those(p.n) ? 'Those are' : 'That is'} the ${p.n || art.name}.` : `That is ${ink}.`} ${job.say}`, job.p, job.c);
+        const task = job && (job.todo.find(t => t.p === p) || job.todo[0]);
+        if (job && (p !== task.p || ink !== task.c)) {
+          if (!hinting) slip(`${p !== task.p ? `${those(p.n) ? 'Those are' : 'That is'} the ${p.n || art.name}.` : `That is ${ink}.`} ${job.say}`, task.p, task.c);
           return;
         }
         if (p.want && ink !== p.want) {
-          if (!hinting) slip(lvl === 4 ? `That is ${ink}. This part is ${p.want}.` : `That is number ${NUM[INKS.indexOf(ink) + 1]}. This part is number ${NUM[INKS.indexOf(p.want) + 1]}.`, p, p.want);
+          if (!hinting) slip(lvl === 7 ? (p.miss ? `The ${p.n || art.name} ${those(p.n) ? 'were' : 'was'} ${p.want}.` : `That is ${ink}. Try another colour.`) : lvl === 4 ? `That is ${ink}. This part is ${p.want}.` : `That is number ${NUM[INKS.indexOf(ink) + 1]}. This part is number ${NUM[INKS.indexOf(p.want) + 1]}.`, p, p.want);
           return;
         }
         p.c = ink; p.g.setAttribute('fill', INK[ink]); p.g.classList.remove('hnd-glow'); sws[ink].classList.remove('hnd-glow'); $$('.hnd-mark', p.g).forEach(m => m.remove()); sfx.drop();
         if (job || p.want) p.lock = true;
-        if (job) return job.done();
+        if (job) { job.todo = job.todo.filter(t => t !== task); if (!job.todo.length) job.done(); return; }
         if (toFill.every(x => x.c)) { over = true; done(); }
       };
       INKS.forEach((c, k) => {
@@ -314,24 +326,28 @@
         pal.append(b);
       });
       card.addEventListener('pointerdown', e => {          // a touch just outside the part that is asked for (or, in free colouring, just outside a small part with no colour yet) counts for it
-        const strict = job || lvl >= 4, good = ([p, tiny]) => right(p) && (strict || tiny && !p.c), [hit, ...near] = ring.map(([dx, dy]) => under(e.clientX + dx, e.clientY + dy));
+        const strict = job || own, good = ([p, tiny]) => right(p) && (strict || tiny && !p.c), [hit, ...near] = ring.map(([dx, dy]) => under(e.clientX + dx, e.clientY + dy));
         touch((good(hit) ? hit : near.find(good) || hit)[0]);
       });
-      const next = () => {                               // the next right move, for the pointing hand (and the test player)
-        const p = job ? job.p : toFill.find(x => !x.c); if (!p || over) return null;
-        const c = job ? job.c : p.want || INKS.find(k => !toFill.some(x => x.c === k)) || ink;   // free colouring: the hand suggests a colour not used yet
+      const next = (k = 0) => {                          // the next right move, for the pointing hand (and the test player, which may start with the second of two)
+        const t = job && (job.todo[k] || job.todo[0]), p = job ? t.p : toFill.find(x => !x.c); if (!p || over || looking) return null;
+        const c = job ? t.c : p.want || INKS.find(k => !toFill.some(x => x.c === k)) || ink;   // free colouring: the hand suggests a colour not used yet
         return { sw: sws[c], at: point(p), strict: !!(job || p.want) };
       };
       box.next = next; box.append(card, pal); stage.append(box); setInk(pick(INKS));
       const finished = live(new Promise(res => { done = res; })), tell = async t => { asking = S.age < 4; await ask(t); asking = false; };
-      coach(() => { const m = next(); return m && { path: [m.sw, m.at] }; }, novice);
-      const jobs = lvl === 2 || lvl === 3 ? shuffle(toFill.filter(p => p.n)).slice(0, lvl === 2 ? 1 : 3) : [], used = [];
-      for (const p of jobs) {                              // "Colour the roof red.": always a colour that is not the one in hand, so a colour must be chosen first
-        const c = pick(INKS.filter(k => k !== ink && !used.includes(k))); used.push(c);
-        await live(new Promise(res => { job = { p, c, say: `Colour the ${p.n} ${c}.`, done: res }; tell(job.say); }));
+      coach(() => { const m = next(); return m && { path: [m.sw, m.at] }; }, novice, lvl === 7 ? 12000 : 7000);
+      const each = lvl === 6 ? 2 : 1, jobs = lvl === 2 || lvl === 3 || lvl === 6 ? shuffle(toFill.filter(p => p.n)).slice(0, [1, 3, 0, 0, 4][lvl - 2]) : [], used = [];
+      for (let k = 0; k < jobs.length; k += each) {      // "Colour the roof red.": always a colour that is not the one in hand, so a colour must be chosen first
+        const todo = jobs.slice(k, k + each).map(p => { const c = pick(INKS.filter(x => x !== ink && !used.includes(x))); used.push(c); return { p, c }; });   // at level 6 two parts in one sentence, done in either order
+        await live(new Promise(res => { job = { todo, say: `Colour ${todo.map(t => `the ${t.p.n} ${t.c}`).join(' and ')}.`, done: res }; tell(job.say); }));
         job = null;
       }
-      tell(jobs.length ? 'Now colour the rest.' : lvl === 4 ? 'Look at the dots. Colour each part.' : lvl === 5 ? 'Look at the numbers. Colour each part.' : `Colour the ${art.name}.`);
+      if (lvl === 7) {                                    // the finished picture is shown for a moment, then its colours go: the child puts them back from memory
+        const show = on => toFill.forEach(p => p.g.setAttribute('fill', on ? INK[p.want] : '#fff'));
+        looking = true; show(true); await ask('Look at the colours. Remember them.'); await wait(4000); show(false); sfx.tap(); looking = false;
+      }
+      tell(lvl === 7 ? 'Colour it the same again.' : jobs.length ? 'Now colour the rest.' : lvl === 4 ? 'Look at the dots. Colour each part.' : lvl === 5 ? 'Look at the numbers. Colour each part.' : `Colour the ${art.name}.`);
       await finished;
       coach(null); await wait(500); sfx.win(); burst(card);
       await say(`What a lovely ${art.name}!`);
@@ -343,48 +359,50 @@
   const RIDES = 'car bus cycle auto taxi police tractor ambulance fireengine scooter suv lorry'.split(' ');
   const PAINT = { car: 'red', suv: 'blue', taxi: 'yellow', tractor: 'green' };   // the vehicles that are plainly one colour
   const SIZES = [['bus', 'lorry', 'fireengine'], ['car', 'suv', 'taxi', 'auto', 'police'], ['cycle', 'scooter', 'bike']];   // long ones, middling ones, small ones
-  const parkGame = { id: 'park', name: 'Park it', art: pic('taxi'), group: 'hands', max: 5, age: 2, from: [0, 1, 2, 3],
+  const parkGame = { id: 'park', name: 'Park it', art: pic('taxi'), group: 'hands', max: 7, age: 2, from: [0, 1, 2, 3],
     skill: 'Dragging to a place',
     together: ['Draw parking bays on paper and park toy cars in them, one car in each bay.', 'When you park, let your child spot the space where your car, scooter or cycle will go.', 'Put the shoes away together: each pair goes back in its own place.'],
     async play(lvl) {
-      const w = stage.clientWidth, h = stage.clientHeight, side = lvl === 5 && w > h, called = c => c.name || (c.id === 'suv' ? 'car' : WORD[c.id]);
+      const like = lvl > 5 ? lvl - 2 : lvl;               // the two top levels use the parks of levels 4 and 5 again, with a harder sentence: 'not' at 6, two at once at 7
+      const w = stage.clientWidth, h = stage.clientHeight, side = like === 5 && w > h, called = c => c.name || (c.id === 'suv' ? 'car' : WORD[c.id]);
       /* Each vehicle has a home bay from level 2 (by colour, by size, by number, by its neighbour); before that any bay will do. */
       const homes = shuffle([0, 1, 2]), marks = shuffle(['bus', 'tractor', 'lorry', 'ambulance', 'fireengine']);
       const ids = [[fresh(['car', 'taxi', 'bus', 'tractor', 'suv', 'auto'], 'park')], shuffle(RIDES).slice(0, 3), shuffle(Object.keys(PAINT)).slice(0, 3), SIZES.map(pick),
-        shuffle(['bus', 'car', 'tractor', 'cycle', 'lorry', 'ambulance', 'fireengine']).slice(0, 3), [...shuffle(['car', 'suv']), 'cycle']][lvl];   // at the top the two cars come first, so the colour word matters
-      const cars = ids.map((id, k) => ({ id, f: lvl === 3 ? [1.35, 1, .7][k] : lvl ? 1 : 1.3, home: lvl < 2 ? null : homes[k], name: lvl === 5 && PAINT[id] && PAINT[id] + ' car' }));
+        shuffle(['bus', 'car', 'tractor', 'cycle', 'lorry', 'ambulance', 'fireengine']).slice(0, 3), [...shuffle(['car', 'suv']), 'cycle']][like];   // at the top the two cars come first, so the colour word matters
+      const cars = ids.map((id, k) => ({ id, f: lvl === 3 ? [1.35, 1, .7][k] : lvl ? 1 : 1.3, home: lvl < 2 ? null : homes[k], name: like === 5 && PAINT[id] && PAINT[id] + ' car' }));
       const bays = cars.map((_, i) => {
-        const c = cars.find(x => x.home === i) || cars[0], node = el('div', 'hnd-bay', lvl === 4 ? `<span class="hnd-sign"><b>${i + 1}</b>${'<i></i>'.repeat(i + 1)}</span>` : '');
+        const c = cars.find(x => x.home === i) || cars[0], node = el('div', 'hnd-bay', like === 4 ? `<span class="hnd-sign"><b>${i + 1}</b>${'<i></i>'.repeat(i + 1)}</span>` : '');
         node.style.setProperty('--f', c.f);
         if (lvl === 2) { node.classList.add('hnd-hue'); node.style.setProperty('--k', INK[PAINT[c.id]]); }
-        if (lvl === 4) node.classList.add('hnd-num');
+        if (like === 4) node.classList.add('hnd-num');
         return { node, i, f: c.f, hue: PAINT[c.id], mark: WORD[marks[i]] };
       });
-      const u = Math.floor(Math.min(150, lvl === 0 ? Math.min((h - 64) / 3.7, (w - 24) / 1.9) : lvl === 5 ? (side ? Math.min((h - 64) / 4.8, (w - 24) / 4.6) : Math.min((h - 64) / 6.3, (w - 24) / 3.6))
-        : Math.min((w - 24) / 4.3, (h - 64) / (lvl === 3 ? 3.8 : lvl === 4 ? 3.5 : 3))));
+      const u = Math.floor(Math.min(150, lvl === 0 ? Math.min((h - 64) / 3.7, (w - 24) / 1.9) : like === 5 ? (side ? Math.min((h - 64) / 4.8, (w - 24) / 4.6) : Math.min((h - 64) / 6.3, (w - 24) / 3.6))
+        : Math.min((w - 24) / 4.3, (h - 64) / (lvl === 3 ? 3.8 : like === 4 ? 3.5 : 3))));
       const park = el('div', 'hnd-park fit' + (side ? ' hnd-side' : '')), lots = el('div', 'hnd-lots'), kerb = el('div', 'hnd-kerb');
       park.style.setProperty('--u', u + 'px');
-      if (lvl === 5) bays.forEach((b, i) => { const lot = el('div', 'hnd-lot', `<div class="hnd-bay">${pic(marks[i])}</div>`); lot.append(b.node); lots.append(lot); });   // three little car parks, each with one vehicle in it already
+      if (like === 5) bays.forEach((b, i) => { const lot = el('div', 'hnd-lot', `<div class="hnd-bay">${pic(marks[i])}</div>`); lot.append(b.node); lots.append(lot); });   // three little car parks, each with one vehicle in it already
       else { const lot = el('div', 'hnd-lot'); bays.forEach(b => lot.append(b.node)); lots.append(lot); }
       let left = cars.length, mistakes = 0, hinting = false, asking = false, job = null, finish;
-      const move = () => { const c = job ? job.c : cars.find(x => !x.node.dataset.done); return c && !c.node.dataset.done && { c, b: job ? job.b : c.home === null ? bays.find(x => !x.full) : bays[c.home] }; };   // the next right move
+      const move = (k = 0) => { const t = job && (job.todo[k] || job.todo[0]), c = job ? t && t.c : cars.find(x => !x.node.dataset.done); return c && !c.node.dataset.done && { c, b: job ? t.b : c.home === null ? bays.find(x => !x.full) : bays[c.home] }; };   // the next right move
       const drop = (c, pt) => {
         const far = b => { const m = centre(b.node); return Math.hypot(m.x - pt.x, m.y - pt.y); };
         const b = bays.filter(x => !x.full && inside(pt, x.node, u * (lvl ? .3 : .5))).sort((p, q) => far(p) - far(q))[0];   // near a bay is near enough, and nearer still will do when there is only one
         if (!b) return false;
-        if (job ? c !== job.c || b !== job.b : c.home !== null && c.home !== b.i) {
+        const task = job && (job.todo.find(t => t.c === c) || job.todo[0]);
+        if (job ? c !== task.c || b !== task.b : c.home !== null && c.home !== b.i) {
           sfx.bad(); wobble(b.node);
           if (asking || hinting) return false;           // under four, a drop made while Jumbo is still asking is play, not an answer
-          const want = job || { c, b: bays[c.home] };
+          const want = task || { c, b: bays[c.home] };
           mistakes++; park.dataset.slips = mistakes; hinting = true;
           say(lvl === 2 ? `That one is ${b.hue}. The ${called(c)} is ${PAINT[c.id]}.` : lvl === 3 ? `That one is too ${b.f > c.f ? 'big' : 'small'} for the ${called(c)}.`
-            : `${c !== job.c ? `That is the ${called(c)}.` : lvl === 4 ? `That is number ${NUM[b.i + 1]}.` : `That is next to the ${b.mark}.`} ${job.say}`).then(() => { hinting = false; });
+            : `${c !== task.c ? `That is the ${called(c)}.` : like === 4 ? `That is number ${NUM[b.i + 1]}.` : `That is next to the ${b.mark}.`} ${job.say}`).then(() => { hinting = false; });
           if ((want.c.miss = (want.c.miss || 0) + 1) >= 2) { want.b.node.classList.add('hnd-glow'); showHand({ path: [want.c.stand, want.b.node] }); }   // after two slips the bay glows and the hand shows the way
           return false;
         }
         b.full = true; b.node.classList.remove('hnd-glow'); c.node.dataset.done = 1; c.node.style.transition = 'none'; c.node.style.transform = ''; b.node.append(c.node);
         sfx.drop(); burst(b.node); left--;
-        if (job) job.done(); else if (left) say(lvl === 2 ? `${cap(b.hue)}!` : lvl === 3 ? 'Just right!' : `${cap(called(c))}!`);
+        if (job) { job.todo = job.todo.filter(t => t !== task); if (!job.todo.length) job.done(); } else if (left) say(lvl === 2 ? `${cap(b.hue)}!` : lvl === 3 ? 'Just right!' : `${cap(called(c))}!`);
         if (!left) finish();
         return true;
       };
@@ -394,15 +412,17 @@
         c.stand.style.setProperty('--f', big); c.node.style.setProperty('--p', `calc(var(--u) * ${big})`); c.node.firstChild.style.width = c.node.firstChild.style.height = c.f / big * 100 + '%';
         c.stand.append(c.node); kerb.append(c.stand); drag(c.node, pt => drop(c, pt));
       });
-      park.next = () => { const m = move(), no = m && lvl > 1 && bays.find(x => x !== m.b && !x.full); return m && { car: m.c.node, bay: m.b.node, wrong: no && no.node }; };   // for the test player
+      park.next = k => { const m = move(k), no = m && lvl > 1 && bays.find(x => x !== m.b && !x.full); return m && { car: m.c.node, bay: m.b.node, wrong: no && no.node }; };   // for the test player
       park.append(lots, kerb); stage.append(park);
       const all = live(new Promise(res => { finish = res; })); let told = 0;
       const tell = async t => { const k = ++told; asking = S.age < 4; await ask(t); if (k === told) asking = false; };   // a question cut short by the next one must not end the next one's quiet time
       coach(() => { const m = move(); return m && { path: [m.c.stand, m.b.node] }; }, novice);
       if (lvl < 4) tell([`Park the ${called(cars[0])}.`, 'Park all three.', 'Park each one on its own colour.', 'Find the place that fits. Park each one.'][lvl]);
-      else for (const c of cars) {
-        const b = bays[c.home];
-        await live(new Promise(res => { job = { c, b, done: res, say: `Park the ${called(c)} ${lvl === 4 ? `in number ${NUM[b.i + 1]}` : `next to the ${b.mark}`}.` }; tell(job.say); }));
+      else for (let k = 0; k < cars.length;) {
+        const todo = cars.slice(k, lvl === 7 && !k ? 2 : k + 1).map(c => ({ c, b: bays[c.home] })), { c, b } = todo[0]; k += todo.length;
+        const no = bays.filter(x => !x.full && x !== b).map(x => 'number ' + NUM[x.i + 1]).join(' or ');   // at level 6 Jumbo only says where it does not go
+        const where = lvl === 6 ? `the ${called(c)}${no && `, but not in ${no}`}` : like === 4 ? `the ${called(c)} in number ${NUM[b.i + 1]}` : todo.map(t => `the ${called(t.c)} next to the ${t.b.mark}`).join(' and ');
+        await live(new Promise(res => { job = { todo, done: res, say: `Park ${where}.` }; tell(job.say); }));
       }
       await all;
       coach(null); await wait(600); sfx.win();

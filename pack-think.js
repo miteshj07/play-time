@@ -14,7 +14,9 @@
     babybottle: 'bottle', lock: 'lock', railway: 'track', goal: 'goal', nest: 'nest', honey: 'honey', bone: 'bone', spider: 'spider', web: 'web', desert: 'desert',
     firefighter: 'firefighter', doctor: 'doctor', stethoscope: 'stethoscope', farmer: 'farmer', pilot: 'pilot', artist: 'artist', palette: 'palette', cook: 'cook',
     astronaut: 'astronaut', singer: 'singer', mic: 'microphone', mechanic: 'mechanic', policeofficer: 'police officer', paintbrush: 'paintbrush', crayon: 'crayon',
-    sunglasses: 'sunglasses', envelope: 'letter', postbox: 'postbox', bin: 'bin', road: 'road', ladder: 'ladder', busstop: 'bus stop' };
+    sunglasses: 'sunglasses', envelope: 'letter', postbox: 'postbox', bin: 'bin', road: 'road', ladder: 'ladder', busstop: 'bus stop',
+    boot: 'boot', sled: 'sledge', snowflake: 'snowflake', swimsuit: 'swimsuit', beach: 'beach', shell: 'shell', birthdaycake: 'birthday cake', party: 'party popper', sponge: 'sponge', bubbles: 'bubbles',
+    school: 'school', backpack: 'backpack', bandage: 'plaster', hospital: 'hospital', ring: 'ring', butter: 'butter', volcano: 'volcano' };
   const word = id => SAY[id] || WORD[id];
   const The = id => `The ${word(id)}`;
   const shape = (id, colour) => form(id, colour).replace('pic form', 'pic thk-shape');   // app.css styles .form as the settings box, which would put a white square behind the shape
@@ -59,6 +61,26 @@
   };
   const alike = (n, same, odd, wrong, praise) => ({ prompt: 'Which one is different?', praise,
     items: [{ html: mark(odd), ok: true }, ...Array.from({ length: n - 1 }, () => ({ html: same, wrong }))] });
+  /* Three pairs of twins and one shape alone. It shares its colour with one pair and its shape with another, so colour and shape must both be looked at. */
+  function noTwin() {
+    const [a, b] = shuffle(['circle', 'square', 'triangle', 'star', 'heart']), [c, d] = shuffle(pick(TWO_COLOURS)), one = (sh, k) => ({ html: shape(sh, INK[k]), wrong: `There are two ${k} ${sh}s.` });
+    return { prompt: 'Look for the twins. One shape has no twin. Tap it.', praise: `Yes! There is only one ${c} ${a}.`, cls: 'n8',   // seven cards, laid out as eight
+      items: [{ html: mark(shape(a, INK[c])), ok: true }, ...[[a, d], [b, c], [b, d]].flatMap(([sh, k]) => [one(sh, k), one(sh, k)])] };
+  }
+  /* Two pictures on every card, and the things are different on each: only how the two go with each other tells the odd card out. */
+  const PAIRED = {
+    same: { is: 'Those two are the same.', yes: 'These two are not the same.', of: () => PLAIN().map(x => x[0]), card: (id, odd, other) => pic(id) + pic(odd ? other : id) },
+    first: { is: 'There the big one comes first.', yes: 'Here the small one comes first.', of: () => PLAIN().map(x => x[0]), card: (id, odd) => odd ? sized(id, 27) + sized(id, 48) : sized(id, 48) + sized(id, 27) },
+    faces: { is: 'Those two look the same way.', yes: 'These two do not look the same way.', of: () => FACING, card: (id, odd) => pic(id) + pic(id, odd ? 'thk-flip' : '') },
+    colour: { is: 'Those two are the same colour.', yes: 'These two are not the same colour.', of: () => ['circle', 'square', 'triangle', 'star', 'heart', 'diamond'],
+      card: (id, odd, other, k) => { const [c, d] = TWO_COLOURS[k]; return shape(id, INK[c]) + shape(other, INK[odd ? d : c]); } },
+  };
+  function pairOff(key) {
+    const { is, yes, of, card } = PAIRED[key], ids = shuffle(of()), looks = shuffle([...TWO_COLOURS.keys()]);
+    const other = k => key === 'same' ? ids.find(id => themeOf(id) !== themeOf(ids[0])) : ids[(k + 1) % 6];   // a mango beside an orange would be too near to tell
+    const html = k => `<span class="thk-two">${card(ids[k], !k, other(k), looks[k])}</span>`;
+    return { prompt: 'Look at the two on each card. Which card does not belong?', praise: `Yes! ${yes}`, items: ids.slice(0, 6).map((_, k) => k ? { html: html(k), wrong: is } : { html: mark(html(0)), ok: true }) };
+  }
   const ODD = [
     () => { const [a, b] = shuffle(EASY).map(k => pick(PLAIN().filter(x => THEMES[k].items.includes(x))));       // two the same, one a different kind of thing
       return alike(3, pic(a[0]), pic(b[0]), 'There are two like that.', `Yes! The ${b[1]} is different.`); },
@@ -73,8 +95,10 @@
     () => byKind(fresh(CLOSE, 'oddclose'), 4),
     () => byKind(fresh(USE, 'odduse'), 6),
     () => byKind(fresh(DOES, 'odddoes'), 6),
+    noTwin,
+    () => pairOff(fresh(Object.keys(PAIRED), 'oddpair')),
   ];
-  const oddGame = { id: 'odd', name: 'Odd one out', art: `<span class="mini3 thk-trio">${pic('apple')}${pic('apple')}${pic('car')}</span>`, group: 'think', max: 7, age: 2, from: [0, 1, 3, 5],
+  const oddGame = { id: 'odd', name: 'Odd one out', art: `<span class="mini3 thk-trio">${pic('apple')}${pic('apple')}${pic('car')}</span>`, group: 'think', max: 9, age: 2, from: [0, 1, 3, 5],
     skill: 'Spotting what does not belong',
     together: ['Put three spoons and one sock on the table. Ask "Which one does not belong?" and talk about why.', 'At tidy-up time, hold up two toys and a shoe: "Which one is not a toy?"', 'In the kitchen, line up three fruits and one vegetable and find the odd one out together.'],
     play: async lvl => ({ mistakes: await asks(lvl ? 4 : 3, () => { const q = ODD[lvl](); return choose({ ...q, items: shuffle(q.items) }); }) }) };
@@ -86,19 +110,23 @@
   const SPOT = [   // columns, rows, and what changes
     { c: 3, r: 1, how: () => ['swap'] }, { c: 2, r: 2, how: () => ['swap'] }, { c: 3, r: 2, how: () => ['gone'] }, { c: 3, r: 2, how: () => ['size'] },
     { c: 3, r: 2, how: () => any('swap', 'gone', 'size')(2) }, { c: 4, r: 2, how: () => ['flip', ...any('swap', 'gone', 'size')(1)] }, { c: 3, r: 3, how: () => any('swap', 'gone', 'size', 'flip')(3) },
+    { c: 3, r: 3, how: () => ['trade', 'trade', 'flip'] },   // two have changed places: every picture is still there, so where each one is has to be looked at
+    { c: 4, r: 2, same: 1, how: () => ['swap', 'swap', 'size', 'size', 'flip', 'flip'] },   // the other way about: nearly all have changed, and the two that have not are the ones to find
   ];
   const themeOf = id => EASY.find(k => THEMES[k].items.some(x => x[0] === id));
   async function spotBoard(lvl) {
-    const { c, r, how } = SPOT[lvl], n = c * r, kinds = how(), at = shuffle([...Array(n).keys()]).slice(0, kinds.length);
+    const { c, r, how, same } = SPOT[lvl], n = c * r, kinds = how(), all = shuffle([...Array(n).keys()]), at = all.slice(0, kinds.length), goal = same ? all.slice(kinds.length) : at;   // goal: the places to find
     /* Only a picture drawn from the side can turn round. It is taken from the same pictures as every other place on the board,
        so that no picture is seen only when it is the answer. */
-    const pool = shuffle(PLAIN().map(x => x[0])), flip = kinds.indexOf('flip'), turned = flip < 0 ? '' : pool.splice(pool.findIndex(id => FACING.includes(id)), 1)[0];
-    const ids = pool.slice(0, n); if (turned) ids[at[flip]] = turned;
+    const pool = shuffle(PLAIN().map(x => x[0])), turned = kinds.map(kind => kind === 'flip' ? pool.splice(pool.findIndex(id => FACING.includes(id)), 1)[0] : '');
+    const ids = pool.slice(0, n); turned.forEach((id, i) => { if (id) ids[at[i]] = id; });
+    if (kinds[0] === 'trade' && themeOf(ids[at[0]]) === themeOf(ids[at[1]])) { const z = ids.findIndex((id, k) => !at.includes(k) && themeOf(id) !== themeOf(ids[at[0]])); if (z >= 0) [ids[at[1]], ids[z]] = [ids[z], ids[at[1]]]; }   // the two that change places are different kinds of thing
     const changes = kinds.map((kind, i) => {
       const a = ids[at[i]];
       if (kind === 'gone') return { html: '', line: `Yes! ${The(a)} is gone!` };
       if (kind === 'size') return { html: sized(a, 50), line: `Yes! ${The(a)} is small now!` };
       if (kind === 'flip') return { html: pic(a, 'thk-flip'), line: `Yes! ${The(a)} looks the other way!` };
+      if (kind === 'trade') { const o = ids[at[kinds.findIndex((x, j) => x === 'trade' && j !== i)]]; return { html: pic(o), line: `Yes! ${The(o)} and the ${word(a)} have changed places!` }; }
       const b = pool.find(id => !ids.includes(id) && themeOf(id) !== themeOf(a)); ids.push(b);   // swapped for a different kind of thing; kept in ids so it is not used twice
       return { html: pic(b), line: `Yes! ${cap(word(b))}, not ${word(a)}!` };
     });
@@ -106,36 +134,36 @@
     const W = stage.clientWidth - 20, H = stage.clientHeight - 84, across = W > H;   // H: under the rings, and clear of the bottom edge of the screen
     const wide = Math.min((W - 54 - 16 * (c - 1)) / (2 * c), (H - 20 - 8 * (r - 1)) / r), tall = Math.min((W - 20 - 8 * (c - 1)) / c, (H - 54 - 16 * (r - 1)) / (2 * r));
     const beside = across ? wide * 1.25 >= tall : wide >= tall * 1.25;
-    const wrap = el('div', 'thk-spot fit'), rings = el('div', 'thk-rings', '<i></i>'.repeat(kinds.length)), pair = el('div', 'thk-pair' + (beside ? '' : ' thk-tall'));
+    const wrap = el('div', 'thk-spot fit'), rings = el('div', 'thk-rings', '<i></i>'.repeat(goal.length)), pair = el('div', 'thk-pair' + (beside ? '' : ' thk-tall'));
     wrap.style.cssText = `--thk-s:${Math.floor(Math.min(beside ? wide : tall, 200))}px;--thk-c:${c}`;
     const panels = [0, 1].map(second => {
       const box = el('div', 'thk-panel'); pair.append(box);
-      return Array.from({ length: n }, (_, k) => { const i = at.indexOf(k), b = el('button', 'thk-cell', second && i >= 0 ? changes[i].html : pic(ids[k])); if (i >= 0) b.dataset.diff = i; box.append(b); return b; });
+      return Array.from({ length: n }, (_, k) => { const i = at.indexOf(k), b = el('button', 'thk-cell', second && i >= 0 ? changes[i].html : pic(ids[k])); if (goal.includes(k)) b.dataset.diff = k; box.append(b); return b; });
     });
     wrap.append(rings, pair); stage.append(wrap);
-    let left = kinds.length, wrong = 0, hinting = false, asking = S.age < 4, last;   // under four, touches made while Jumbo is still asking are play, not answers
+    let left = goal.length, wrong = 0, hinting = false, asking = S.age < 4, last;   // under four, touches made while Jumbo is still asking are play, not answers
     const openAt = Date.now() + 500, next = () => panels[1].find(b => b.dataset.diff && !b.classList.contains('thk-found'));
-    ask(left > 1 ? `${cap(NUM[left])} things are different. Tap them.` : 'Look! One thing is different. Tap it.').then(() => { asking = false; });
+    ask(same ? 'Nearly all of them have changed! Two are just the same. Tap those two.' : left > 1 ? `${cap(NUM[left])} things are different. Tap them.` : 'Look! One thing is different. Tap it.').then(() => { asking = false; });
     coach(() => left && { tap: next() }, novice, 14000);
     await live(new Promise(res => panels.forEach(cells => cells.forEach((b, k) => b.addEventListener('pointerdown', () => {
       if (!left || Date.now() < openAt || b.classList.contains('thk-found')) return;
       if (asking) return sfx.tap();
       const i = at.indexOf(k);
-      if (i < 0) {
+      if (!goal.includes(k)) {
         if (hinting) return;                           // the hint is still being said: another wrong tap must not restart it
-        wrong++; hinting = true; wobble(b); sfx.bad(); say(`${The(ids[k])} is the same. Look again.`).then(() => { hinting = false; });
+        wrong++; hinting = true; wobble(b); sfx.bad(); say(same ? `${changes[i].line.slice(5)} Look again.` : `${The(ids[k])} is the same. Look again.`).then(() => { hinting = false; });
         if (wrong >= 2) { const h = next(); h.classList.add('thk-hint'); showHand({ tap: h }); }
         return;
       }
       panels.forEach(p => { p[k].classList.remove('thk-hint'); p[k].classList.add('thk-found'); });   // ringed in both panels
-      rings.children[kinds.length - left].classList.add('thk-on'); left--; sfx.good(); burst(panels[1][k]);
-      last = say(changes[i].line); if (!left) res();
+      rings.children[goal.length - left].classList.add('thk-on'); left--; sfx.good(); burst(panels[1][k]);
+      last = say(same ? `Yes! ${The(ids[k])} is just the same!` : changes[i].line); if (!left) res();
     })))));
     await last; await wait(300);
-    if (kinds.length > 1) { sfx.win(); await say(kinds.length > 2 ? `You found all ${NUM[kinds.length]}!` : 'You found both!'); }
+    if (goal.length > 1) { sfx.win(); await say(goal.length > 2 ? `You found all ${NUM[goal.length]}!` : 'You found both!'); }
     return wrong;
   }
-  const spotGame = { id: 'spot', name: 'Spot the difference', art: `<span class="mini3">${pic('cat')}${pic('cat', 'thk-flip')}</span>`, group: 'think', max: 6, age: 3, from: [0, 0, 2, 4],
+  const spotGame = { id: 'spot', name: 'Spot the difference', art: `<span class="mini3">${pic('cat')}${pic('cat', 'thk-flip')}</span>`, group: 'think', max: 8, age: 3, from: [0, 0, 2, 4],
     skill: 'Looking closely',
     together: ['Put three toys in a row. Your child shuts their eyes while you swap one for something else. What changed?', 'Draw two simple faces and give one of them a hat. Find what is different together.', 'Lay out two rows of the same spoons and cups, then turn one cup upside down and ask what is different.'],
     play: async lvl => ({ mistakes: Math.min(3, await asks(SPOT[lvl].c * SPOT[lvl].r, () => spotBoard(lvl))) }) };
@@ -154,6 +182,7 @@
   const GROW = ['egg hatching chick', 'seedling plant tree', 'baby girl woman', 'seedling rose wilted', 'girl woman oldwoman'].map(list);   // living things growing
   const MADE = ['foot socks shoe', 'cloud rain rainbow', 'brick crane house', 'cow milk cheese', 'sheep yarn scarf'].map(list);            // everyday things, in the order they happen
   const FOUR = ['egg hatching chick hen', 'seedling plant rose wilted', 'baby girl woman oldwoman', 'cow milk cheese pizza'].map(list);
+  const APART = [...MADE, ...['egg hatching chick', 'seedling plant tree', 'baby girl woman'].map(list)];   // no picture in one of these could be part of another
   const STRAY = list('car ball key drum umbrella bus kite');           // belongs to none of the stories
   const ENDS = list('hen wilted oldwoman pizza house snowman');        // wrong answers for "what comes next?": none of them could follow another story
   const ARROW = '<svg class="thk-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M13 5l7 7-7 7" fill="none" stroke="#2B2350" stroke-opacity=".4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -164,8 +193,8 @@
     const slots = ids.map((id, k) => { if (k) row.insertAdjacentHTML('beforeend', ARROW); const h = el('div', k < shown ? 'hole filled' : 'hole', k < shown ? card(id) : ''); row.append(h); return h; });
     return { row, slots, s };
   }
-  async function tell(slots, ids) {                    // Jumbo tells the story in order, lighting each picture as he comes to it
-    for (let k = 0; k < ids.length; k++) { slots[k].classList.add('thk-now'); await say(`${k ? 'Then' : 'First'}, ${LINE[ids[k]]}.`); await wait(250); slots[k].classList.remove('thk-now'); }
+  async function tell(slots, ids, start = 'First', on = 'Then') {   // Jumbo tells the story in order, lighting each picture as he comes to it
+    for (let k = 0; k < ids.length; k++) { slots[k].classList.add('thk-now'); await say(`${k ? on : start}, ${LINE[ids[k]]}.`); await wait(250); slots[k].classList.remove('thk-now'); }
   }
   async function whichFirst(ids) {
     const wrong = await choose({ prompt: 'What comes first?', praise: 'Yes!', items: shuffle(ids.map((id, k) => ({ html: k ? card(id) : mark(card(id)), ok: !k, wrong: 'That one comes later.' }))) });
@@ -183,24 +212,16 @@
     await tell(slots, ids);
     return wrong;
   }
-  async function inOrder(ids, stray) {                 // drag the cards into their places; a stray card stays behind
-    const n = ids.length, all = stray ? [...ids, stray] : ids, W = stage.clientWidth - 20, H = stage.clientHeight - 34;   // H keeps clear of the bottom edge of the screen
-    const rows = all.length * (Math.min((W - (n - 1) * arrowRoom()) / n, 190) + 10) - 10 > W ? 2 : 1;      // on a phone five cards wait in two rows
-    const wrap = el('div', 'thk-seq fit'), { row, slots, s } = lineUp(ids, 0, (H - 18 * rows) / (1 + rows)), tray = el('div', 'thk-tray');
-    wrap.style.setProperty('--p', s + 'px'); if (rows > 1) tray.style.maxWidth = Math.ceil(all.length / 2) * (s + 10) + 'px';
-    wrap.append(row, tray); stage.append(wrap);
-    let left = n, mistakes = 0, order;
-    do order = shuffle(all); while (all.length > 2 && order.every((id, k) => id === all[k]));   // never dealt already in order; but two cards lie either way round, or the first would always be the one on the right
-    const pieces = order.map(id => { const p = el('div', 'piece', card(id)); p.at = ids.indexOf(id); tray.append(p); return p; });
-    const due = () => pieces[order.indexOf(ids[slots.findIndex(h => !h.classList.contains('filled'))])];   // the card for the first empty place
-    ask(stray ? 'One does not belong. Put the others in order.' : 'What comes first? Put them in order.');
+  /* The cards are dragged into their places. p.at is a card's own place, or -1 when it has none; why(p) is what Jumbo says when a card is put in the wrong one. */
+  async function settle(slots, ids, pieces, why) {
+    let left = pieces.filter(p => p.at >= 0).length, mistakes = 0;
+    const due = () => { const k = slots.findIndex(h => !h.classList.contains('filled')); return pieces.find(p => p.at === k && k >= 0); };   // the card for the first empty place
     coach(() => { const p = due(); return p && { path: [p, slots[p.at]] }; }, novice);
     await live(new Promise(res => pieces.forEach(p => drag(p, pt => {
       const k = slots.findIndex(h => !h.classList.contains('filled') && inside(pt, h, 12));
       if (k < 0) return false;                         // let go somewhere else: not a try
       if (k !== p.at) {
-        mistakes++; sfx.bad(); wobble(slots[k]);
-        sayGently(p.at < 0 ? `${The(stray)} does not belong here.` : !p.at ? 'That one comes first.' : p.at === n - 1 ? 'That one comes last.' : 'That one goes in the middle.');
+        mistakes++; sfx.bad(); wobble(slots[k]); sayGently(why(p, k));
         const d = due(); if (mistakes >= 2 && d) { slots[d.at].classList.add('thk-hint'); wait(350).then(() => d.dataset.done || showHand({ path: [d, slots[d.at]] })); }   // once the card has glided home
         return false;
       }
@@ -209,8 +230,37 @@
       return true;
     }))));
     await wait(600);
+    return mistakes;
+  }
+  async function inOrder(ids, stray, back) {           // one story; a stray card stays behind. back: the story is told backwards, so ids comes last picture first
+    const n = ids.length, all = stray ? [...ids, stray] : ids, W = stage.clientWidth - 20, H = stage.clientHeight - 34;   // H keeps clear of the bottom edge of the screen
+    const rows = all.length * (Math.min((W - (n - 1) * arrowRoom()) / n, 190) + 10) - 10 > W ? 2 : 1;      // on a phone five cards wait in two rows
+    const wrap = el('div', 'thk-seq fit'), { row, slots, s } = lineUp(ids, 0, (H - 18 * rows) / (1 + rows)), tray = el('div', 'thk-tray');
+    wrap.style.setProperty('--p', s + 'px'); if (rows > 1) tray.style.maxWidth = Math.ceil(all.length / 2) * (s + 10) + 'px';
+    wrap.append(row, tray); stage.append(wrap);
+    if (back) row.classList.add('thk-back');           // the arrows point the way the story really goes
+    let order;
+    do order = shuffle(all); while (all.length > 2 && order.every((id, k) => id === all[k]));   // never dealt already in order; but two cards lie either way round, or the first would always be the one on the right
+    const pieces = order.map(id => { const p = el('div', 'piece', card(id)); p.at = ids.indexOf(id); tray.append(p); return p; });
+    ask(back ? 'Now backwards! Start with the end of the story. Put the last one first.' : stray ? 'One does not belong. Put the others in order.' : 'What comes first? Put them in order.');
+    const mistakes = await settle(slots, ids, pieces, p => p.at < 0 ? `${The(stray)} does not belong here.` : back && !p.at ? 'That is the end of the story. Backwards, it goes first.' : back && p.at === n - 1 ? 'That is the start of the story. Backwards, it goes last.'
+      : !p.at ? 'That one comes first.' : p.at === n - 1 ? 'That one comes last.' : 'That one goes in the middle.');
     if (stray) { pieces.find(p => p.at < 0).classList.add('thk-out'); await say(`${The(stray)} does not belong.`); }
-    sfx.win(); await tell(slots, ids);
+    sfx.win(); await (back ? tell(slots, ids, 'At the end', 'Before that') : tell(slots, ids));
+    return mistakes;
+  }
+  /* Two stories at once. Each line shows how its story begins; the four cards that wait belong two to each, and have to be put in order as well. */
+  async function twoStories() {
+    const two = shuffle(APART).slice(0, 2), ids = two.flat(), W = stage.clientWidth - 20, H = stage.clientHeight - 34, a = arrowRoom(), beside = W > H;   // beside: the cards wait at the side of the lines, not under them
+    const rows = 4 * (Math.min((W - 2 * a) / 3, 190) + 10) - 10 > W ? 2 : 1, tall = beside ? Math.min((H - 18) / 2, (W - 2 * a - 60) / 5) : (H - 18 * (1 + rows)) / (2 + rows);
+    const lines = two.map(st => lineUp(st, 1, tall)), slots = lines.flatMap(l => l.slots), s = lines[0].s;
+    const wrap = el('div', 'thk-seq fit' + (beside ? ' thk-beside' : '')), left = el('div', 'thk-lines'), tray = el('div', 'thk-tray');
+    wrap.style.setProperty('--p', s + 'px'); if (beside || rows > 1) tray.style.maxWidth = 2 * (s + 10) + 'px';
+    left.append(...lines.map(l => l.row)); wrap.append(left, tray); stage.append(wrap);
+    const pieces = shuffle([1, 2, 4, 5]).map(k => { const p = el('div', 'piece', card(ids[k])); p.at = k; tray.append(p); return p; });
+    ask('Two stories are mixed up! Put each card in its place.');
+    const mistakes = await settle(slots, ids, pieces, (p, k) => (k < 3) !== (p.at < 3) ? 'That is not in this story.' : p.at % 3 === 2 ? 'That one comes last.' : 'That one goes in the middle.');
+    sfx.win(); for (const l of lines) await tell(l.slots, two[lines.indexOf(l)]);
     return mistakes;
   }
   const SEQ = [
@@ -221,8 +271,10 @@
     () => inOrder(fresh(FOUR, 'seq4')),
     () => asks(3, () => whatNext(fresh(FOUR, 'seq4'))),
     () => inOrder(fresh(FOUR, 'seq4'), fresh(STRAY, 'seqx')),
+    twoStories,
+    () => inOrder(fresh(FOUR, 'seq4').slice().reverse(), '', true),
   ];
-  const seqGame = { id: 'sequence', name: 'What comes first?', art: `<span class="mini3 thk-trio">${pic('egg')}${pic('hatching')}${pic('chick')}</span>`, group: 'think', max: 6, age: 3, from: [0, 0, 2, 4],
+  const seqGame = { id: 'sequence', name: 'What comes first?', art: `<span class="mini3 thk-trio">${pic('egg')}${pic('hatching')}${pic('chick')}</span>`, group: 'think', max: 8, age: 3, from: [0, 0, 2, 4],
     skill: 'Putting events in order',
     together: ['While getting dressed, say it aloud: "First socks, then shoes." Then say it the wrong way round and let your child put you right.', 'After bath time, ask "What did we do first? What came next?" and tell it back in order together.', 'Plant a seed in a cup. Look each day and talk about what happened first and what will come next.'],
     play: async lvl => ({ mistakes: Math.min(3, await SEQ[lvl]()) }) };
@@ -253,19 +305,52 @@
     ['sunglasses', 'sun', 'We wear sunglasses in the sun.', 'moon star cloud'], ['envelope', 'postbox', 'The letter goes in the postbox.', 'bin bucket basket'],
     ['train', 'railway', 'The train runs on the track.', 'road ladder busstop'],
   ];
-  const MANY = new Set(list('socks glasses gloves'));                  // said as "those are", "do not"
+  const MANY = new Set(list('socks glasses gloves sunglasses bubbles'));                  // said as "those are", "do not"
   const thatIs = id => `${MANY.has(id) ? 'Those are' : 'That is'} the ${word(id)}.`;
   const clash = (p, q) => list(p[3] || '').includes(q[1]) || list(q[3] || '').includes(p[1]);
+  /* Three go with it and one does not: the thing; what goes with it; what does not; and why not. */
+  const NOT = [
+    ['rain', 'umbrella boot coat cloud', 'sunglasses', 'Sunglasses are for the sun.'], ['snowman', 'snowflake sled gloves scarf', 'swimsuit', 'A swimsuit is for a hot day.'],
+    ['beach', 'bucket shell crab sunglasses swimsuit', 'gloves', 'Gloves are for a cold day.'], ['farmer', 'tractor cow sheep hen corn', 'shark', 'A shark lives in the sea.'],
+    ['cook', 'pan pot spoon egg', 'saw', 'A saw is for cutting wood.'], ['birthdaycake', 'candle balloon gift party', 'toothbrush', 'A toothbrush is for your teeth.'],
+    ['bathtub', 'soap sponge bubbles shower', 'book', 'A book must not get wet!'], ['school', 'pencil book backpack crayon', 'bathtub', 'A bathtub is for washing at home.'],
+    ['doctor', 'stethoscope bandage hospital', 'pan', 'A pan is for cooking.'],
+  ];
+  /* Two things on top, and one card that goes with both: the two; the card; what Jumbo says; what goes only with the first; what goes only with the second. */
+  const BOTH = [
+    ['hand', 'snowman', 'gloves', 'Gloves keep your hands warm in the snow.', 'ring spoon', 'sled scarf'], ['foot', 'rain', 'boot', 'Boots keep your feet dry in the rain.', 'socks sandal', 'umbrella cloud'],
+    ['eye', 'sun', 'sunglasses', 'Sunglasses keep the sun out of your eyes.', 'glasses', 'sunflower swimsuit'], ['bread', 'mouse', 'cheese', 'Cheese goes on bread, and mice like it too.', 'butter sandwich', 'cat'],
+    ['corn', 'fire', 'popcorn', 'Corn gets hot, and turns into popcorn.', 'hen farmer tractor', 'candle firefighter'], ['brick', 'door', 'house', 'A house has brick walls and a door.', 'crane', 'key lock'],
+    ['cow', 'babybottle', 'milk', 'Milk comes from a cow, and goes in the bottle.', 'tractor farmer', 'baby'], ['fire', 'truck', 'fireengine', 'A fire engine is a truck that helps to put out fires.', 'candle volcano', 'bus taxi car'],
+    ['birthdaycake', 'fire', 'candle', 'A candle burns on top of the birthday cake.', 'gift balloon party', 'volcano firefighter'], ['snowflake', 'carrot', 'snowman', 'A snowman is made of snow, with a carrot for a nose.', 'sled gloves', 'rabbit broccoli'],
+    ['cow', 'tractor', 'farmer', 'The farmer keeps cows and drives a tractor.', 'milk cheese', 'car truck'], ['sun', 'rain', 'rainbow', 'A rainbow comes out when there is sun and rain.', 'sunglasses swimsuit', 'boot coat'],
+    ['moon', 'rocket', 'astronaut', 'The astronaut flies to the moon in a rocket.', 'owl bed', 'plane pilot'],
+  ];
+  const does = id => MANY.has(id) ? 'do' : 'does', goes = id => MANY.has(id) ? 'go' : 'goes';
+  function notWith() {
+    const [a, yes, no, why] = fresh(NOT, 'goesnot');
+    return under([a], { prompt: `Which one does not go with the ${word(a)}?`, praise: `Yes! ${why}`,
+      items: shuffle([{ html: mark(pic(no)), ok: true }, ...shuffle(list(yes)).slice(0, 3).map(id => ({ html: pic(id), wrong: `${The(id)} ${does(id)} go with the ${word(a)}.` }))]) });
+  }
+  function withBoth() {
+    const [a, b, ok, line, onlyA, onlyB] = fresh(BOTH, 'goesboth'), A = shuffle(list(onlyA)), B = shuffle(list(onlyB)), wrong = [A[0], B[0], shuffle([...A.slice(1), ...B.slice(1)])[0]];
+    const top = shuffle([a, b]);
+    return under(top, { prompt: `What goes with the ${word(top[0])} and with the ${word(top[1])}?`, praise: `Yes! ${line}`,
+      items: shuffle([{ html: mark(pic(ok)), ok: true }, ...wrong.map(id => { const [x, y] = A.includes(id) ? [a, b] : [b, a]; return { html: pic(id), wrong: `${The(id)} ${goes(id)} with the ${word(x)}, but not with the ${word(y)}.` }; })]) });
+  }
   function goesWith(rows, n) {                         // the thing sits on top; its partner is among the cards below
     const [a, b, line, x = ''] = fresh(rows, 'goes' + rows[0][0] + rows.length);
     const wrong = rows === NEAR ? list(x) : rows.filter(r => r[1] !== b && !list(x).includes(r[1])).map(r => r[1]);
-    const top = el('div', 'thk-with fit', pic(a)); stage.append(top);
-    const done = choose({ prompt: `What goes with the ${word(a)}?`, praise: `Yes! ${line}`,
+    return under([a], { prompt: `What goes with the ${word(a)}?`, praise: `Yes! ${line}`,
       items: shuffle([{ html: mark(pic(b)), ok: true }, ...shuffle(wrong).slice(0, n - 1).map(id => ({ html: pic(id), wrong: thatIs(id) }))]) });
+  }
+  function under(things, q) {                          // a question to tap, with the one or two things it is about above the cards
+    const n = q.items.length, top = el('div', 'thk-with fit', things.map(id => pic(id)).join('')); stage.append(top);
+    const done = choose(q);
     /* the cards are sized here, from the play area, so that the thing above them always fits too */
     const W = stage.clientWidth - 20, H = stage.clientHeight - 90, c = n === 4 && H > W ? 2 : n, r = n / c, g = clamp(innerWidth * .02, 12, 24), row = $('.choices', stage);   // H: the cards keep clear of the bottom edge of the screen
     const s = Math.floor(Math.min((W - (c - 1) * g) / c, (H - 26 - (r - 1) * g) / (r + .75), 300));
-    row.style.setProperty('--c', c); row.style.setProperty('--s', s + 'px'); top.style.width = top.style.height = Math.floor(s * .75) + 'px';
+    row.style.setProperty('--c', c); row.style.setProperty('--s', s + 'px'); top.style.height = Math.floor(s * .75) + 'px'; top.style.width = Math.floor(s * .75) * things.length + 'px';
     return done;
   }
   async function join(rows, k) {                       // drag each partner onto the card of the thing it goes with
@@ -301,15 +386,17 @@
   const GOES = [
     () => asks(2, () => goesWith(HOME, 2)), () => asks(3, () => goesWith(HOME, 3)), () => asks(4, () => goesWith(HOME, 4)), () => join(HOME, 3),
     () => asks(4, () => goesWith(NEAR, 4)), () => asks(4, () => goesWith(ANIMALS, 4)), () => asks(4, () => goesWith(JOBS, 4)), () => join([...HOME, ...ANIMALS, ...JOBS], 4),
+    () => asks(4, notWith), () => asks(4, withBoth),
   ];
-  const goesGame = { id: 'goes', name: 'What goes together?', art: `<span class="mini3">${pic('foot')}${pic('socks')}</span>`, group: 'think', max: 7, age: 2, from: [0, 1, 3, 5],
+  const goesGame = { id: 'goes', name: 'What goes together?', art: `<span class="mini3">${pic('foot')}${pic('socks')}</span>`, group: 'think', max: 9, age: 2, from: [0, 1, 3, 5],
     skill: 'Linking things that belong together',
     together: ['Lay out a sock, a toothbrush and a spoon. Ask "Which one goes with your foot?" and try each one for fun.', 'Mix up three pairs from around the house (cup and saucer, pencil and paper, shoe and sock) and match them together.', 'On a walk, play "What goes with it?": a bus and a bus stop, a letter and a postbox, a dog and its lead.'],
     play: async lvl => ({ mistakes: Math.min(3, await GOES[lvl]()) }) };
 
   /* every picture these games use is kept for playing with no internet, and can be said aloud */
   const used = new Set([...[...Object.values(KIND), ...CLOSE, ...USE, ...DOES].flatMap(s => [...s.of, ...(s.odd || []), ...(s.and || [])]), ...FACING, ...Object.keys(LINE), ...STRAY,
-    ...[...HOME, ...ANIMALS, ...JOBS].flatMap(r => r.slice(0, 2)), ...NEAR.flatMap(r => [r[0], r[1], ...list(r[3])])]);
+    ...[...HOME, ...ANIMALS, ...JOBS].flatMap(r => r.slice(0, 2)), ...NEAR.flatMap(r => [r[0], r[1], ...list(r[3])]),
+    ...NOT.flatMap(r => [r[0], ...list(r[1]), r[2]]), ...BOTH.flatMap(r => [...r.slice(0, 3), ...list(r[4]), ...list(r[5])])]);
   for (const id of used) { if (!ALL_PICS.includes(id)) ALL_PICS.push(id); if (!WORD[id] && SAY[id]) WORD[id] = SAY[id]; }
 
   GAMES.push(oddGame, spotGame, seqGame, goesGame);

@@ -15,6 +15,10 @@
   /* choose(), with cards of a size worked out from the play area */
   const cards = (o, s) => { const p = choose(o); $('.choices', stage).style.setProperty('--s', s + 'px'); return p; };
 
+  /* While Jumbo tells the start of a question, an empty strip keeps the room of the cards to come, so nothing jumps when they are dealt. */
+  async function before(s, talk) { const hold = el('div'); hold.style.height = s + 'px'; stage.append(hold); await talk(); hold.remove(); }
+  const cardSize = ({ W, H, gap }, nc) => Math.floor(Math.min((W - gap * (nc - 1)) / nc, H * .36, 240));   // answer cards with a picture above them
+
   /* Jumbo counts: each thing lights up as its number is said, and the count ends with the total and the thing. */
   async function countUp(nodes, t) {
     for (let k = 0; k < nodes.length; k++) { nodes[k].classList.add('cnt-on'); await say(cap(NUM[k + 1]) + '.'); }
@@ -51,34 +55,45 @@
     }
     return DICE[n].map(([x, y]) => [(w - sq) / 2 + x / 100 * sq, (h - sq) / 2 + y / 100 * sq, Math.min(sq * .3, 150)]);   // dice; also where a scatter that found no room ends up
   }
-  const quickGame = { id: 'quick', name: 'Quick look', art: pic('eyes'), group: 'numbers', max: 7, age: 2, from: [0, 2, 4, 6], skill: 'Seeing how many at a glance',
+  const quickGame = { id: 'quick', name: 'Quick look', art: pic('eyes'), group: 'numbers', max: 10, age: 2, from: [0, 2, 4, 6], skill: 'Seeing how many at a glance',
     together: ['Hold up one, two or three fingers, hide them again, and ask how many there were.', 'Put two or three spoons under a cloth, lift it for a moment, and ask how many are hiding.', 'Roll a dice together and say the number without counting the spots.'],
     play: async lvl => ({ mistakes: await asks(lvl ? 3 : 2, async () => {
-      const [lo, hi] = [[1, 2], [1, 3], [1, 3], [1, 4], [1, 4], [1, 5], [5, 7], [6, 10]][lvl], nc = lvl ? 3 : 2, hide = lvl >= 2;
-      const n = fresh(span(lo, hi), 'quick' + lvl), two = lvl === 6 && fresh(TWOS, 'quick2'), t = two || fresh(COUNTABLES, 'quickt');
-      const { W, H, gap } = room(), s = Math.floor(Math.min((W - gap * (nc - 1)) / nc, H * .36, 240)), w = Math.min(W, 900), h = Math.round(Math.min(H * .9 - s - 28, w * 1.15));   // not the whole height: the cards below must sit clear of the bottom edge
-      const a = Math.ceil(n / 2), wide = w >= h, hw = wide ? w / 2 : w, hh = wide ? h : h / 2;   // level 6: two groups, side by side or one above the other
-      const cell = Math.min(w / 5.4, h / 2.4, 150), x0 = w / 2 - cell * 2.5, y0 = h / 2 - cell;   // level 7: a ten-frame
-      const pts = lvl === 6 ? [...spots('dice', a, hw, hh), ...spots('dice', n - a, hw, hh).map(([x, y, z]) => wide ? [x + hw, y, z] : [x, y + hh, z])]
-        : lvl === 7 ? span(0, n - 1).map(k => [x0 + (k % 5 + .5) * cell, y0 + (Math.floor(k / 5) + .5) * cell, cell * .74])
+      const [lo, hi] = [[1, 2], [1, 3], [1, 3], [1, 4], [1, 4], [1, 5], [5, 7], [6, 10], [1, 5], [2, 5], [4, 7]][lvl], nc = lvl ? 3 : 2, hide = lvl >= 2;
+      const n = fresh(span(lo, hi), 'quick' + lvl), two = lvl === 6 && fresh(TWOS, 'quick2'), thing = two || fresh(COUNTABLES, 'quickt'), t = lvl === 8 ? [thing[0], 'empty place', 'empty places'] : thing;
+      const ten = lvl === 7 || lvl === 8, full = lvl === 8 ? 10 - n : n;   // a ten-frame; at level 8 the question is about the places with nothing in them
+      const u = lvl === 9 && pick(COUNTABLES.filter(x => x !== t)), m = u ? pick(span(2, 5).filter(k => k !== n)) : 0, last = u && rand(2);   // level 9: a second kind of thing, m of them; last: the kind that is asked about comes second
+      const { W, H, gap } = room(), s = cardSize({ W, H, gap }, nc), w = Math.min(W, 900), h = Math.round(Math.min(H * .9 - s - 28, w * 1.15));   // not the whole height: the cards below must sit clear of the bottom edge
+      const a = u ? last ? m : n : lvl === 10 ? pick(span(Math.max(2, n - 4), Math.min(4, n - 2))) : Math.ceil(n / 2), wide = w >= h, hw = wide ? w / 2 : w, hh = wide ? h : h / 2;   // levels 6, 9 and 10: two groups, the first of them a, side by side or one above the other
+      const cell = Math.min(w / 5.4, h / 2.4, 150), x0 = w / 2 - cell * 2.5, y0 = h / 2 - cell;   // levels 7 and 8: a ten-frame
+      const pts = lvl === 6 || lvl > 8 ? [...spots('dice', a, hw, hh), ...spots('dice', n + m - a, hw, hh).map(([x, y, z]) => wide ? [x + hw, y, z] : [x, y + hh, z])]
+        : ten ? span(0, full - 1).map(k => [x0 + (k % 5 + .5) * cell, y0 + (Math.floor(k / 5) + .5) * cell, cell * .74])
         : spots(['line', 'line', 'line', 'dice', 'scatter', 'scatter'][lvl], n, w, h);
-      const frame = lvl === 7 ? span(0, 9).map(k => `<i class="cnt-cell" style="left:${px(x0 + k % 5 * cell)}px;top:${px(y0 + Math.floor(k / 5) * cell)}px;width:${px(cell)}px;height:${px(cell)}px"></i>`).join('') : '';
-      const box = el('div', 'cnt-pond fit', frame + pts.map((p, k) => put(two ? two[0][k < a ? 0 : 1] : t[0], p)).join('') + LEAF);
+      const frame = ten ? span(0, 9).map(k => `<i class="cnt-cell" style="left:${px(x0 + k % 5 * cell)}px;top:${px(y0 + Math.floor(k / 5) * cell)}px;width:${px(cell)}px;height:${px(cell)}px"></i>`).join('') : '';
+      const box = el('div', 'cnt-pond fit', frame + pts.map((p, k) => put(two ? two[0][k < a ? 0 : 1] : u && k < a === !!last ? u[0] : t[0], p)).join('') + LEAF);
       box.style.cssText = `width:${w}px;height:${h}px`; stage.append(box);
       if (hide) {                                          // a look of about two seconds, then the leaf comes down
-        const hold = el('div'); hold.style.height = s + 'px'; stage.append(hold);
-        await say('Look!'); await wait(2000);
-        box.classList.add('cnt-hid'); sfx.drop(); await wait(600); hold.remove();
+        const look = async words => { await say(words); await wait(2000); box.classList.add('cnt-hid'); sfx.drop(); await wait(600); };
+        const only = f => $$('.pic', box).forEach((x, k) => { x.style.visibility = f(k) ? '' : 'hidden'; });
+        if (lvl > 7) lastAsk = '';                         // "say it again" must not cut into the look with an old question
+        await before(s, async () => {
+          if (lvl < 10) return look(lvl === 8 ? 'Look for the empty places.' : u ? `Look! ${cap((last ? u : t)[2])} and ${(last ? t : u)[2]}.` : 'Look!');
+          only(k => k < a); await look(`Look! Some ${t[2]}.`);   // two looks, one group in each: the first has to be kept in mind
+          only(k => k >= a); box.classList.remove('cnt-hid'); await wait(500); await look(`Look! More ${t[2]}.`);
+          only(() => true);
+        });
       }
       const first = clamp(n - rand(nc), lo, hi - nc + 1);  // the cards are numbers next to each other, the right one among them
       const face = (k, ok) => lvl < 3 ? dotCard(LINE(k), ok) : lvl < 5 ? dotCard(DICE[k], ok) : numCard(k, true, ok);
-      const done = cards({ prompt: `How many ${t[2]}?`, praise: `Yes! ${cap(NUM[n])}!`,
-        items: shuffle(span(first, first + nc - 1)).map(k => ({ html: face(k, k === n), ok: k === n, wrong: `That is ${NUM[k]}.` })) }, s);
+      const nums = u ? [n, m, pick([n - 1, n + 1].filter(k => k !== m))] : span(first, first + nc - 1);   // level 9: how many there were of the other kind is always one of the cards
+      const done = cards({ prompt: `How many ${t[2]}${lvl === 10 ? ' altogether' : ''}?`, praise: `Yes! ${cap(NUM[n])}!`,
+        items: shuffle(nums).map(k => ({ html: face(k, k === n), ok: k === n, wrong: u && k === m ? `There are ${NUM[m]} ${u[2]}.` : `That is ${NUM[k]}.` })) }, s);
       /* a slip lifts the leaf, so the next try is made with the things in view */
       $$('.choices .card', stage).forEach(b => b.addEventListener('pointerdown', () => { if (b.classList.contains('no')) box.classList.remove('cnt-hid'); }));
       const mistakes = await done;
       box.classList.remove('cnt-hid'); await wait(hide ? 600 : 250);
-      await countUp($$('.pic', box), t);
+      await countUp(lvl === 8 ? $$('.cnt-cell', box).slice(full) : last ? $$('.pic', box).slice(m) : $$('.pic', box).slice(0, n), t);
+      if (lvl === 8) await say(`${cap(NUM[full])} and ${NUM[n]} make ten.`);
+      if (lvl === 10) await say(`${cap(NUM[a])} and ${NUM[n - a]} make ${NUM[n]}.`);
       return mistakes;
     }) }) };
 
@@ -101,34 +116,51 @@
   }
   const apart = (n, P, Q, s) => { const m = s / 2 + 6; return n === 3 ? [[P / 2, m, s], [m, Q - m, s], [P - m, Q - m, s]] : [[m, m, s], [P - m, m, s], [m, Q - m, s], [P - m, Q - m, s]]; };   // three or four things spread to the edges of the plate
   const MORE_ART = `<svg class="pic" viewBox="0 0 100 100" aria-hidden="true"><rect x="3" y="28" width="42" height="44" rx="11" fill="#fff"/><rect x="55" y="28" width="42" height="44" rx="11" fill="#fff"/><g fill="${INK.red}"><circle cx="24" cy="50" r="8"/><circle cx="67" cy="41" r="7.5"/><circle cx="85" cy="41" r="7.5"/><circle cx="67" cy="59" r="7.5"/><circle cx="85" cy="59" r="7.5"/></g></svg>`;
-  const moreGame = { id: 'more', name: 'Who has more?', art: MORE_ART, group: 'numbers', max: 7, age: 2, from: [0, 1, 3, 5], skill: 'Comparing amounts',
+  /* How many more? Two lines of food that start level, so the ones with no partner stand out at the end. */
+  async function howManyMore() {
+    const d = fresh([1, 2, 3], 'moreby'), lo = 2 + rand(6 - d), hi = lo + d, who = shuffle(FRIENDS).slice(0, 2), f = fresh(FOOD, 'moref'), up = rand(2);   // who[0] has more; up: whether that one is on top
+    const R = room(), s = cardSize(R, 3), w = Math.min(R.W, 900), c = Math.min(w / (hi + 1.8), (R.H * .9 - s - 28) / 2.5, 130), x0 = (w - c * (hi + 1.4)) / 2;
+    const line = (it, n, y) => put(it[0], [x0 + c / 2, y, c * .96]) + span(0, n - 1).map(k => put(f[0], [x0 + c * (k + 1.9), y, c * .84], k < lo ? '' : 'cnt-extra')).join('');
+    const box = el('div', 'cnt-pond fit', line(who[0], hi, c * (up ? .7 : 1.8)) + line(who[1], lo, c * (up ? 1.8 : .7)));
+    box.style.cssText = `width:${w}px;height:${Math.floor(c * 2.5)}px`; stage.append(box); lastAsk = '';
+    await before(s, () => say(`The ${who[0][1]} has ${NUM[hi]} ${f[2]}. The ${who[1][1]} has ${NUM[lo]}.`));
+    const mistakes = await cards({ prompt: `How many more does the ${who[0][1]} have?`, praise: `Yes! ${cap(NUM[d])} more!`,   // one card is all that the friend has: the usual mix-up
+      items: shuffle([d, hi, d > 1 && rand(2) ? d - 1 : d + 1]).map(k => ({ html: numCard(k, true, k === d), ok: k === d, wrong: k === hi ? `The ${who[0][1]} has ${NUM[hi]} altogether.` : `That is ${NUM[k]}.` })) }, s);
+    await countUp($$('.cnt-extra', box), f);
+    await say(`${cap(NUM[hi])} is ${NUM[d]} more than ${NUM[lo]}.`);
+    return mistakes;
+  }
+  const moreGame = { id: 'more', name: 'Who has more?', art: MORE_ART, group: 'numbers', max: 9, age: 2, from: [0, 1, 3, 5], skill: 'Comparing amounts',
     together: ['Put two biscuits on one plate and five on another. Ask who has more.', 'At snack time, ask who has more grapes. Then count both lots together.', 'Build two towers of blocks and ask which one has fewer.'],
-    async play(lvl) { let asked = 0; return { mistakes: await asks(2, async () => {
+    async play(lvl) {
+      if (lvl === 9) return { mistakes: await asks(3, howManyMore) };
+      let asked = 0; return { mistakes: await asks(lvl === 8 ? 3 : 2, async () => {
       const far = 1 + rand(2), low = 1 + rand(10 - far);   // level 7: two numbers from 1 to 10, one or two apart
-      const [lo, hi] = lvl === 7 ? [low, low + far] : fresh(PAIRS[lvl], 'more' + lvl), few = lvl >= 3 && !rand(3);
-      const ns = rand(2) ? [lo, hi] : [hi, lo], win = ns.indexOf(few ? lo : hi), who = shuffle(FRIENDS).slice(0, 2), f = fresh(FOOD, 'moref');
+      const least = 1 + rand(6), trio = lvl === 8 && shuffle(span(least, least + 4)).slice(0, 3), late = lvl >= 7;   // level 8: three friends, three numbers close together; late: numerals first, the food only after the answer
+      const [lo, hi] = trio ? [Math.min(...trio), Math.max(...trio)] : lvl === 7 ? [low, low + far] : fresh(PAIRS[lvl], 'more' + lvl), few = trio ? !rand(2) : lvl >= 3 && !rand(3);
+      const ns = trio || (rand(2) ? [lo, hi] : [hi, lo]), nf = ns.length, win = ns.indexOf(few ? lo : hi), word = trio ? few ? 'the fewest' : 'the most' : few ? 'fewer' : 'more', who = shuffle(FRIENDS).slice(0, nf), f = fresh(FOOD, 'moref');
       if (few && !S.seen.cnt_fewer) { S.seen.cnt_fewer = 1; save(); await say('Fewer means not so many.'); }
-      const { W, H, gap } = room(), cw = Math.floor(Math.min((W - gap) / 2, 470)) - 16, ch = Math.floor(Math.min(H * .92, 600)) - 16;   // a card for each friend, side by side, clear of the bottom edge
-      const ah = Math.round(Math.min(cw * .62, ch * .27)), P = cw, tray = Math.min(ch - ah - 6, Math.round(P * 2.3)), top = lvl === 7 ? Math.round(tray * .28) : 0, Q = tray - top;   // the friend's picture, then the plate; at level 7 the numeral ends up above the food
+      const { W, H, gap } = room(), cw = Math.floor(Math.min((W - gap * (nf - 1)) / nf, 470)) - 16, ch = Math.floor(Math.min(H * .92, 600)) - 16;   // a card for each friend, side by side, clear of the bottom edge
+      const ah = Math.round(Math.min(cw * .62, ch * .27)), P = cw, tray = Math.min(ch - ah - 6, Math.round(P * (trio ? 3.4 : 2.3))), top = late ? Math.round(tray * .28) : 0, Q = tray - top;   // the friend's picture, then the plate; from level 7 the numeral ends up above the food
       const [s6, tall6] = fitBlock(6, P, Q), [s3, tall3] = fitBlock(3, P, Q), [s10, tall10] = fitBlock(10, P, Q), base = Math.min(s6, 120), big = Math.min(s3, base * 1.5);
       const lay = n => lvl === 4 ? n === lo ? apart(n, P, Q, base * .8) : block(n, P, Q, base * .8, tall6, 1.03)   // the smaller set is spread wider
         : lvl === 5 ? n === lo ? block(n, P, Q, big, tall3) : block(n, P, Q, big * .45, tall6)                      // a few big things, more small ones
         : lvl >= 6 ? block(n, P, Q, Math.min(s10, 110), tall10, 1.12, 5) : block(n, P, Q, base, tall6);   // big numbers in lines of five, like a ten-frame: six is five and one
-      const plate = n => lay(n).map(([x, y, s]) => put(f[0], [x, y + top, s], lvl === 7 ? 'cnt-late' : '')).join('') + (lvl === 7 ? `<b class="cnt-big" style="font-size:${Math.round(Math.min(P * .7, tray * .4))}px">${n}</b>` : '');
+      const plate = n => lay(n).map(([x, y, s]) => put(f[0], [x, y + top, s], late ? 'cnt-late' : '')).join('') + (late ? `<b class="cnt-big" style="font-size:${Math.round(Math.min(P * .7, tray * .4))}px">${n}</b>` : '');
       /* the question names the food: with a few big pears against more small ones, "more pears" can only mean the number */
-      const done = choose({ prompt: `Who has ${few ? 'fewer' : 'more'} ${f[2]}?`, praise: `Yes! The ${who[win][1]} has ${few ? 'fewer' : 'more'}.`, cls: 'cnt-more',
-        items: [0, 1].map(k => ({ ok: k === win, wrong: `The ${who[k][1]} has ${NUM[ns[k]]}.`,
+      const done = choose({ prompt: `Who has ${word} ${f[2]}?`, praise: `Yes! The ${who[win][1]} has ${word}.`, cls: 'cnt-more',
+        items: ns.map((_, k) => ({ ok: k === win, wrong: `The ${who[k][1]} has ${NUM[ns[k]]}.`,
           html: `<span class="cnt-side"${tag(k === win)} style="width:${cw}px"><span class="cnt-face" style="height:${ah}px">${pic(who[k][0])}</span><span class="cnt-plate" style="height:${tray}px">${plate(ns[k])}</span></span>` })) });
       const sides = $$('.choices .card', stage), mistakes = await done;
-      const full = lo + hi <= 10 || ++asked === 3 || mistakes;   // big plates are counted one by one after a slip and at the end of the round; in between their totals are named, or three long counts would fill the round
+      const full = lo + hi <= 10 || ++asked === 3 || mistakes;   // big plates are counted one by one after a slip and at the end of the round; in between their totals are named, or three long counts would fill the round. With three friends only the answer is counted
       await wait(300);
-      if (lvl === 7) { sides.forEach(c => c.classList.add('cnt-shown')); await wait(600); }   // the numbers turn into food, and that is counted like any other plate
+      if (late) { sides.forEach(c => c.classList.add('cnt-shown')); await wait(600); }   // the numbers turn into food, and that is counted like any other plate
       for (const [k, c] of sides.entries()) {
         const things = $$('.cnt-plate .pic', c);
-        if (full) await countUp(things, f); else { things.forEach(x => x.classList.add('cnt-on')); await say(named(ns[k], f) + '.'); }
+        if (trio ? k === win : full) await countUp(things, f); else { things.forEach(x => x.classList.add('cnt-on')); await say(named(ns[k], f) + '.'); }
         await wait(250);
       }
-      await say(few ? `${cap(NUM[lo])} is less than ${NUM[hi]}.` : `${cap(NUM[hi])} is more than ${NUM[lo]}.`);
+      await say(trio ? `${cap(NUM[ns[win]])} is ${word}.` : few ? `${cap(NUM[lo])} is less than ${NUM[hi]}.` : `${cap(NUM[hi])} is more than ${NUM[lo]}.`);
       return mistakes;
     }) }; } };
 
@@ -172,7 +204,7 @@
     await counting; await wait(600); sfx.win(); await say('You matched them all!');
     return { mistakes: Math.min(mistakes, 3) };
   }
-  const numbersGame = { id: 'numbers', name: 'Numbers', art: NUM_ART, group: 'numbers', max: 7, age: 3, from: [0, 0, 2, 4], skill: 'Knowing the written numbers',
+  const numbersGame = { id: 'numbers', name: 'Numbers', art: NUM_ART, group: 'numbers', max: 8, age: 3, from: [0, 0, 2, 4], skill: 'Knowing the written numbers',
     together: ['Hunt for numbers on doors, buses and clocks, and say each one aloud.', 'Write 1, 2 and 3 on bits of paper and put that many spoons on each.', 'Say a number and ask your child to hold up that many fingers.'],
     async play(lvl) {
       if (lvl === 3 || lvl === 5) return matchRound(lvl === 5);
@@ -184,6 +216,20 @@
           items: shuffle(span(first, first + 2)).map(k => ({ html: numCard(k, false, k === n), ok: k === n, wrong: `That is ${NUM[k]}.` })) });
         const gap = $('.cnt-gap', line); gap.textContent = n; gap.className = 'cnt-in'; sfx.drop();
         await say(`${cap(NUM[n - 1])}, ${NUM[n]}, ${NUM[n + 1]}.`);
+        return mistakes;
+      }) };
+      if (lvl === 8) return { mistakes: await asks(3, async () => {   // a full ten-frame and some more: a teen number is ten and a bit
+        const n = fresh(span(11, 19), 'num8'), first = clamp(n - rand(3), 11, 17), R = room(), s = cardSize(R, 3), free = R.H * .9 - s - 28, shape = 104 / 44;
+        const side = Math.min((R.W - R.gap) / 2, free * shape, 420), pile = Math.min(R.W, (free - R.gap) / 2 * shape, 420);   // the two frames side by side or one above the other, whichever is bigger
+        const box = el('div', 'cnt-tens fit', tenFrame(10) + tenFrame(n - 10));
+        box.style.cssText = `flex-direction:${side > pile ? 'row' : 'column'};gap:${R.gap}px;--w:${Math.floor(Math.max(side, pile))}px`; stage.append(box); lastAsk = '';
+        await before(s, () => say('Ten dots, and more.'));
+        const mistakes = await cards({ prompt: 'How many dots altogether?', praise: `Yes! ${cap(NUM[n])}!`,
+          items: shuffle(span(first, first + 2)).map(k => ({ html: numCard(k, false, k === n), ok: k === n, wrong: `That is ${NUM[k]}.` })) }, s);
+        const all = $$('circle', box);                     // counted on from ten, not from one
+        all.slice(0, 10).forEach(x => x.classList.add('cnt-on')); await say('Ten.');
+        for (let k = 10; k < n; k++) { all[k].classList.add('cnt-on'); await say(cap(NUM[k + 1]) + '.'); }
+        await say(`${cap(NUM[n])} dots. Ten and ${NUM[n - 10]} make ${NUM[n]}.`);
         return mistakes;
       }) };
       const [lo, hi, nc] = { 0: [1, 3, 2], 1: [1, 5, 3], 2: [1, 5, 3], 4: [1, 10, 4], 6: [11, 20, 4] }[lvl], dots = lvl < 2;   // below level 2 every numeral carries its dots

@@ -162,14 +162,16 @@
     await end; await feast(P);
     return { mistakes: Math.min(mistakes, 3) };
   }
-  /* Tap the stone Jumbo names: three numbers in a round. */
-  async function nameStones() {
+  /* Tap the stone Jumbo names: three numbers in a round. hops: he says how many times he will hop, and the child works out where he lands. */
+  async function nameStones(hops) {
     const { W, H } = room(), P = path(stage, range(1, 10), W, H, 0);
     let mistakes = 0;
     P.nut.remove(); P.stand(0);
     P.stones.forEach(s => s.addEventListener('pointerdown', () => (P.box.pick || sfx.tap)(s)));
-    for (const n of shuffle(range(2, 10)).slice(0, 3)) {
-      const prompt = `Tap number ${NUM[n]}.`, target = P.stones[n - 1]; let wrong = 0, open = S.age >= 4, hinting = false;
+    for (const n of shuffle(range(hops ? 3 : 2, 10)).slice(0, 3)) {
+      const by = hops ? 2 + rand(Math.min(3, n - 2)) : 0, from = n - by;   // two, three or four hops, from stone 1 at the lowest
+      if (hops) P.stand(from - 1);
+      const prompt = hops ? `Jumbo is on ${NUM[from]}. He hops ${NUM[by]} times. Tap where he lands.` : `Tap number ${NUM[n]}.`, target = P.stones[n - 1]; let wrong = 0, open = S.age >= 4, hinting = false;
       ask(prompt).then(() => { open = true; });           // under four, touches made while Jumbo is still asking are play, not answers
       coach(() => P.box.want && { tap: target }, novice, 12000);
       P.box.want = target;
@@ -180,8 +182,9 @@
         mistakes++; hinting = true; wobble(s); sfx.bad(); say(`That is ${NUM[s.n]}. ${prompt}`).then(() => { hinting = false; });
         if (++wrong >= 2) { target.classList.add('sum-hint'); showHand({ tap: target }); }
       }; }));
-      P.box.want = P.box.pick = null; target.classList.remove('sum-hint'); P.stand(n - 1); sfx.good(); burst(target);
-      await say(`Yes! ${cap(NUM[n])}!`); await wait(300);
+      P.box.want = P.box.pick = null; target.classList.remove('sum-hint'); if (!hops) P.stand(n - 1); sfx.good(); burst(target);
+      if (hops) for (let k = from; k < n; k++) { P.stand(k); sfx.key(SCALE[k]); await say(cap(NUM[k + 1]) + '.'); }   // he hops there one stone at a time, so the answer can be seen
+      await say(hops ? `Yes! He lands on ${NUM[n]}!` : `Yes! ${cap(NUM[n])}!`); await wait(300);
     }
     return { mistakes: Math.min(mistakes, 3) };
   }
@@ -232,9 +235,9 @@
     return { mistakes: Math.min(mistakes, 3) };
   }
   const walkGame = {
-    id: 'walk', name: "Jumbo's walk", art: pic('peanuts'), group: 'numbers', max: 7, age: 3, from: [0, 0, 2, 4], skill: 'Number order along a path',
+    id: 'walk', name: "Jumbo's walk", art: pic('peanuts'), group: 'numbers', max: 8, age: 3, from: [0, 0, 2, 4], skill: 'Number order along a path',
     together: ['Chalk or tape ten squares in a line on the floor and number them. Hop along together, saying each number as you land.', 'Play any board game with a straight track. Say the number on each square you land on, not "one, two".', 'On the stairs, say the number of each step going up, then count back on the way down.'],
-    play: lvl => [() => stroll(range(1, 5), 0), () => stroll(range(1, 10), 0), nameStones, mendPath, () => nextDoor(false), () => nextDoor(true), () => stroll(range(1, 10), 9, true), () => stroll(range(11, 20), 2 + rand(3))][lvl](),
+    play: lvl => [() => stroll(range(1, 5), 0), () => stroll(range(1, 10), 0), nameStones, mendPath, () => nextDoor(false), () => nextDoor(true), () => stroll(range(1, 10), 9, true), () => stroll(range(11, 20), 2 + rand(3)), () => nameStones(true)][lvl](),
   };
 
   /* ---------- big to small: tell two sizes apart, match three, then put three, four and five in order ---------- */
@@ -291,7 +294,7 @@
     return mistakes;
   }
   const sizesGame = {
-    id: 'sizes', name: 'Big to small', art: `<span class="mini3 bs">${pic('bear')}${pic('bear')}</span>`, group: 'numbers', max: 7, age: 2, from: [0, 1, 3, 5], skill: 'Ordering by size',
+    id: 'sizes', name: 'Big to small', art: `<span class="mini3 bs">${pic('bear')}${pic('bear')}</span>`, group: 'numbers', max: 9, age: 2, from: [0, 1, 3, 5], skill: 'Ordering by size',
     together: ['Line up three spoons or three shoes from the smallest to the biggest. Mix them up and let your child put them back.', 'Tell the story of the three bears with three bowls or cups: which one is for the big bear?', 'Build three towers of blocks, then stand them in a row from the shortest to the tallest.'],
     async play(lvl) {
       if (lvl === 0) { const words = twice(['big', 'small']); return { mistakes: await asks(2, () => bigOrSmall(words.pop())) }; }
@@ -302,6 +305,12 @@
         slip: tooBig('tall', 'short', 'a taller one', 'a shorter one'), end: async slots => { await countUp(slots, 'tower'); await say('From the shortest to the tallest!'); } });
       if (lvl === 6) return arrange({ n: 5, ramp: 1, cls: 'sum-cards', prompt: 'Put the cards in order. Fewest dots first.', piece: i => dots(i + 1),
         slip: tooBig('many dots', 'few dots', 'one with more', 'one with fewer'), end: slots => countUp(slots, 'card') });
+      if (lvl >= 8) {                                      // five numbers with gaps between them, so counting along does not give the order; then the other way round
+        const down = lvl === 9, nums = shuffle(range(1, 10)).slice(0, 5).sort((a, b) => down ? b - a : a - b);
+        return arrange({ n: 5, ramp: 1, cls: 'sum-cards sum-nums' + (down ? ' sum-down' : ''), prompt: `Put the numbers in order. ${down ? 'Biggest' : 'Smallest'} first.`, piece: i => numeral(nums[i]), got: i => cap(NUM[nums[i]]) + '!',
+          slip: down ? tooBig('small', 'big', 'a smaller number', 'a bigger number') : tooBig('big', 'small', 'a bigger number', 'a smaller number'),
+          end: async slots => { for (const s of slots) { boop(s, () => sfx.key(SCALE[nums[s.j] - 1])); await say(cap(NUM[nums[s.j]]) + '.'); } await say(down ? 'From the biggest to the smallest!' : 'From the smallest to the biggest!'); } });
+      }
       const id = fresh(SIZED, 'sizes'), n = lvl === 4 ? 4 : 3, end = () => say(n === 3 ? 'Small, middle, big!' : 'From the smallest to the biggest!');
       if (lvl === 2) return arrange({ n, prompt: `Put each ${WORD[id]} where it fits.`, slot: j => img(id, PCT[3][j], 'shade'), piece: i => img(id, PCT[3][i]), slip: (i, j) => `That place is ${N3[j]}. This one is ${N3[i]}.`, got: i => cap(N3[i]) + '!', end });
       return arrange({ n, ramp: 1, prompt: 'Put them in order. Smallest first.', piece: i => img(id, PCT[n][i]), slip: tooBig('big', 'small', 'a bigger one', 'a smaller one'), end });
@@ -354,10 +363,10 @@
     await wait(600); await countUp(found, one, tail);
     return { mistakes: Math.min(mistakes, 3) };
   }
-  /* Six shapes on cards. list: [kind, turn, size] for each; ok says which kinds are right; why says what a wrong one is. */
+  /* Six shapes on cards. list: [kind, turn, size, colour] for each, no colour meaning any; ok says which are right; why says what a wrong one is. */
   function sixCards(prompt, list, ok, why, one, tail) {
     const row = el('div', 'choices n6 fit sum-board'); stage.append(row);
-    return hunt(prompt, shuffle(list).map(([k, turn, size]) => { const b = el('button', 'card', flat(k, turn, size)); row.append(b); return Object.assign(b, { ok: ok(k), why: why(k) }); }), one, tail, n => ({ tap: n }));
+    return hunt(prompt, shuffle(list).map(([k, turn, size, c]) => { const b = el('button', 'card', flat(k, turn, size, c)); row.append(b); return Object.assign(b, { ok: ok(k, c), why: why(k, c) }); }), one, tail, n => ({ tap: n }));
   }
   const isA = k => FLAT[k].why || `That is ${an(called(k))}.`;   // a near miss is told why it is not one
   function allTriangles() {                               // thin and upside-down ones count; every other shape has a curve
@@ -368,11 +377,19 @@
     const n = 2 + rand(3), rect = [['long', pick([0, 90])], ['rectangle', pick([25, -25])], ...shuffle([['rectangle', 0], ['rectangle', 90], ['long', 40]])].slice(0, n);
     return sixCards('Tap all the rectangles.', [...rect, ['slanted', 0], ...shuffle(['trapezium', 'triangle', 'oval', 'half', 'hexagon', 'circle']).slice(0, 5 - n).map(k => [k, 0])], k => called(k) === 'rectangle', isA, 'rectangle');
   }
+  const TRI = [['triangle', 0], ['thin', 0], ['right', 0], ['flat', 180], ['triangle', 180]], FOUR = [['square', 0], ['rectangle', 0], ['rectangle', 90], ['diamond', 0], ['slanted', 0], ['trapezium', 0]];
+  const sidesOf = (k, q) => FLAT[k].n ? `That one has ${NUM[FLAT[k].n]} ${q === 3 ? 'sides' : 'corners'}.` : q === 3 ? 'That one is round. It has no straight sides.' : 'That one has no corners.';
   function byProperty() {                                 // only shapes whose sides and corners can be counted without argument: no star, heart or half circle
-    const q = fresh([3, 4, 0], 'property'), n = 2 + rand(q ? 3 : 2), tri = [['triangle', 0], ['thin', 0], ['right', 0], ['flat', 180], ['triangle', 180]], four = [['square', 0], ['rectangle', 0], ['rectangle', 90], ['diamond', 0], ['slanted', 0], ['trapezium', 0]], round = [['circle', 0], ['circle', 0, .6], ['oval', 0], ['oval', 90]];
-    const yes = shuffle(q === 3 ? tri : q === 4 ? four : round).slice(0, n), no = shuffle([...(q === 3 ? [] : tri.slice(0, 2)), ...(q === 4 ? [] : four.slice(0, 4)), ...(q ? round.slice(1, 3) : []), ['hexagon', 0]]).slice(0, 6 - n);
-    const what = q === 3 ? 'sides' : 'corners', tail = q ? ` with ${NUM[q]} ${what}` : ' with no corners';
-    return sixCards(`Tap all the shapes${tail}.`, [...yes, ...no], k => FLAT[k].n === q, k => FLAT[k].n ? `That one has ${NUM[FLAT[k].n]} ${what}.` : q === 3 ? 'That one is round. It has no straight sides.' : 'That one has no corners.', 'shape', tail);
+    const q = fresh([3, 4, 0], 'property'), n = 2 + rand(q ? 3 : 2), round = [['circle', 0], ['circle', 0, .6], ['oval', 0], ['oval', 90]];
+    const yes = shuffle(q === 3 ? TRI : q === 4 ? FOUR : round).slice(0, n), no = shuffle([...(q === 3 ? [] : TRI.slice(0, 2)), ...(q === 4 ? [] : FOUR.slice(0, 4)), ...(q ? round.slice(1, 3) : []), ['hexagon', 0]]).slice(0, 6 - n);
+    const tail = q ? ` with ${NUM[q]} ${q === 3 ? 'sides' : 'corners'}` : ' with no corners';
+    return sixCards(`Tap all the shapes${tail}.`, [...yes, ...no], k => FLAT[k].n === q, k => sidesOf(k, q), 'shape', tail);
+  }
+  function twoRules() {                                   // the colour and the sides must both be right, and every wrong shape has one of the two. Red, blue and yellow: a colour-blind child can tell them apart
+    const q = fresh([3, 4], 'rules'), [hue, other] = shuffle(['red', 'blue', 'yellow']), n = 2 + rand(2), near = 1 + rand(5 - n), tail = ` with ${NUM[q]} ${q === 3 ? 'sides' : 'corners'}`;
+    const same = shuffle(q === 3 ? TRI : FOUR).slice(0, n + near), rest = shuffle([...shuffle(q === 3 ? FOUR : TRI).slice(0, 2), ['circle', 0], ['hexagon', 0]]).slice(0, 6 - n - near);
+    const list = [...same.map(([k, turn], i) => [k, turn, 1, INK[i < n ? hue : other]]), ...rest.map(([k, turn]) => [k, turn, 1, INK[hue]])];
+    return sixCards(`Tap all the ${hue} shapes${tail}.`, list, (k, c) => FLAT[k].n === q && c === INK[hue], (k, c) => c === INK[hue] ? sidesOf(k, q) : `That one is ${other}.`, `${hue} shape`, tail);
   }
   /* A picture made of shapes: tap all the squares in it. Each part: what it is, how it is drawn, and a colour when it must not change. */
   const ART = [
@@ -389,9 +406,9 @@
     return hunt('Tap all the squares.', parts, 'square', '', n => ({ path: [n, n] }), `Look! A ${art.name}. `);   // a hand cannot be put inside a drawn shape, so it is shown gliding to it
   }
   const shapeGame = {
-    id: 'shapefind', name: 'Shape finder', art: flat('triangle', 0, 1, INK.green), group: 'numbers', max: 7, age: 3, from: [0, 0, 2, 4], skill: 'Knowing shapes by their sides',
+    id: 'shapefind', name: 'Shape finder', art: flat('triangle', 0, 1, INK.green), group: 'numbers', max: 8, age: 3, from: [0, 0, 2, 4], skill: 'Knowing shapes by their sides',
     together: ['Go on a shape hunt at home: a round plate, a square tile, a triangle of toast.', 'Cut a triangle and a rectangle from paper. Turn them round and ask "Is it still a triangle?"', 'Count the sides of a book and a door together. Then find something with no corners at all.'],
-    play: lvl => [named, named, named, allTriangles, allRectangles, byProperty, named, inPicture][lvl](lvl),
+    play: lvl => [named, named, named, allTriangles, allRectangles, byProperty, named, inPicture, twoRules][lvl](lvl),
   };
 
   GAMES.push(frogsGame, walkGame, sizesGame, shapeGame);

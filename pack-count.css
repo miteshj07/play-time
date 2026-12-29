@@ -15,13 +15,14 @@
 .cnt-pond { position: relative; flex: none; overflow: hidden; border-radius: 28px; background: rgba(255, 252, 243, .78); box-shadow: var(--down); }
 .cnt-pond > .pic { position: absolute; }
 .cnt-cell { position: absolute; border: 3px solid rgba(43, 35, 80, .28); background: #fff; margin: 0; }
+.cnt-cell.cnt-on { background: var(--sun); filter: none; }
 .cnt-leaf { position: absolute; inset: 0; z-index: 3; border-radius: 28px; background: var(--leaf); box-shadow: inset 0 0 0 6px var(--leaf2); transform: translateY(-104%); transition: transform .45s cubic-bezier(.3, 1.1, .5, 1); }
 .cnt-leaf svg { display: block; width: 100%; height: 100%; }
 .cnt-leaf path { fill: none; stroke: var(--leaf2); stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .cnt-hid .cnt-leaf { transform: none; }
 
 /* ---------- Who has more? a card for each friend: the friend above, the plate below ---------- */
-.choices.cnt-more { grid-template-columns: repeat(2, auto); }
+.choices.cnt-more { grid-template-columns: repeat(var(--c), auto); }
 .cnt-more .card { width: auto; height: auto; padding: 8px; }
 .cnt-side { display: flex; flex-direction: column; gap: 6px; }
 .cnt-face { display: block; }
@@ -42,6 +43,9 @@
 .cnt-frame { display: block; width: 90%; }
 .cnt-frame rect { fill: #fff; stroke: rgba(43, 35, 80, .4); stroke-width: 1.5; }
 .cnt-frame circle { fill: var(--blue); }
+.cnt-tens { display: flex; align-items: center; }
+.cnt-tens .cnt-frame { width: var(--w); }
+.cnt-frame circle.cnt-on { fill: var(--sun2); filter: none; transform-box: fill-box; transform-origin: center; }
 .cnt-tiles { --p: var(--t); --s: var(--t); }
 .cnt-tile { background: var(--paper); border-radius: 24%; box-shadow: inset 0 0 0 4px rgba(59, 143, 240, .3); }
 .cnt-line { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; width: min(96%, 900px); padding: 10px 14px; border-radius: 24px; background: rgba(255, 252, 243, .75); }

@@ -4,6 +4,9 @@
 .mov-card.n2 { --s: min(34vw, 28vh); }
 .mov-card.n3 { --s: min(25vw, 24vh); }
 .mov-card > * { width: var(--s); height: var(--s); flex: none; }
+.mov-size { display: grid; place-items: end center; }
+.mov-not { position: relative; }
+.mov-not::after { content: ""; position: absolute; left: -2%; right: -2%; top: 46%; height: 8%; border-radius: 99px; background: #F0483E; box-shadow: 0 0 0 4px var(--paper); rotate: -45deg; }   /* crossed out: not this */
 .mov-row { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 3vw, 34px); }
 .mov-btn { display: flex; align-items: center; gap: .45em; padding: .3em 1em .3em .5em; border-radius: 99px; background: #E6F9EA; box-shadow: var(--lift), inset 0 0 0 5px var(--leaf); font-weight: 700; font-size: clamp(22px, 3.4vw, 34px); }
 .mov-btn:active { transform: translateY(3px) scale(.97); box-shadow: var(--down), inset 0 0 0 5px var(--leaf); }

@@ -38,6 +38,7 @@
 .mem-item.mem-hint .pic { filter: drop-shadow(0 0 5px var(--sun)) drop-shadow(0 0 12px var(--sun)); }
 .mem-basket { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; height: var(--b); padding: 0 18px 0 8px; border-radius: 99px; background: rgba(255, 252, 243, .7); }
 .mem-basket > .pic { flex: none; width: var(--b); height: var(--b); }
+.mem-who { flex: none; width: calc(var(--b) * .86); height: calc(var(--b) * .86); }
 .mem-mini { flex: none; width: min(calc(var(--b) * .7), calc((100vw - var(--b) - 74px) / 4)); aspect-ratio: 1; animation: mem-pop .4s; }
 .mem-want { position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--b) + 18px); display: grid; place-items: center; }
 .mem-want .card { padding: calc(var(--s) * .09); }

@@ -240,11 +240,19 @@
     await wait(700); top.classList.add('snd-joined'); await say(`${cap(x.a.w)}, ${x.b.w}. ${W}!`);
     return mistakes;
   }
-  const robotGame = { id: 'robot', name: 'Robot talk', art: pic('robot'), group: 'letters', max: 6, age: 3, from: [0, 0, 1, 3], skill: 'Joining word parts into a word',
+  /* taking away: one part of the word is taken off, and the child finds the picture of what is left. The part that was taken off is offered too, if it has a picture. */
+  function robotLess() {
+    const x = fresh(JOINS.filter(j => j.a.pic || j.b.pic), 'robot'), W = Nm(x.id), rest = pick([x.a, x.b].filter(p => p.pic)), gone = rest === x.a ? x.b : x.a, wrong = gone.pic ? [gone] : [];
+    for (const p of shuffle(JOINS.flatMap(j => [j.a, j.b]).filter(p => p.pic))) if (wrong.length < 3 && ![x.a, x.b, ...wrong].some(o => o.w === p.w || o.pic === p.pic)) wrong.push(p);
+    const top = above(key(x.id) + PARTS), slots = $$('.snd-part', top);
+    return quiz({ prompt: `${W}! Take away ${gone.w}. What is left?`, praise: `Yes! ${W} without ${gone.w} is ${rest.w}!`, cls: 'snd-under',
+      items: shuffle([rest, ...wrong]).map(p => ({ html: pic(p.pic), ok: p === rest, wrong: p === gone ? `We took ${gone.w} away.` : `I cannot hear ${p.w} in ${nm(x.id)}.` })) }, () => { slots[rest === x.a ? 0 : 1].innerHTML = pic(rest.pic); });
+  }
+  const robotGame = { id: 'robot', name: 'Robot talk', art: pic('robot'), group: 'letters', max: 7, age: 3, from: [0, 0, 1, 3], skill: 'Joining word parts into a word',
     together: ['Talk like a robot: say "tooth... brush" with a gap in the middle. Your child says the whole word.',
       'At a meal, break a word in two: "pop... corn", "ice... cream". Ask "What did I say?"',
       'Swap over: your child is the robot, and you guess the word.'],
-    play: lvl => round([2, 3, 4, 4, 4, 4, 6][lvl], () => (lvl < 5 ? robotJoin : robotSplit)(lvl)) };
+    play: lvl => round([2, 3, 4, 4, 4, 4, 6, 4][lvl], () => (lvl < 5 ? robotJoin : lvl < 7 ? robotSplit : robotLess)(lvl)) };
 
   /* ---------- Clap the word ---------- */
   /* Words by the number of beats in them: BEATS[2] are the two-beat words. Only words that everyone says with the same number of beats:

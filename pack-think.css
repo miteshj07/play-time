@@ -3,6 +3,9 @@
 /* odd one out */
 .thk-flip { transform: scaleX(-1); }                      /* the same picture, looking the other way */
 .thk-trio .pic { width: 31%; height: 31%; }
+.thk-two { display: flex; align-items: center; justify-content: center; gap: 4%; width: 100%; height: 100%; }   /* a card with two pictures on it */
+.thk-two > .pic:not([style]) { width: 48%; height: 48%; }
+.card:has(> .thk-two) { padding: 5%; }
 
 /* spot the difference: two paper panels, a ring round each difference that has been found */
 .thk-spot { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-bottom: 14px; }
@@ -27,10 +30,14 @@
 .thk-line .hole.thk-ask::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--p) * .5); font-weight: 700; color: var(--grape2); }
 .thk-line ~ .choices { --s: min(29vw, 32vh); }             /* "what comes next?": the cards leave room for the line above them, even on a phone held sideways */
 .thk-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.thk-back .thk-arrow { transform: scaleX(-1); }
+.thk-beside { flex-direction: row; gap: 40px; }            /* two stories, with the cards at their side */
+.thk-lines { display: flex; flex-direction: column; gap: 18px; }
 .thk-out { opacity: .3; transition: opacity .4s; }
 
 /* what goes together: the thing asked about sits in a ringed window above the cards; in the joining rounds each thing has a place for its partner */
-.thk-with { flex: none; padding: 10px; border-radius: 32%; background: rgba(255, 255, 255, .75); box-shadow: 0 0 0 6px var(--sun); }
+.thk-with { flex: none; display: flex; gap: 10px; padding: 10px; border-radius: 32%; background: rgba(255, 255, 255, .75); box-shadow: 0 0 0 6px var(--sun); }
+.thk-with > .pic { flex: 1; min-width: 0; }
 .thk-with ~ .choices { margin-bottom: 30px; }             /* lifts the cards off the bottom edge of the screen */
 .thk-join { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 14px; }
 .thk-mates { display: flex; gap: 6px; }
