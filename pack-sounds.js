@@ -298,11 +298,9 @@
       open = true; box.dataset.go = 1;
     };
     const stop = () => { open = false; delete box.dataset.go; };
-    if (lvl < 3) await listen();
-    go(); coach(() => open && !count && { tap: drum }, novice, 8000);
-    await live(new Promise(res => drum.addEventListener('pointerdown', () => {
-      if (!open) return sfx.tap();
+    const played = live(new Promise(res => drum.addEventListener('pointerdown', () => {   // from the start: a drum is never dead, not even while Jumbo shows the word
       if (!newBeat()) return;
+      if (!open) return boop(drum, () => sfx.drum(.7));   // not the child's turn: softer, and not counted
       boop(drum, thump);
       if (rings) { lamps.children[count].classList.add('snd-mine'); if (++count === n) { stop(); res(); } return; }
       count++; lamp('snd-mine');
@@ -318,6 +316,9 @@
         if (rings) showHand({ tap: drum });
       });
     })));
+    if (lvl < 3) await listen();
+    go(); coach(() => open && !count && { tap: drum }, novice, 8000);
+    await played;
     sfx.good(); burst(drum); await say(`Yes! ${W}. ${COUNT[n]}!`);
     return mistakes;
   }

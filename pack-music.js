@@ -70,8 +70,8 @@
         ask('Drum with Jumbo! Tap the drum.').then(async () => { while (taps < n) { hit(his, 0, .8); await wait(BEAT); } });
         coach(() => taps < n && { tap: me.drums[0] }, true, 6000);
         await live(new Promise(res => me.drums[0].addEventListener('pointerdown', () => {
-          if (taps >= n || !struck()) return;
-          hit(me, 0); const d = $('.mus-empty', me); d.className = ''; d.style.setProperty('--c', inks[0]);
+          if (!struck()) return; hit(me, 0); if (taps >= n) return;   // a drum is never dead: it sounds on while Jumbo cheers
+          const d = $('.mus-empty', me); d.className = ''; d.style.setProperty('--c', inks[0]);
           if (++taps === n) res();
         })));
         await wait(600); sfx.win(); await say('Boom, boom, boom! What a drummer!');
@@ -186,8 +186,7 @@
         await live(new Promise(res => shuffle(FIVE).forEach(k => {
           const b = el('button', 'card', face(k)); row.append(b);
           b.addEventListener('pointerdown', () => {
-            if (!left || taps >= 12) return;
-            k.play(); ripple(b, k.ink); flash(b, 'mus-hit');
+            k.play(); ripple(b, k.ink); flash(b, 'mus-hit'); if (!left || taps >= 12) return;   // nor is an instrument
             if (b.dataset.heard) sayGently(cap(WORD[k.id]) + '!'); else { b.dataset.heard = 1; left--; say(cap(WORD[k.id]) + '!'); }
             if (!left || ++taps >= 12) res();            // every one heard, or plenty of playing
           });

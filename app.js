@@ -531,6 +531,15 @@ async function selftest() {
     if (window.AudioContext) { const oc = new OfflineAudioContext(1, 22050, 44100), low = oc.createBiquadFilter(), was = AC; low.type = 'highpass'; low.frequency.value = 400; low.connect(oc.destination); S.sound = true;
     AC = { state: 'running', currentTime: 0, destination: low, createOscillator: () => oc.createOscillator(), createGain: () => oc.createGain() }; sfx.drum(); AC = was;
     const x = (await oc.startRendering()).getChannelData(0), loud = 10 * Math.log10(mean([...x.slice(0, 5512)].map(v => v * v))); A(loud > -26, `the drum is only ${loud.toFixed(1)} dB loud on a small speaker`); }
+    /* and it is never dead: whatever a child plays a sound on answers every hit, also while Jumbo talks and after the last hit that was needed. Until 30 December two hits out of three on the first drum were silent */
+    if (window.AudioContext) { const oc = new OfflineAudioContext(1, 1, 44100), was = [AC, say, Date.now], dead = []; let made = 0, clock = Date.now(); S.sound = true;
+    AC = new Proxy(oc, { get: (o, k) => { if (/^create(Osc|BufferS)/.test(k)) made++; const v = o[k]; return k === 'state' ? 'running' : typeof v === 'function' ? v.bind(o) : v; } });
+    say = () => new Promise(() => {}); Date.now = () => clock += 100;   // Jumbo starts to speak and never ends; and every hit comes a little after the one before
+    for (const [id, lvl, what] of [['drum', 0, '.mus-mine .mus-drum'], ['drum', 1, '.mus-mine .mus-drum'], ['band', 0, '.mus-pick .card'], ['music', 0, '.bar-key'], ['music', 1, '.bar-key'], ['claps', 0, '.snd-drum'], ['claps', 1, '.snd-drum']]) {
+      const g = GAMES.find(x => x.id === id); if (!g) continue; stage.innerHTML = ''; void g.play(lvl); const all = $$(what, stage); let n = all.length ? 0 : 16;
+      for (let k = 0; k < 16 && all.length; k++) { made = 0; all[k % all.length].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); if (!made) n++; }
+      if (n) dead.push(`${id} ${lvl}: ${n} of 16 hits are silent`); stopAll(); }
+    [AC, say, Date.now] = was; S.sound = false; stage.innerHTML = ''; A(!dead.length, dead.join(', ')); }
     /* the progress page */
     S.g = {}; S.mind = FRESH().mind; S.wk = {}; A(/getting to know/.test(noticed()[0]) && half(1.6) === '2' && half(3.4) === '3½' && half(9) === '8', 'a new child: nothing is claimed yet');
     S.mind.r = { think: { v: 3.9, n: 20, k: 0, was: 2.2, on: day(-20) }, music: { v: 2.1, n: 9, k: 0, was: 2, on: day(-20) } }; S.mind.q = Math.log(2600); S.mind.aside = 1; S.wk[weekOf(-3)] = { g: {}, nw: [], miss: {}, v: { think: 2.2 }, ms: 3600 }; G('puzzle', 9).plays = 20;

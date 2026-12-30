@@ -665,7 +665,7 @@ const musicGame = { id: 'music', name: 'Music', art: pic('notes'), group: 'hands
     let i = 0, mine = false, mistakes = 0;
     const demo = async () => { mine = false; const dark = ear && mistakes < 2; if (dark) await say('This time no bar lights up.'); await say('Listen.'); for (const k of seq) { hit(k, dark); await wait(800); } i = 0; mine = true; ask('Your turn!'); };
     const played = live(new Promise(res => bars.forEach((b, k) => b.addEventListener('pointerdown', () => {
-      if (!mine) return;
+      if (!mine) return i === seq.length ? hit(k) : sfx.tap();   // Jumbo's turn: only a tick. Once the tune is done the bars play on
       hit(k);
       if (k === seq[i]) { if (++i === seq.length) { mine = false; res(); } }
       else { mistakes++; mine = false; wobble(b); wait(1000).then(demo); }
