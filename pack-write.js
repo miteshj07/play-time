@@ -61,15 +61,9 @@
   const tile = (strokes, colour) => `<svg class="pic" viewBox="0 0 100 100" fill="none" stroke="${colour}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">${strokes.map(s => `<polyline points="${s.map(p => (p[0] * 100).toFixed(1) + ',' + (p[1] * 100).toFixed(1)).join(' ')}"/>`).join('')}<circle cx="${strokes[0][0][0] * 100}" cy="${strokes[0][0][1] * 100}" r="9" fill="${INK.green}" stroke="#fff" stroke-width="4"/></svg>`;
 
   /* ---------- whose turn: every numeral or letter of a level gets its turn before any comes round again ---------- */
-  const line = {}, was = {};
   function next(key, pool, first, mix) {
-    if (!(line[key] || []).length) {
-      let q = mix ? shuffle(pool) : pool.slice();
-      if (q.includes(first)) q = [first, ...q.filter(x => x !== first)];
-      if (q.length > 1 && q[0] === was[key]) q.push(q.shift());   // never the same one twice running
-      line[key] = q;
-    }
-    return (was[key] = line[key].shift());
+    const q = pool.includes(first) ? [first, ...pool.filter(x => x !== first)] : pool, open = q.filter(x => !(S.used['wri-' + key] || []).includes(tagOf(x)));
+    return fresh(open.length && (!mix || open[0] === first) ? open.slice(0, 1) : q, 'wri-' + key);   // the first time in the order of the list, later whichever has rested longest
   }
 
   /* ---------- writing one glyph in the space `pad`. Jumbo draws each stroke with a moving dot, then the child writes it.
@@ -148,7 +142,7 @@
   }
 
   /* ---------- write numbers: easiest shapes first, then a thinner guide, then only an outline. After a number is written, that many things arrive. ---------- */
-  const NUM_SETS = ['17', '40', '23', '56', '98', '1740235698'].map(x => x.split(''));
+  const NUM_SETS = ['174', '4071', '2340', '5623', '9856', '1740235698'].map(x => x.split(''));
   const numGame = { id: 'writenum', name: 'Write numbers', art: tile(NUMS[3], INK.blue), group: 'hands', max: 6, age: 4, from: [0, 0, 0, 2], skill: 'Writing the numbers',
     together: ['Pour a little flour or sand on a tray. Write a big number in it with one finger, starting at the top.', 'Draw a number on your child\'s back with your finger, slowly. Can they guess it?', 'Chalk the numbers one to five on the ground, big enough to walk along, each from its starting point.'],
     async play(lvl) {
@@ -163,12 +157,12 @@
       for (let k = 1; k <= n; k++) { tray.append(el('i', '', pic(c[0]))); sfx.key(262 * Math.pow(1.122, k)); await say(cap(NUM[k]) + '.'); }
       if (n) { sfx.good(); await say(`${cap(word)} ${n > 1 ? c[2] : c[1]}!`); }
       await wait(600);
-      return { mistakes: 0 };
+      return {};
     } };
 
   /* ---------- write letters: capitals only, straight lines first, then curves, then slanting lines; then a thinner guide; then the child's own name.
      The first letter of the child's name comes first at every level it belongs to. ---------- */
-  const ABC_SETS = ['LTI', 'HEF', 'COUJ', 'DPBR', 'VWX', 'ANMKYZ', 'SGQ'].map(x => x.split(''));
+  const ABC_SETS = ['LTIH', 'HEFL', 'COUJ', 'DPBR', 'VWXT', 'ANMKYZ', 'SGQC'].map(x => x.split(''));
   const abcGame = { id: 'writeabc', name: 'Write letters', art: tile(ABC.A, INK.red), group: 'letters', max: 8, age: 4, from: [0, 0, 0, 2], skill: 'Writing capital letters',
     together: ['Write the first letter of your child\'s name, big, on paper. Let them go over it with a crayon, starting at the top.', 'Make a letter from sticks, straws or spoons. L, T and H are good ones to begin with.', 'Look for the first letter of your child\'s name on a packet, a shop sign or a number plate.'],
     async play(lvl) {
@@ -180,7 +174,7 @@
         fit.append(pad);
         await write(ABC[ch], pad, lvl > 6 ? 1 : 0, watch(ch), go(ch));
         await say(ch === first ? `Yes! The letter ${ch} is for ${S.name}!` : `Yes! You wrote the letter ${ch}.`);
-        return { mistakes: 0 };
+        return {};
       }
       const word = own || 'JUMBO';                       // no name given, or none in these letters: Jumbo's name is written instead
       const [kept, n] = (S.seen.wriName || '').split(':'), upTo = kept === word && +n < word.length ? +n : 0;   // the letter the name has reached: saved, so a long name gets to its last letters on another day
@@ -192,7 +186,7 @@
       box.className = 'wri-done'; burst(box); S.seen.wriName = `${word}:${upTo + 1}`; save();
       if (upTo + 1 < word.length) await say(`Yes! You wrote the letter ${ch}.`);
       else { party(16); await say(own ? `${S.name}! You wrote your name!` : 'Jumbo! You wrote the name Jumbo!'); }
-      return { mistakes: 0 };
+      return {};
     } };
 
   GAMES.push(numGame, abcGame);

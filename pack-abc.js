@@ -55,9 +55,9 @@
       let t, opts, prompt, praise, tell = x => `That is ${said(x)}!`;
       if (lvl < 5) {                                     // capitals: the same one from two, from three; then by name from two, three, four
         const own = mine();                              // below level 4 a round opens with a letter of the child's own name, then draws on those and the common ones
-        t = fresh(lvl > 3 ? [...AZ] : !q++ && own.length ? own : leading().slice(0, 8), 'abc-l'); opts = unlike([t], [1, 2, 1, 2, 3][lvl]);
+        t = fresh(lvl > 3 ? [...AZ] : !q++ && own.length ? own : leading().slice(0, lvl < 2 ? 26 : 14), 'abc-l'); opts = unlike([t], [1, 2, 1, 2, 3][lvl]);
         if (lvl < 2) show(glyph(t));
-        prompt = lvl < 2 ? `This is ${said(t)}! Find the same one.` : `Find the letter ${said(t)}.`; praise = `Yes! ${said(t)}!`;
+        prompt = lvl < 2 ? `This is ${said(t)}! Find the same one.` : fresh(['Find the letter #.', 'Where is the letter #?', 'Can you see the letter #?', 'Show me the letter #.'], '_letter').replace('#', said(t)); praise = `Yes! ${said(t)}!`;
       } else if (lvl < 7) {                              // a capital and its small partner: first the pairs that look alike, then the ones that do not
         const big = fresh([...(lvl === 5 ? 'COSKPUVWXZ' : 'ABDEGQRFHNT')], 'abc-p'); t = low(big); opts = unlike([t], 2);
         show(glyph(big)); prompt = `This is big ${said(t)}! Find small ${said(t)}.`; praise = `Yes! Small ${said(t)}!`; tell = x => `That is small ${said(x)}!`;
@@ -68,7 +68,7 @@
         const set = fresh(TWINS, 'abc-t'), sm = set === low(set); t = pick([...set]); opts = [...set].filter(x => x !== t);
         prompt = sm ? `Find small ${said(t)}.` : `Find the letter ${said(t)}.`; praise = sm ? `Yes! Small ${said(t)}!` : `Yes! ${said(t)}!`; if (sm) tell = x => `That is small ${said(x)}!`;
       }
-      return choose({ prompt, praise, cls: `${c}${lvl < 2 || lvl > 4 && lvl !== 8 ? ' abc-pick' : ''}`,
+      return choose({ key: t + lvl, prompt, praise, cls: `${c}${lvl < 2 || lvl > 4 && lvl !== 8 ? ' abc-pick' : ''}`,
         items: shuffle([{ html: glyph(t, 1), ok: true }, ...opts.map(x => ({ html: glyph(x), wrong: tell(x) }))]) });
     }) }; },
   };

@@ -19,13 +19,13 @@
   const fireflyGame = { id: 'firefly', name: 'Fireflies', art: `<svg class="pic" viewBox="0 0 100 100" aria-hidden="true">${PAD}<circle cx="50" cy="52" r="30" fill="#FFE98A" opacity=".3"/><circle cx="50" cy="52" r="21" fill="#FFE98A" opacity=".5"/><g transform="translate(12 6) scale(.76)">${BUG}</g></svg>`,
     group: 'memory', max: 8, age: 3, from: [0, 0, 2, 4], skill: 'Remembering where things were',
     together: ['Put four cushions on the floor. Touch one, cover your eyes together and count to three, then ask which one it was.', 'Hide a toy under one of three cushions while your child watches. Wait a moment, then ask where it is.', 'Tap two things in the room, one after the other. Can your child tap them in the same order?'],
-    async play(lvl) { const [n, k, inOrder, dark, way] = NIGHTS[lvl], ways = shuffle([true, false]); let nth = 0; return { mistakes: await asks(way === 2 ? 4 : k > 1 ? 6 : 3, async () => {   // one firefly is one tap: too short a round and too easy a star, so those levels ask twice
+    async play(lvl) { const [n, k, inOrder, dark, way] = NIGHTS[lvl]; let nth = 0; return { mistakes: await asks(way === 2 ? 4 : k > 1 ? 6 : 3, async () => {   // one firefly is one tap: too short a round and too easy a star, so those levels ask twice
       const { w, h } = room(), g = cells(n, w - 16, h - 16);
       const pond = el('div', 'mem-pond fit'); pond.style.cssText = `--c:${g.c};--s:${Math.floor(g.s * .88)}px`;
       const pads = Array.from({ length: n }, () => { const p = el('button', 'mem-pad', `<svg class="mem-leaf" viewBox="0 0 100 100"><g transform="rotate(${rand(360)} 50 50)">${PAD}</g></svg><svg class="mem-bug" viewBox="0 0 100 100">${BUG}</svg>`); pond.append(p); return p; });
       stage.append(pond);
       pond.addEventListener('pointerdown', e => { if (e.target === pond) { sparkAt(e.clientX, e.clientY, 5, 44); sfx.tap(); } });   // the water answers a touch too
-      const back = way === 2 ? ways.pop() : way === 1;
+      const back = way === 2 ? fresh([true, false], 'ways') : way === 1;
       const seq = shuffle(pads).slice(0, k); seq.forEach((p, i) => { p.turn = i; });   // turn: this pad's place in the row of taps (the test player reads it). Going backwards, the lights play from the end of the row
       let open = false, got = 0, wrong = 0, shows = 0, helped = false, rest = 0;
       const left = () => seq.filter(p => !p.classList.contains('mem-found'));
@@ -66,7 +66,7 @@
   const TREATS = [['strawberry', 'a strawberry'], ['cupcake', 'a cupcake'], ['lollipop', 'a lollipop'], ['cake', 'a cake'], ['banana', 'a banana'], ['mango', 'a mango'], ['apple', 'an apple'], ['icecream', 'an ice cream'], ['donut', 'a doughnut']];
   const cupArt = (c, cls = 'mem-cup') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="M27 6h46a5 5 0 0 1 5 4l13 78a6 6 0 0 1-6 7H15a6 6 0 0 1-6-7L22 10a5 5 0 0 1 5-4z" fill="${c}"/><path d="M17 40h66l2.7 16H14.3z" fill="#fff" opacity=".4"/><path d="M10.3 80h79.4L91 88a6 6 0 0 1-6 7H15a6 6 0 0 1-6-7z" fill="#2B2350" opacity=".2"/></svg>`;
   /* cups, time behind the curtain, moves (e: the two empty cups swap, h: the hiding cup swaps, a: any two swap), time for one swap, a second treat under another cup (1: Jumbo asks for one of the two, and says which only after the moves; 2: he asks for both, one after the other) */
-  const TABLES = [[2, 2000, '', 0], [3, 4000, '', 0], [3, 0, 'e', 1300], [2, 0, 'h', 1300], [3, 0, 'h', 1300], [3, 0, 'ha', 1300], [3, 0, 'haa', 800], [4, 0, 'haa', 800], [4, 0, 'haa', 800, 1], [4, 0, 'haa', 800, 2]];
+  const TABLES = [[2, 2000, '', 0], [3, 4000, '', 0], [3, 0, 'e', 2400], [2, 0, 'h', 2400], [3, 0, 'h', 2100], [3, 0, 'ha', 1800], [3, 0, 'haa', 1500], [4, 0, 'haa', 1400], [4, 0, 'haa', 1400, 1], [4, 0, 'haaa', 1200, 2]];
   const NEAR = { cake: 'cupcake', cupcake: 'cake', apple: 'strawberry', strawberry: 'apple' };   // these sound or look too much alike to be hidden together
   const cupsGame = { id: 'cups', name: 'Cups', art: cupArt(INK.red, 'pic'), group: 'memory', max: 9, age: 2, from: [0, 1, 3, 5], skill: 'Keeping track of a hidden thing',
     together: ['Hide a small toy under one of two cups while your child watches. Count to three together, then ask where it is.', 'With three cups, slide the two empty ones slowly. Which cup still hides the toy?', 'Take turns: let your child hide the toy and move the cups for you.'],
@@ -176,7 +176,7 @@
     async play(lvl) { let nth = 0; return { mistakes: await asks(lvl ? 3 : 2, async () => {   // one lucky tap must not earn a star: two answer cards are asked three times in a round, three cards twice
       const n = CROWDS[lvl], mix = lvl >= 4, lure = lvl >= 5;   // from the fifth level the ones who stay change places, so an empty seat no longer tells; from the sixth, one answer card shows an animal who is still there
       const cast = shuffle(ZOO.map(f => lvl < 2 ? f.filter(a => FIRST.has(a)) : f).filter(f => f.length)).slice(0, n + 2).map(pick);
-      const here = cast.slice(0, n), gone = pick(here), stay = here.filter(a => a !== gone);
+      const here = cast.slice(0, n), gone = fresh(here, 'gone'), stay = here.filter(a => a !== gone);
       const foils = lure ? [pick(stay), cast[n]] : cast.slice(n, n + (lvl ? 2 : 1));   // wrong answers: animals who never came; later one of them is still on the rug
       const rug = el('div', 'mem-rug fit', '<i class="mem-cloud"></i>');
       const hold = el('div', `choices n${foils.length + 1} mem-pick mem-hold`, '<div class="card"></div>');   // keeps the room the answer cards will need, so the rug does not jump when they come

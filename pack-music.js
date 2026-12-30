@@ -2,16 +2,10 @@
 /* Play Time music pack: Drum along, Which instrument?, Loud or quiet?, Sound pairs.
    Every sound is also shown (a pulse, a wave of the instrument's colour), so each round can be finished with the sound switched off. */
 (() => {
-  for (const id of ['flute', 'maracas', 'trumpet', 'snail']) if (!ALL_PICS.includes(id)) ALL_PICS.push(id);
+  for (const id of ['flute', 'maracas', 'trumpet', 'snail', 'piano']) if (!ALL_PICS.includes(id)) ALL_PICS.push(id);
   Object.assign(WORD, { guitar: 'guitar', flute: 'flute', maracas: 'shaker', trumpet: 'trumpet', snail: 'snail' });
 
-  /* ---------- sounds, made on the spot like note() in engine.js, and guarded the same way ---------- */
-  const audio = () => {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!S.sound || !Ctx) return null;
-    AC = AC || new Ctx(); if (AC.state !== 'running') AC.resume();
-    return AC;
-  };
+  /* ---------- sounds, made on the spot like note() in engine.js ---------- */
   /* one voice. a: seconds to swell, hold: seconds held, d: seconds to die away, to: slide to this pitch, lp: soften everything above this pitch */
   function tone(f, { t = 0, a = .012, hold = 0, d = .3, type = 'sine', vol = .2, to = 0, lp = 0 } = {}) {
     const ac = audio(); if (!ac) return;
@@ -31,13 +25,7 @@
     g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(vol, s + .008); g.gain.exponentialRampToValueAtTime(.0001, s + d);
     src.connect(fl); fl.connect(g); g.connect(ac.destination); src.start(s); src.stop(s + d + .05);
   }
-  /* A drum hit: the low body, the ring of the skin above it, and the stick. A phone's small speaker plays almost nothing under 300 Hz,
-     so the ring is what is heard there; without it a quiet drum is silent on a phone. */
-  const thump = (v = 1, t = 0, f = 220) => {
-    tone(f, { t, d: .35, type: 'triangle', vol: .28 * v, to: f / 3 });
-    tone(f * 2.3, { t, d: .25, type: 'triangle', vol: .25 * v, to: f * 1.5 });
-    hiss(t, .05, .06 * v);
-  };
+  const thump = (v = 1, t = 0, f = 220) => { sfx.drum(v, t, f); hiss(t, .05, .06 * v); };   // the drum of engine.js, and the stick on the skin
 
   /* ---------- what is heard is also seen ---------- */
   const flash = (node, cls) => { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); };
@@ -68,7 +56,8 @@
       };
       const his = kit('div', 'mus-his'), me = kit('button', 'mus-mine'), jumbo = el('div', 'mus-jumbo', JUMBO);
       $('.mus-kit', his).prepend(jumbo); stage.append(box);
-      const hit = (side, k, v = 1) => { const d = side.drums[k]; thump(v, 0, k ? 392 : 220); flash(d, 'mus-hit'); ripple(d, inks[k]); if (side === his) flash(jumbo, 'mus-nod'); };
+      const hit = (side, k, v = side === me ? 1.6 : 1.2) => {   // the child's own drum is the loudest thing in the game
+        const d = side.drums[k]; thump(v, 0, k ? 392 : 220); flash(d, 'mus-hit'); ripple(d, inks[k]); if (side === his) flash(jumbo, 'mus-nod'); };
       const dot = (side, k, gap = 1) => { const d = el('i', k ? 'mus-small' : ''); d.style.cssText = `--c:${inks[k]};margin-left:${(gap - 1) * 1.5}em`; $('.mus-trace', side).append(d); };
       const wipe = side => { $('.mus-trace', side).innerHTML = ''; };
       his.addEventListener('pointerdown', () => { sfx.tap(); flash(jumbo, 'mus-nod'); });
@@ -78,7 +67,7 @@
       if (!lvl) {                                        // drum freely while Jumbo keeps a steady beat
         let taps = 0; const n = most;
         $('.mus-trace', me).innerHTML = '<i class="mus-empty"></i>'.repeat(n);
-        ask('Drum with Jumbo! Tap the drum.').then(async () => { while (taps < n) { hit(his, 0, .7); await wait(BEAT); } });
+        ask('Drum with Jumbo! Tap the drum.').then(async () => { while (taps < n) { hit(his, 0, .8); await wait(BEAT); } });
         coach(() => taps < n && { tap: me.drums[0] }, true, 6000);
         await live(new Promise(res => me.drums[0].addEventListener('pointerdown', () => {
           if (taps >= n || !struck()) return;
@@ -86,7 +75,7 @@
           if (++taps === n) res();
         })));
         await wait(600); sfx.win(); await say('Boom, boom, boom! What a drummer!');
-        return { mistakes: 0 };
+        return {};
       }
 
       /* What Jumbo plays in this round, each as [how many beats, the beats to wait after each hit].
@@ -119,7 +108,7 @@
         let won;
         me.drums.forEach((d, k) => d.addEventListener('pointerdown', () => {
           const gap = struck(); if (!gap) return;
-          if (!mine) return hit(me, k, .3);
+          if (!mine) return hit(me, k, .9);
           hit(me, k);
           if (k === beats[taps.length]) {
             dot(me, k, uneven && taps.length ? clamp(gap / BEAT, 1, 3) : 1); taps.push(Date.now()); if (taps.length < n) return;
@@ -141,7 +130,7 @@
       } else {                                           // the count is judged a little after the last hit
         me.drums[0].addEventListener('pointerdown', () => {
           const gap = struck(); if (!gap) return;
-          if (!mine || tries >= 2 && taps.length >= n) return hit(me, 0, .3);   // with help, the right number ends the turn: extra hits are only play
+          if (!mine || tries >= 2 && taps.length >= n) return hit(me, 0, .9);   // with help, the right number ends the turn: extra hits are only play
           hit(me, 0); dot(me, 0, taps.length ? clamp(gap / BEAT, 1, 3) : 1); taps.push(Date.now());
         });
         const rest = uneven ? 2600 : 1500;
@@ -180,6 +169,7 @@
     { id: 'guitar', ink: INK.green, ms: 800, play: (v = 1, t = 0, f = 196) => [1, 1.26, 1.5].forEach((k, j) => tone(f * k, { t: t + j * .13, d: .5, type: 'sawtooth', vol: .27 * v, lp: 1500 })) },
     { id: 'maracas', ink: INK.purple, ms: 650, play: (v = 1, t = 0) => { for (let k = 0; k < 4; k++) hiss(t + k * .14, .16, .3 * v); } },
     { id: 'trumpet', ink: INK.red, ms: 750, play: (v = 1, t = 0, f = 349) => { tone(f, { t, a: .03, hold: .12, d: .06, type: 'sawtooth', vol: .12 * v, lp: 2200 }); tone(f * 1.335, { t: t + .22, a: .03, hold: .3, d: .12, type: 'sawtooth', vol: .12 * v, lp: 2200 }); } },
+    { id: 'piano', ink: INK.pink, ms: 850, hi: 1, play: (v = 1, t = 0) => [523, 659, 784, 1047].forEach((f, j) => { tone(f, { t: t + j * .16, a: .004, d: .42, type: 'triangle', vol: .2 * v }); tone(f * 2, { t: t + j * .16, a: .004, d: .2, vol: .04 * v }); }) },   // four quick steps up
   ];
   const FIVE = BAND.slice(0, 5);
   const face = k => `<i class="mus-frame" data-id="${k.id}" style="--c:${k.ink}"></i>${pic(k.id)}`;   // a card for an instrument, framed in its colour
@@ -203,7 +193,7 @@
           });
         })));
         await wait(1000); sfx.win(); await say('That is the whole band!');
-        return { mistakes: 0 };
+        return {};
       }
       const curtain = () => {
         const top = el('div', 'mus-band fit'), cur = el('div', 'mus-curtain', '<div class="mus-cloth"><div class="mus-behind"></div><i class="mus-drape"></i><i class="mus-drape"></i></div><b class="mus-glow"></b>'), glow = $('.mus-glow', cur);
@@ -217,7 +207,7 @@
 
       if (lvl < 4) return { mistakes: await asks(lvl + 1, async () => {   // one plays behind the curtain: which one? With two or three to pick from it is asked more than once, so a lucky tap earns no star
         const { top, cur, behind } = curtain();
-        const it = fresh(FIVE, 'band'), others = FIVE.filter(k => k !== it && (lvl > 1 || !k.hi !== !it.hi));   // with two to pick from, the other one sounds nothing like it
+        const it = fresh(BAND, 'band'), others = BAND.filter(k => k !== it && (lvl > 1 || !k.hi !== !it.hi));   // with two to pick from, the other one sounds nothing like it
         const set = shuffle([it, ...shuffle(others).slice(0, lvl)]);
         let over = false, sounding = false;
         top.it = it.id; $('.mus-behind', cur).innerHTML = pic(it.id);
@@ -319,8 +309,8 @@
         return picked;
       }
 
-      const kind = lvl < 2 ? 'loud' : lvl === 2 ? 'fast' : lvl === 3 ? pick(['loud', 'fast']) : lvl === 5 ? 'high' : lvl === 6 ? 'up' : 'both', K = KINDS[kind], sides = K.is.map((_, s) => s), side = pick(sides);
-      const drum = kind === 'fast' || kind === 'both' || kind === 'loud' && (!lvl || lvl === 3 && rand(2));
+      const kind = lvl < 2 ? 'loud' : lvl === 2 ? 'fast' : lvl === 3 ? fresh(['loud', 'fast'], 'lf') : lvl === 5 ? 'high' : lvl === 6 ? 'up' : 'both', K = KINDS[kind], sides = K.is.map((_, s) => s), side = pick(sides);
+      const drum = kind === 'fast' || kind === 'both' || kind === 'loud' && (lvl ? lvl === 3 && rand(2) : fresh([true, false], 'louddrum'));
       const k = drum ? BAND[0] : kind === 'loud' ? fresh(BAND.slice(1), 'loud') : fresh(BAND.slice(1, 3), 'high'), low = 523;   // the same two notes whichever instrument plays: a low note of one must never sit between the low and high notes of the other
       const show = el('div', 'mus-show fit' + (kind === 'high' || kind === 'up' ? ' mus-sky' : ''), kind === 'up' ? '' : `<div class="mus-spot">${pic(k.id)}</div>`), spot = $('.mus-spot', show);
       stage.append(show);
@@ -343,7 +333,7 @@
       }
       await say('Listen.'); await sound(side);
       show.addEventListener('pointerdown', () => sound(side));   // a tap on it plays it again
-      const picked = choose({ prompt: K.q, praise: 'Yes! ' + K.yes[side], cls: 'mus-duo',
+      const picked = choose({ prompt: kind === 'loud' || kind === 'fast' ? fresh([K.q, `Was that ${K.q.toLowerCase()}`, `Listen! ${K.q}`], '_' + kind) : K.q, praise: 'Yes! ' + K.yes[side], cls: 'mus-duo',
         items: shuffle(sides).map(s => ({ html: K.card(s) + (s === side ? OK : ''), ok: s === side, wrong: K.is[s] })) });
       onRight(() => { over = true; }); until(() => sound(side));
       return picked;

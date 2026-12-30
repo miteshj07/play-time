@@ -14,7 +14,7 @@ const parse = s => s.split(' ').map(x => { const [id, w] = x.split('='); return 
 const pic = (id, cls = '') => `<img class="pic ${cls}" src="${file(id)}" alt="" draggable="false">`;
 const sized = (id, k) => `<img class="pic" src="${file(id)}" alt="" draggable="false" style="width:${k}%;height:${k}%">`;
 
-const INK = { red: '#F0483E', blue: '#3B8FF0', yellow: '#FFC83D', green: '#3FB65F', orange: '#FF8A2B', purple: '#9B6BF2', pink: '#FF7EB6', brown: '#9A6A45', black: '#26222E', white: '#FFFFFF' };
+const INK = { red: '#F0483E', blue: '#3B8FF0', yellow: '#FFC83D', green: '#3FB65F', orange: '#FF8A2B', purple: '#9B6BF2', pink: '#FF7EB6', grey: '#98A0AE', brown: '#9A6A45', black: '#26222E', white: '#FFFFFF' };
 const blob = id => `<i class="blob${id === 'white' ? ' pale' : ''}" style="background:${INK[id]}"></i>`;
 
 const starPath = 'M' + Array.from({ length: 10 }, (_, k) => { const r = k % 2 ? 19 : 46, a = Math.PI * k / 5 - Math.PI / 2; return (50 + r * Math.cos(a)).toFixed(1) + ' ' + (53 + r * Math.sin(a)).toFixed(1); }).join('L') + 'Z';
@@ -23,30 +23,40 @@ const FORM = {
   triangle: '<path d="M50 9 93 87H7Z"/>', star: `<path d="${starPath}"/>`,
   heart: '<path d="M50 89C20 66 6 50 6 32 6 18 17 8 29 8c9 0 16 5 21 13 5-8 12-13 21-13 12 0 23 10 23 24 0 18-14 34-44 57z"/>',
   diamond: '<path d="M50 5 91 50 50 95 9 50Z"/>', rectangle: '<rect x="4" y="25" width="92" height="50" rx="7"/>', oval: '<ellipse cx="50" cy="50" rx="46" ry="29"/>',
+  cross: '<path d="M35 7h30v28h28v30H65v28H35V65H7V35h28z"/>', arrow: '<path d="M6 36h44V13l45 37-45 37V64H6z"/>', hexagon: '<path d="M27 10H73L96 50 73 90H27L4 50Z"/>', pentagon: '<path d="M50 6 95 39 78 92H22L5 39Z"/>',
 };
 /* a shape gets a different colour each time, so the child learns the shape and not the colour */
 const form = (id, c) => `<svg class="pic form" viewBox="0 0 100 100" fill="${c || INK[pick(['red', 'blue', 'yellow', 'green', 'orange', 'purple'])]}" stroke-linejoin="round">${FORM[id]}</svg>`;
 
 /* Word themes. Words are listed easiest first: the app opens them one at a time in this order. */
 const THEMES = {
-  animals: { name: 'Animals', icon: 'dog', the: 1, items: parse('dog cat cow fish bird duck horse elephant monkey rabbit lion tiger frog pig sheep bear butterfly bee turtle giraffe rooster goat zebra camel parrot peacock mouse owl penguin snake whale deer') },
-  food: { name: 'Food', icon: 'apple', the: 1, items: parse('apple banana mango milk egg bread rice orange grapes carrot tomato roti watermelon strawberry potato corn pineapple cheese cookie=biscuit cake icecream=ice_cream lemon pear cherries coconut broccoli') },
-  home: { name: 'My home', icon: 'house', the: 1, items: parse('ball cup spoon bed chair book door key phone clock bag umbrella toothbrush soap bucket balloon teddy=teddy_bear bulb=light tv=T_V pencil scissors bell candle basket broom bat kite drum mirror window sofa bathtub plate bottle gift') },
-  rides: { name: 'Things that go', icon: 'car', the: 1, items: parse('car bus train cycle plane=aeroplane auto=auto_rickshaw boat truck scooter tractor ambulance fireengine=fire_engine helicopter rocket ship bike=motorbike police=police_car taxi') },
-  body: { name: 'My body', icon: 'hand', the: 1, q: w => `Where is the ${w}?`, items: parse('eye ear nose mouth hand foot leg tooth tongue') },
-  clothes: { name: 'Clothes', icon: 'shirt', the: 1, items: parse('shirt pants shoe socks cap dress glasses coat gloves scarf') },
-  outside: { name: 'Outside', icon: 'sun', the: 1, items: parse('sun moon star tree flower cloud rain rainbow water fire leaf mountain snowman') },
-  feelings: { name: 'Feelings', icon: 'happy', q: w => `Who is ${w}?`, items: parse('happy sad angry sleepy surprised silly') },
-  colours: { name: 'Colours', icon: 'palette', q: w => `Find ${w}!`, draw: blob, items: parse('red blue yellow green orange purple pink brown black white') },
-  shapes: { name: 'Shapes', the: 1, draw: id => form(id), items: parse('circle square triangle star heart diamond rectangle oval') },
+  animals: { name: 'Animals', icon: 'dog', the: 1, items: parse('dog cat cow fish bird duck horse elephant monkey rabbit lion tiger frog pig sheep bear butterfly bee turtle giraffe rooster goat zebra camel parrot peacock mouse owl penguin snake whale deer chick crab octopus dolphin shark hedgehog fox panda kangaroo koala crocodile dino=dinosaur swan flamingo ant spider snail caterpillar ladybird hippo seal') },
+  food: { name: 'Food', icon: 'apple', the: 1, items: parse('apple banana mango milk egg bread rice orange grapes carrot tomato roti watermelon strawberry potato corn pineapple cheese cookie=biscuit cake icecream=ice_cream lemon pear cherries coconut broccoli pizza sandwich juice peach kiwi honey donut=doughnut mushroom onion popcorn pancakes noodles butter eggplant=brinjal lollipop pie') },
+  home: { name: 'My home', icon: 'house', the: 1, items: parse('ball cup spoon bed chair book door key phone clock bag umbrella toothbrush soap bucket balloon teddy=teddy_bear bulb=light tv=T_V pencil scissors bell candle basket broom bat kite drum mirror window sofa bathtub plate bottle gift box fork bowl pan doll robot toilet shower tap sponge teapot torch ladder hammer bin crayon paintbrush piano guitar dice yoyo') },
+  rides: { name: 'Things that go', icon: 'car', the: 1, items: parse('car bus train cycle plane=aeroplane auto=auto_rickshaw boat truck scooter tractor ambulance fireengine=fire_engine helicopter rocket ship bike=motorbike police=police_car taxi speedboat sled=sledge') },
+  body: { name: 'My body', icon: 'hand', the: 1, q: w => `Where is the ${w}?`, items: parse('eye ear nose mouth hand foot leg tooth tongue muscle=arm thumbsup=thumb') },
+  clothes: { name: 'Clothes', icon: 'shirt', the: 1, items: parse('shirt pants shoe socks cap dress glasses coat gloves scarf hat boot sandal=slipper shorts swimsuit sunglasses crown watch ring handbag backpack') },
+  outside: { name: 'Outside', icon: 'sun', the: 1, items: parse('sun moon star tree flower cloud rain rainbow water fire leaf mountain snowman snowflake shell sunflower nest web beach planet volcano ice fountain road') },
+  feelings: { name: 'Feelings', icon: 'happy', q: w => `Who is ${w}?`, items: parse('happy sad angry sleepy surprised silly scared laughing crying sick tired worried excited') },
+  colours: { name: 'Colours', icon: 'palette', q: w => `Find ${w}!`, draw: blob, items: parse('red blue yellow green orange purple pink brown black white grey') },
+  shapes: { name: 'Shapes', the: 1, draw: id => form(id), items: parse('circle square triangle star heart diamond rectangle oval cross arrow hexagon pentagon') },
 };
+/* Things that could be right as well (a parrot is a bird, a taxi is a car): never offered beside the one that is asked for. */
+const ALSO = Object.fromEntries(('bird:duck rooster parrot peacock owl penguin swan flamingo chick|fish:shark dolphin whale|dolphin:whale shark|whale:dolphin shark|shark:dolphin whale fish|rooster:chick|cat:lion tiger|spider:ant|ant:spider|car:taxi police auto|bus:auto|boat:ship speedboat|ship:boat speedboat|speedboat:boat ship|'
+  + 'bike:scooter cycle|scooter:bike|cycle:bike|truck:fireengine ambulance tractor|cup:bowl|bowl:cup plate|plate:bowl|bulb:candle torch|torch:bulb candle|candle:torch|pencil:crayon paintbrush|crayon:pencil|paintbrush:pencil|bag:basket|basket:bag|tap:shower|shower:tap|chair:sofa|sofa:chair|ball:dice|'
+  + 'cake:pie|pie:cake pizza|cookie:donut pie|bread:roti sandwich|roti:pancakes bread|pancakes:roti|peach:apple mango|mango:peach|orange:peach|glasses:sunglasses|shoe:boot sandal|boot:shoe|cap:hat crown|hat:cap crown|pants:shorts|handbag:backpack|backpack:handbag|flower:sunflower|cloud:rain|rain:cloud|snowman:snowflake|mountain:volcano|volcano:mountain fire|'
+  + 'happy:laughing excited silly|sad:crying worried tired sick|sleepy:tired sick|tired:sleepy sick worried|scared:surprised worried|surprised:scared excited|silly:laughing happy excited|laughing:happy silly excited|crying:sad|excited:happy laughing surprised silly|worried:sad scared tired|sick:tired sad sleepy worried|'
+  + 'hand:muscle thumbsup|muscle:hand|thumbsup:hand|foot:leg|leg:foot|mouth:tooth tongue|circle:oval|oval:circle|square:rectangle diamond|rectangle:square|diamond:square').split('|').map(x => x.split(':')).map(([id, more]) => [id, more.split(' ')]));
 
-const EXTRA = parse('chick rose greenapple=green_apple redheart=red_heart yellowheart=yellow_heart greenheart=green_heart blueheart=blue_heart orangeheart=orange_heart purpleheart=purple_heart basketball eggplant=brinjal dolphin house shark octopus onion butter fork torch yoyo hat boot sandal=slipper shorts swimsuit sunglasses speedboat volcano ice snowflake plant sunflower egg nest web honey bone lock spider hen toothbrush');
+const EXTRA = parse('rose greenapple=green_apple redheart=red_heart yellowheart=yellow_heart greenheart=green_heart blueheart=blue_heart orangeheart=orange_heart purpleheart=purple_heart basketball house plant bone lock hen');
 const WORD = Object.fromEntries([...Object.values(THEMES).flatMap(t => t.items), ...EXTRA]);
 
-const SOUNDS = [['cow', 'moo'], ['dog', 'woof woof'], ['cat', 'meow'], ['duck', 'quack quack'], ['sheep', 'baa'], ['pig', 'oink oink'], ['lion', 'roar'], ['rooster', 'cock-a-doodle-doo'], ['horse', 'neigh'], ['bee', 'buzz'], ['frog', 'ribbit'], ['bird', 'tweet tweet'], ['snake', 'hiss'], ['owl', 'hoo hoo'], ['mouse', 'squeak squeak'], ['monkey', 'ooh ooh, aah aah']];
-const FOODS = [['banana', 'banana', 'bananas'], ['mango', 'mango', 'mangoes'], ['carrot', 'carrot', 'carrots'], ['cookie', 'biscuit', 'biscuits'], ['strawberry', 'strawberry', 'strawberries'], ['tomato', 'tomato', 'tomatoes'], ['pear', 'pear', 'pears'], ['lemon', 'lemon', 'lemons']];
-const COUNTABLES = [['duck', 'duck', 'ducks'], ['ball', 'ball', 'balls'], ['car', 'car', 'cars'], ['star', 'star', 'stars'], ['frog', 'frog', 'frogs'], ['bee', 'bee', 'bees'], ['balloon', 'balloon', 'balloons'], ['fish', 'fish', 'fish'], ['flower', 'flower', 'flowers'], ['banana', 'banana', 'bananas']];
+const SOUNDS = [['cow', 'moo'], ['dog', 'woof woof'], ['cat', 'meow'], ['duck', 'quack quack'], ['sheep', 'baa'], ['pig', 'oink oink'], ['lion', 'roar'], ['rooster', 'cock-a-doodle-doo'], ['horse', 'neigh'], ['bee', 'buzz'], ['frog', 'ribbit'], ['bird', 'tweet tweet'], ['snake', 'hiss'], ['owl', 'hoo hoo'], ['mouse', 'squeak squeak'], ['monkey', 'ooh ooh, aah aah'],
+  ['train', 'choo choo'], ['clock', 'tick tock'], ['donkey', 'hee-haw'], ['bell', 'ding dong'], ['car', 'beep beep'], ['drum', 'boom boom'], ['phone', 'ring ring'], ['goose', 'honk honk'], ['wolf', 'arooo'], ['elephant', 'toot toot']];
+const FOODS = [['banana', 'banana', 'bananas'], ['mango', 'mango', 'mangoes'], ['carrot', 'carrot', 'carrots'], ['cookie', 'biscuit', 'biscuits'], ['strawberry', 'strawberry', 'strawberries'], ['tomato', 'tomato', 'tomatoes'], ['pear', 'pear', 'pears'], ['lemon', 'lemon', 'lemons'],
+  ['apple', 'apple', 'apples'], ['orange', 'orange', 'oranges'], ['egg', 'egg', 'eggs'], ['cake', 'cake', 'cakes'], ['donut', 'doughnut', 'doughnuts'], ['peach', 'peach', 'peaches'], ['kiwi', 'kiwi', 'kiwis'], ['potato', 'potato', 'potatoes']];
+const COUNTABLES = [['duck', 'duck', 'ducks'], ['ball', 'ball', 'balls'], ['car', 'car', 'cars'], ['star', 'star', 'stars'], ['frog', 'frog', 'frogs'], ['bee', 'bee', 'bees'], ['balloon', 'balloon', 'balloons'], ['fish', 'fish', 'fish'], ['flower', 'flower', 'flowers'], ['banana', 'banana', 'bananas'],
+  ['cat', 'cat', 'cats'], ['apple', 'apple', 'apples'], ['butterfly', 'butterfly', 'butterflies'], ['rabbit', 'rabbit', 'rabbits'], ['chick', 'chick', 'chicks'], ['shell', 'shell', 'shells'], ['cupcake', 'cupcake', 'cupcakes'], ['ladybird', 'ladybird', 'ladybirds'], ['strawberry', 'strawberry', 'strawberries'], ['snail', 'snail', 'snails']];
 const HUES = { red: 'apple strawberry tomato fireengine rose cherries redheart', yellow: 'banana sun lemon chick star corn yellowheart', green: 'frog leaf tree greenapple turtle broccoli greenheart', blue: 'whale water pants blueheart dolphin', orange: 'orange carrot tiger basketball orangeheart', purple: 'grapes eggplant purpleheart umbrella' };
 
 /* What is true of each thing, for the riddles on the higher levels of the word games. Asked as "Which one <q>?" or, for the opposite, "Which one <n>?"; told as "<s>." or "<t>." when a riddle has two clues.
@@ -192,10 +202,14 @@ const OPP = [
   { a: 'heavy', b: 'light', make: () => [pic('elephant'), pic('feather')] },
   { a: 'open', b: 'closed', make: () => [pic('openbook'), pic('book')] },
   { a: 'awake', b: 'asleep', make: () => [pic('happy'), pic('sleepy')] },
+  { a: 'soft', b: 'hard', make: () => [pic('teddy'), pic('rock')] },
+  { a: 'on', b: 'off', q: ['Which light is on?', 'Which light is off?'], make: () => [pic('bulb'), `<span class="unlit">${pic('bulb')}</span>`] },
+  { a: 'old', b: 'young', make: () => [pic('oldwoman'), sized('baby', 70)] },
+  { a: 'up', b: 'down', q: ['Which one points up?', 'Which one points down?'], make: () => [pic('arrowup'), pic('arrowdown')] },
 ];
 
 const STICKERS = 'rocket rainbow unicorn dino crown trophy robot castle wheel glowstar guitar medal gem wand dragon octopus shark panda fox koala lollipop cupcake planet tent kite gift party sparkles penguin peacock'.split(' ');
-const UI = 'elephant house speaker box train wagon basket paws magnifier abacus puzzle notes palette lock books crayon feather ice openbook rabbit turtle sleepy'.split(' ');
+const UI = 'elephant house speaker box train wagon basket paws magnifier abacus puzzle notes palette lock books crayon feather ice openbook rabbit turtle sleepy oldwoman baby rock arrowup arrowdown donkey goose wolf cupcake'.split(' ');
 const ALL_PICS = [...new Set([...Object.values(THEMES).filter(t => !t.draw).flatMap(t => t.items.map(x => x[0])), ...EXTRA.map(x => x[0]), ...STICKERS, ...UI])];
 
 /* One of these is shown when a session ends: a game to play together, away from the screen. */

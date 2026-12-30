@@ -3,7 +3,7 @@
    Quick look (seeing how many without counting), Who has more? (comparing), Numbers (the written numbers) and Fair shares (dealing out equally).
    The ladders follow research/maths.md: small numbers first, a numeral never alone before it is known, six or more only ever as groups. */
 (() => {
-  if (!ALL_PICS.includes('eyes')) ALL_PICS.push('eyes');
+  for (const id of ['eyes', 'football']) if (!ALL_PICS.includes(id)) ALL_PICS.push(id);
   Object.assign(WORD, { panda: 'panda', fox: 'fox', koala: 'koala' });
 
   const span = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
@@ -33,7 +33,7 @@
   const numCard = (n, dots, ok) => `<span class="cnt-num${dots ? ' cnt-dotted' : ''}"${tag(ok)}><b class="numeral${n > 9 ? ' cnt-two' : ''}">${n}</b>${dots ? pips(n) : ''}</span>`;
 
   /* ---------- Quick look: how many, at a glance ---------- */
-  const TWOS = [[['redheart', 'blueheart'], 'heart', 'hearts'], [['yellowheart', 'purpleheart'], 'heart', 'hearts'], [['apple', 'greenapple'], 'apple', 'apples'], [['greenheart', 'orangeheart'], 'heart', 'hearts']];   // one kind of thing in two colours
+  const TWOS = [[['redheart', 'blueheart'], 'heart', 'hearts'], [['yellowheart', 'purpleheart'], 'heart', 'hearts'], [['apple', 'greenapple'], 'apple', 'apples'], [['greenheart', 'orangeheart'], 'heart', 'hearts'], [['taxi', 'police'], 'car', 'cars'], [['chick', 'duck'], 'bird', 'birds'], [['rose', 'sunflower'], 'flower', 'flowers'], [['basketball', 'football'], 'ball', 'balls'], [['banana', 'orange'], 'fruit', 'fruits']];   // one kind of thing in two colours
   const LEAF = '<div class="cnt-leaf"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-4 104 104 -4M20 80Q14 62 22 46M20 80Q38 86 54 78M44 56Q38 38 46 22M44 56Q62 62 78 54M68 32Q62 16 70 2M68 32Q84 38 98 30"/></svg></div>';
   /* Where n things sit in a box w wide and h tall: [x, y, size] for each. */
   function spots(kind, n, w, h) {
@@ -235,7 +235,7 @@
       const [lo, hi, nc] = { 0: [1, 3, 2], 1: [1, 5, 3], 2: [1, 5, 3], 4: [1, 10, 4], 6: [11, 20, 4] }[lvl], dots = lvl < 2;   // below level 2 every numeral carries its dots
       return { mistakes: await asks(Math.min(nc, 3), async () => {   // four cards are asked twice too: one tap is too short a round, and too easy a star
         const n = fresh(span(lo, hi), 'num' + lvl);
-        const mistakes = await choose({ prompt: `Tap number ${NUM[n]}.`, praise: `Yes! ${cap(NUM[n])}!`,
+        const mistakes = await choose({ key: `n${n}`, prompt: fresh(['Tap number #.', 'Where is number #?', 'Find number #!', 'Can you see number #?'], '_num').replace('#', NUM[n]), praise: `Yes! ${cap(NUM[n])}!`,
           items: shuffle([n, ...shuffle(span(lo, hi).filter(k => k !== n)).slice(0, nc - 1)]).map(k => ({ html: numCard(k, dots, k === n), ok: k === n, wrong: `That is ${NUM[k]}.` })) });
         if (dots) await countUp($$('.card.yes .cnt-pips i', stage), ['dot', 'dot', 'dots']);
         return mistakes;

@@ -1,7 +1,7 @@
 /* Keeps a copy of Play Time on the device, so it opens at once and with no internet.
    The page and its scripts are saved as one set for each release: an old page never meets new scripts, and a set with a file missing or out of date is never used.
    publish.sh fills in V, the sum of all those files. Pictures are saved one by one and never change; if one ever has to, raise the number in PICS here and in app.js. */
-const V = 'b2d64d6a', CODE = 'playtime-code-' + V, PICS = 'playtime-v2';
+const V = 'b1d87541', CODE = 'playtime-code-' + V, PICS = 'playtime-v2';
 self.addEventListener('install', e => e.waitUntil(caches.open(CODE).then(async c => {
   const get = async f => { const r = await fetch(f, { cache: 'reload' }); if (!r.ok) throw new Error(f); await c.put(f, r.clone()); return r.blob(); };
   const page = await get('./'), list = [...(await page.text()).matchAll(/(?:src|href)="([\w-]+\.\w+)"/g)].map(m => m[1]);

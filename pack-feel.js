@@ -3,7 +3,7 @@
    Feelings arrive in the order children learn the words: happy, sad, angry, scared, surprised. Disgusted is left out. */
 (() => {
   const NEW = ('birthdaycake hug storm nightsky spider tophat hatching dash frame plate raincloud softice bandage torch rock slide question exclaim collision scared worried excited '
-    + 'zzz backpack beach boot hat sandal shorts sled sunglasses swimsuit snowflake cart pan sponge toilet inbed school sunrise juice check').split(' ');
+    + 'zzz backpack beach boot hat sandal shorts sled sunglasses swimsuit snowflake cart pan sponge toilet inbed school sunrise juice check newspaper bubbles lock fallenleaf oldwoman crying hello mirror ladder phone bin footprints gift party sandwich toothbrush glasses scissors broom key clock laughing sick bell cup chair pencil pan').split(' ');
   ALL_PICS.push(...NEW.filter(id => !ALL_PICS.includes(id)));
   const DARK = '#2B2350';
 
@@ -76,7 +76,7 @@
   const naming = words => async btns => {                // a little show for several(): each card is lit while Jumbo says what it is
     for (let k = 0; k < btns.length; k++) { btns[k].classList.add('glow'); await say(words[k]); btns[k].classList.remove('glow'); await wait(200); }
   };
-  const deal = pool => { const q = shuffle(pool); return () => q.pop(); };   // a round that asks more than once never asks the same thing twice
+  const deal = pool => () => fresh(pool, 'deal-' + cur.id);   // dealt in turns, over the rounds and the days
   /* the picture a question is about: a friend on the left, what happened on the right */
   function scene(left, art = '') {
     const s = el('div', `fee-scene fit${art.includes('fee-two') ? ' fee-wide' : ''}`, `<span class="fee-who">${left}</span>${art && `<span>${art}</span>`}`);
@@ -128,15 +128,19 @@
     { f: 'scared', art: pic('storm'), say: n => `The thunder went boom. ${n} is scared.`, ok: ['hug', 'A hug'] },
     { f: 'sad', art: pic('house'), say: n => `${n}'s friend went home. ${n} is sad.`, ok: ['hug', 'A hug'] },
     { f: 'scared', art: two(pic('dog'), pic('exclaim')), say: n => `A big dog barked. ${n} is scared.`, ok: ['hug', 'A hug'], skip: 'dog' },
+    { f: 'sad', art: two(pic('teddy', 'fee-gone'), pic('question')), say: n => `${n}'s teddy bear is lost. ${n} is sad.`, ok: ['teddy', 'Finding the teddy'], skip: 'bear' },
+    { f: 'sad', art: pic('raincloud'), say: n => `It is raining. ${n} is getting wet.`, ok: ['umbrella', 'An umbrella'] },
+    { f: 'sad', art: pic('snowflake'), say: n => `It is freezing. ${n} is very cold.`, ok: ['coat', 'A warm coat'] },
+    { f: 'sad', art: pic('plate'), say: n => `The plate is empty. ${n} is hungry.`, ok: ['sandwich', 'A sandwich'] },
   ];
   const NO_HELP = [['key', 'A key'], ['rock', 'A rock'], ['pencil', 'A pencil'], ['bell', 'A bell'], ['clock', 'A clock']];
   /* later words, on the clearest faces there are. Faces that could be taken for the one asked about are never shown beside it. */
-  const MORE = { worried: ['sad', 'scared', 'surprised'], excited: ['happy', 'surprised', 'silly'], sleepy: [], silly: ['happy', 'excited'] };
+  const MORE = { worried: ['sad', 'scared', 'surprised'], excited: ['happy', 'surprised', 'silly'], sleepy: ['sick'], silly: ['happy', 'excited', 'laughing'], laughing: ['happy', 'excited', 'silly'], crying: ['sad'], sick: ['sad', 'sleepy', 'worried'] };
 
   const facesGame = {
     id: 'faces', name: 'How do they feel?', art: face('cat', 'happy'), group: 'me', max: 9, age: 2, from: [0, 2, 3, 5], skill: 'Understanding feelings',
     together: ['Make happy, sad and angry faces at each other in a mirror, and guess each one.', 'In a picture book, stop at a face and ask: "How does she feel? Why?"', 'At bedtime, each say one thing that made you happy today.'],
-    async play(lvl) {                                    // with two faces a round asks three times, with three faces twice: a lucky tap must not earn a star
+    async play(lvl) {
       if (lvl === 0) return { mistakes: await asks(2, () => {   // one friend, two faces: happy or sad
         const who = fresh(WHO, 'fee-who'), a = FRIENDS[who].kind, want = pick(['happy', 'sad']);
         return one({ prompt: `Which ${a} is ${want}?`, praise: `Yes! This ${a} is ${want}!`,
@@ -146,7 +150,7 @@
         const next = deal(FEEL.slice(0, 3));
         return { mistakes: await asks(3, () => {
           const set = shuffle(WHO).slice(0, 3).map((who, k) => ({ who, f: FEEL[k] })), want = next(), ok = set.find(x => x.f === want);
-          return one({ prompt: `Who is ${want}?`, praise: `Yes! ${nameOf(ok.who)} is ${want}.`,
+          return one({ prompt: fresh(['Who is #?', 'Can you see who is #?', 'Who feels #?', 'Tap the one who is #.'], 'fee-ask').replace('#', want), praise: `Yes! ${nameOf(ok.who)} is ${want}.`,
             items: shuffle(set).map(x => ({ html: face(x.who, x.f), ok: x === ok, wrong: `${nameOf(x.who)} is ${x.f}.` })) });
         }) };
       }
@@ -231,42 +235,82 @@
         if (lvl) await say(cap(NUM[k]) + '.');
       }
       cue.innerHTML = ''; sfx.good(); await say(`${cap(NUM[n])} slow breaths. Well done!`);
-      return { mistakes: 0 };
+      return {};
     },
   };
 
   /* ---------- my day: what we use, what comes first, and what to wear ---------- */
-  const THING = { toothbrush: 'a toothbrush', soap: 'soap', bed: 'a bed', spoon: 'a spoon', umbrella: 'an umbrella', shoe: 'a shoe' };
-  const USE = [   // `no`: a thing that could also be right, so it is never offered with this question
+  const THING = { toothbrush: 'a toothbrush', soap: 'soap', bed: 'a bed', spoon: 'a spoon', umbrella: 'an umbrella', shoe: 'a shoe', cup: 'a cup', chair: 'a chair', torch: 'a torch', scissors: 'a pair of scissors', pencil: 'a pencil', coat: 'a coat', hat: 'a hat',
+    bathtub: 'a bath', key: 'a key', clock: 'a clock', broom: 'a broom', bag: 'a bag', gloves: 'a pair of gloves', socks: 'a pair of socks', glasses: 'a pair of glasses', ball: 'a ball', book: 'a book', bell: 'a bell', pan: 'a pan', bin: 'a bin', phone: 'a phone', mirror: 'a mirror', ladder: 'a ladder', candle: 'a candle' };
+  const USE = [   // `no`: the things that could also be right, so they are never offered with this question
     { q: 'What do we brush our teeth with?', cue: 'tooth', ok: 'toothbrush', yes: 'A toothbrush for our teeth!' },
-    { q: 'What do we wash our hands with?', cue: 'hand', ok: 'soap', yes: 'Soap for our hands!' },
+    { q: 'What do we wash our hands with?', cue: 'hand', ok: 'soap', yes: 'Soap for our hands!', no: 'bathtub' },
     { q: 'Where do we sleep?', cue: 'sleepy', ok: 'bed', yes: 'We sleep in a bed!' },
-    { q: 'What do we eat with?', cue: 'rice', ok: 'spoon', yes: 'We eat with a spoon!' },
-    { q: 'It is raining. What do we need?', cue: 'raincloud', ok: 'umbrella', yes: 'An umbrella for the rain!', no: 'shoe' },
-    { q: 'What goes on our feet?', cue: 'foot', ok: 'shoe', yes: 'Shoes go on our feet!' },
+    { q: 'What do we eat with?', cue: 'rice', ok: 'spoon', yes: 'We eat with a spoon!', no: 'cup pan' },
+    { q: 'It is raining. What do we need?', cue: 'raincloud', ok: 'umbrella', yes: 'An umbrella for the rain!', no: 'shoe coat hat' },
+    { q: 'What goes on our feet?', cue: 'foot', ok: 'shoe', yes: 'Shoes go on our feet!', no: 'socks' },
+    { q: 'What do we drink from?', cue: 'juice', ok: 'cup', yes: 'We drink from a cup!' },
+    { q: 'Teddy wants to sit down. Where can Teddy sit?', cue: 'teddy', ok: 'chair', yes: 'Teddy sits on a chair!', no: 'bed bathtub ladder' },
+    { q: 'It is dark. What helps us to see?', cue: 'nightsky', ok: 'torch', yes: 'A torch makes light!', no: 'glasses candle' },
+    { q: 'What do we cut paper with?', cue: 'newspaper', ok: 'scissors', yes: 'Scissors cut paper!' },
+    { q: 'What do we draw with?', cue: 'frame', ok: 'pencil', yes: 'We draw with a pencil!' },
+    { q: 'It is very cold. What do we put on?', cue: 'snowman', ok: 'coat', yes: 'A coat keeps us warm!', no: 'hat shoe gloves socks' },
+    { q: 'The sun is hot. What goes on our head?', cue: 'sun', ok: 'hat', yes: 'A hat goes on our head!', no: 'umbrella glasses' },
+    { q: 'Where do we have a bath?', cue: 'bubbles', ok: 'bathtub', yes: 'Splash! In the bath!' },
+    { q: 'The lock is shut. What opens it?', cue: 'lock', ok: 'key', yes: 'A key opens the lock!' },
+    { q: 'What tells us the time?', cue: 'sunrise', ok: 'clock', yes: 'A clock tells the time!', no: 'phone bell' },
+    { q: 'The floor is full of leaves. What do we sweep with?', cue: 'fallenleaf', ok: 'broom', yes: 'We sweep with a broom!', no: 'toothbrush' },
+    { q: 'We bought some apples. What do we carry them in?', cue: 'apple', ok: 'bag', yes: 'We carry them in a bag!', no: 'hat pan bin cup' },
+    { q: 'What keeps our hands warm?', cue: 'snowflake', ok: 'gloves', yes: 'Gloves for our hands!', no: 'coat socks cup' },
+    { q: 'What goes on our feet before our shoes?', cue: 'shoe', ok: 'socks', yes: 'First the socks!', no: 'shoe' },
+    { q: 'What helps Grandma to read?', cue: 'oldwoman', ok: 'glasses', yes: 'Glasses help us to see!', no: 'torch book candle' },
+    { q: 'What do we kick?', cue: 'leg', ok: 'ball', yes: 'We kick a ball!' },
+    { q: 'It is story time. What do we read?', cue: 'inbed', ok: 'book', yes: 'We read a book!', no: 'phone bed' },
+    { q: 'What goes ding dong?', cue: 'ear', ok: 'bell', yes: 'Ding dong! A bell!', no: 'clock phone' },
+    { q: 'What do we cook the egg in?', cue: 'egg', ok: 'pan', yes: 'We cook it in a pan!', no: 'cup spoon' },
+    { q: 'Where does the rubbish go?', cue: 'crying', ok: 'bin', yes: 'Rubbish goes in the bin!', no: 'bag' },
+    { q: 'We want to talk to Grandpa. He is far away. What do we use?', cue: 'hello', ok: 'phone', yes: 'We use the phone!', no: 'bell' },
+    { q: 'What do we look in to see our own face?', cue: 'happy', ok: 'mirror', yes: 'We see our face in the mirror!', no: 'glasses' },
+    { q: 'The cat is up in the tree. What do we climb?', cue: 'tree', ok: 'ladder', yes: 'We climb the ladder!', no: 'chair' },
   ];
   const PYJAMAS = `<svg class="pic" viewBox="0 0 100 100" aria-hidden="true"><g fill="#8CC4FF" stroke="${INK.blue}" stroke-width="2.5" stroke-linejoin="round"><path d="M33 7 11 19l7 14 10-4v21h44V29l10 4 7-14L67 7q-17 12-34 0z"/><path d="M29 56h42l4 38H54l-4-22-4 22H25z"/></g><g fill="#fff"><circle cx="38" cy="27" r="3"/><circle cx="61" cy="25" r="3"/><circle cx="50" cy="38" r="3"/><circle cx="36" cy="43" r="3"/><circle cx="64" cy="42" r="3"/><circle cx="37" cy="67" r="3"/><circle cx="63" cy="66" r="3"/><circle cx="34" cy="84" r="3"/><circle cx="66" cy="83" r="3"/></g></svg>`;
   /* Routines whose order cannot be argued with: each step needs the one before. A step is [picture, the words Jumbo says for it].
      Left out for that reason: hands and eating (many homes wash after the meal as well) and teeth and bed (in the morning bed comes first). */
   const BATH = [pic('bathtub'), 'a bath'], PJS = [PYJAMAS, 'pyjamas'], COOK = [pic('pan'), 'cooking'], EAT = [pic('plate'), 'eating'], WASHUP = [pic('sponge'), 'washing up'];
-  const SUNUP = [pic('sunrise'), 'the sun comes up'], SCHOOL = [pic('school'), 'school'], MOON = [pic('moon'), 'the moon comes out'];
+  const SUNUP = [pic('sunrise'), 'the sun comes up'], SCHOOL = [pic('school'), 'school'], MOON = [pic('moon'), 'the moon comes out'], SHOP = [pic('cart'), 'shopping'], STORY = [pic('openbook'), 'a story'], SLEEP = [pic('inbed'), 'sleep'];
+  const MUDDY = [pic('footprints'), 'muddy feet'], SNOW = [pic('snowman'), 'playing in the snow'], BREAKFAST = [two(pic('bread'), pic('milk')), 'breakfast'];
   const ROUTINES = [
     [ { steps: [[pic('socks'), 'socks'], [pic('shoe'), 'shoes']], end: 'First socks, then shoes!' },
       { steps: [EAT, WASHUP], end: 'First we eat, then we wash up!' },
       { steps: [[pic('shoe'), 'shoes'], [pic('slide'), 'out to play']], end: 'First shoes, then out to play!' },
       { steps: [[pic('toilet'), 'the toilet'], [pic('soap'), 'washing hands']], end: 'First the toilet, then we wash our hands!' },
       { steps: [BATH, PJS], end: 'First a bath, then pyjamas!' },
-      { steps: [COOK, EAT], end: 'First we cook, then we eat!' } ],
+      { steps: [COOK, EAT], end: 'First we cook, then we eat!' },
+      { steps: [SHOP, COOK], end: 'First we shop, then we cook!' },
+      { steps: [STORY, SLEEP], end: 'First a story, then sleep. Good night!' },
+      { steps: [PJS, [pic('bed'), 'bed']], end: 'First pyjamas, then bed!' },
+      { steps: [[pic('coat'), 'a coat'], SNOW], end: 'First a coat, then out in the snow!' },
+      { steps: [[pic('gift'), 'a present'], [pic('teddy'), 'a new teddy']], end: 'First we open the present, then we play!' },
+      { steps: [MUDDY, BATH], end: 'First muddy feet, then a bath!' },
+      { steps: [SUNUP, SCHOOL], end: 'First it is morning, then we go to school!' } ],
     [ { steps: [BATH, PJS, [pic('bed'), 'bed']], end: 'A bath, pyjamas, then bed. Good night!' },
       { steps: [[pic('socks'), 'socks'], [pic('shoe'), 'shoes'], [pic('slide'), 'out to play']], end: 'Socks, shoes, then out to play!' },
       { steps: [COOK, EAT, WASHUP], end: 'Cooking, eating, then washing up. All done!' },
-      { steps: [SUNUP, SCHOOL, MOON], end: 'Morning, school, then night. What a day!' } ],
-    [ { steps: [BATH, PJS, [pic('openbook'), 'a story'], [pic('inbed'), 'sleep']], end: 'A bath, pyjamas, a story, then sleep. Good night!' },
-      { steps: [[pic('cart'), 'shopping'], COOK, EAT, WASHUP], end: 'Shopping, cooking, eating, then washing up. All done!' },
-      { steps: [SUNUP, [two(pic('bread'), pic('milk')), 'breakfast'], SCHOOL, MOON], end: 'Morning, breakfast, school, then night. What a day!' } ],
+      { steps: [SUNUP, SCHOOL, MOON], end: 'Morning, school, then night. What a day!' },
+      { steps: [PJS, STORY, SLEEP], end: 'Pyjamas, a story, then sleep. Good night!' },
+      { steps: [SHOP, COOK, EAT], end: 'Shopping, cooking, then eating. Yum!' },
+      { steps: [[pic('coat'), 'a coat'], SNOW, BATH], end: 'A coat, the snow, then a warm bath!' },
+      { steps: [MUDDY, BATH, PJS], end: 'Muddy feet, a bath, then clean pyjamas!' },
+      { steps: [SUNUP, BREAKFAST, SCHOOL], end: 'Morning, breakfast, then school!' } ],
+    [ { steps: [BATH, PJS, STORY, SLEEP], end: 'A bath, pyjamas, a story, then sleep. Good night!' },
+      { steps: [SHOP, COOK, EAT, WASHUP], end: 'Shopping, cooking, eating, then washing up. All done!' },
+      { steps: [SUNUP, BREAKFAST, SCHOOL, MOON], end: 'Morning, breakfast, school, then night. What a day!' },
+      { steps: [MUDDY, BATH, PJS, [pic('bed'), 'bed']], end: 'Muddy feet, a bath, pyjamas, then bed. Good night!' },
+      { steps: [[pic('socks'), 'socks'], [pic('shoe'), 'shoes'], [pic('slide'), 'out to play'], BATH], end: 'Socks, shoes, out to play, then a bath. All clean!' },
+      { steps: [SUNUP, BREAKFAST, [pic('bus'), 'the bus'], SCHOOL], end: 'Morning, breakfast, the bus, then school!' } ],
   ];
   /* one step is missing between two others. The wrong cards: the step of the same routine that comes later or earlier, and one that belongs to another part of the day. */
-  const GAPS = ROUTINES[2].flatMap((r, k) => [0, 1].map(from => ({ steps: r.steps.slice(from, from + 3), near: r.steps[from ? 0 : 3], early: from, far: [SCHOOL, PJS, [pic('inbed'), 'sleep']][k] })));
+  const GAPS = ROUTINES[2].flatMap((r, k) => [0, 1].map(from => ({ steps: r.steps.slice(from, from + 3), near: r.steps[from ? 0 : 3], early: from, far: [SCHOOL, PJS, SLEEP, SCHOOL, COOK, BATH][k] })));
   /* tap the steps of a routine in the order they happen, or `back`: from the last to the first. Each card is named first, because a picture of soap could mean many things. */
   async function inOrder({ steps, end }, back) {
     const n = steps.length, slots = el('div', 'fee-slots fit', steps.map(() => '<span></span>').join('<i></i>')), row = el('div', `choices n${n} fee-low`);
@@ -299,39 +343,50 @@
   }
   /* things to wear or pack: [how Jumbo names it, what it is really for]. A thing that could be argued either way is left out of that round. */
   const GEAR = {
-    umbrella: ['an umbrella'], boot: ['boots', 'Boots are for rain and snow.'], hat: ['a sun hat'], sunglasses: ['sunglasses', 'Sunglasses are for a sunny day.'],
+    umbrella: ['an umbrella', 'An umbrella is for the rain.'], boot: ['boots', 'Boots are for rain and snow.'], hat: ['a sun hat'], sunglasses: ['sunglasses', 'Sunglasses are for a sunny day.'],
     coat: ['a coat', 'A coat is for a cold day.'], gloves: ['gloves', 'Gloves are for a cold day.'], scarf: ['a scarf', 'A scarf is for a cold day.'], sandal: ['sandals', 'Sandals are for a hot day.'],
     shorts: ['shorts', 'Shorts are for a hot day.'], swimsuit: ['a swimsuit', 'A swimsuit is for swimming.'], bucket: ['a bucket', 'A bucket is for the sand.'], sled: ['a sledge', 'A sledge is for the snow.'],
-    backpack: ['a bag'], pencil: ['a pencil'], openbook: ['a book'], crayon: ['a crayon'], pan: ['a pan'], spoon: ['a spoon'], plate: ['a plate'], bed: ['a bed'], bathtub: ['a bath'], shoe: ['shoes'],
+    teddy: ['a teddy'], soap: ['soap'], sponge: ['a sponge'], gift: ['a present'], balloon: ['a balloon'], party: ['a party popper'], sandwich: ['a sandwich'], banana: ['a banana'], apple: ['an apple'], juice: ['some juice'], toothbrush: ['a toothbrush'], socks: ['socks'],
+    backpack: ['a bag'], pencil: ['a pencil'], openbook: ['a book'], crayon: ['a crayon'], pan: ['a pan'], spoon: ['a spoon'], plate: ['a plate'], bed: ['a bed', 'A bed is too big for the bag.'], bathtub: ['a bath', 'A bath is too big for the bag.'], shoe: ['shoes', 'Shoes are for our feet.'],
   };
   const WEAR = [
     { cue: 'raincloud', say: 'It is raining.', ok: ['umbrella', 'boot'], no: ['sunglasses', 'gloves', 'scarf'], end: 'for the rain. Now we stay dry!' },
     { cue: 'sun', say: 'It is hot and sunny.', ok: ['hat', 'sunglasses'], no: ['boot', 'coat', 'gloves', 'scarf'], end: 'for the sun. Off we go!' },
     { cue: 'snowman', say: 'It is very cold.', ok: ['coat', 'gloves'], no: ['sandal', 'shorts', 'swimsuit'], end: 'for the cold. Nice and warm!' },
+    { cue: 'moon', say: 'It is bedtime.', ok: ['teddy', 'openbook'], no: ['umbrella', 'sled', 'bucket'], end: 'for bedtime. Good night!' },
+    { cue: 'rice', say: 'We are going to cook.', ok: ['pan', 'spoon'], no: ['shoe', 'umbrella', 'sunglasses'], end: 'for cooking. Yum!' },
+    { cue: 'school', say: 'We are going to school.', ok: ['backpack', 'pencil'], no: ['sled', 'swimsuit', 'bucket'], end: 'for school. Off we go!' },
+    { cue: 'bathtub', say: 'It is bath time.', ok: ['soap', 'sponge'], no: ['gloves', 'coat', 'shoe'], end: 'for the bath. Splash!' },
+    { cue: 'birthdaycake', say: 'We are going to a birthday party.', ok: ['gift', 'balloon'], no: ['sled', 'bucket', 'gloves'], end: 'for the party. Hooray!' },
   ];
   const BAGS = [
     { cue: 'beach', say: 'We are going to the beach.', ok: ['swimsuit', 'sunglasses', 'hat', 'sandal', 'bucket'], no: ['coat', 'gloves', 'scarf', 'sled', 'boot'], end: 'for the beach. Let us go!' },
     { cue: 'snowman', say: 'We are going to play in the snow.', ok: ['coat', 'gloves', 'scarf', 'sled', 'boot'], no: ['swimsuit', 'sandal', 'shorts'], end: 'for the snow. Let us go!' },
+    { cue: 'school', say: 'We are going to school.', ok: ['pencil', 'openbook', 'crayon', 'apple'], no: ['sled', 'swimsuit', 'bed'], end: 'for school. Off we go!' },
+    { cue: 'tree', say: 'We are going to have a picnic in the park.', ok: ['sandwich', 'banana', 'juice', 'apple'], no: ['bed', 'sled', 'bathtub'], end: 'for the picnic. Yum!' },
+    { cue: 'oldwoman', say: 'We are going to sleep at Grandma\'s house.', ok: ['toothbrush', 'teddy', 'openbook', 'socks'], no: ['sled', 'bucket', 'bathtub'], end: 'for Grandma\'s house. Off we go!' },
+    { cue: 'birthdaycake', say: 'We are going to a birthday party.', ok: ['gift', 'balloon', 'party'], no: ['sled', 'bucket', 'bed'], end: 'for the party. Hooray!' },
   ];
   /* which one is NOT needed? The same trips, and two more. `ok` here are things nobody would leave behind. */
   const LEAVE = [...BAGS,
-    { cue: 'school', say: 'We are going to school.', ok: ['backpack', 'pencil', 'openbook', 'crayon'], no: ['bed', 'sled', 'bathtub'] },
+    { cue: 'bathtub', say: 'It is bath time.', ok: ['soap', 'sponge', 'bathtub'], no: ['openbook', 'coat', 'pencil'] },
+    { cue: 'moon', say: 'It is bedtime.', ok: ['bed', 'teddy', 'toothbrush'], no: ['umbrella', 'sled', 'bucket'] },
     { cue: 'rice', say: 'We are going to cook and eat.', ok: ['pan', 'spoon', 'plate'], no: ['shoe', 'umbrella', 'sled'] },
   ];
   const mydayGame = {
     id: 'myday', name: 'My day', art: `<span class="mini3">${pic('sun')}${pic('moon')}</span>`, group: 'me', max: 9, age: 2, from: [0, 1, 3, 5], skill: 'Knowing daily routines',
     together: ['While getting dressed, let your child say what comes next: "Socks on. What now?"', 'Look out of the window together and choose what to wear for the weather.', 'At bedtime, name the steps as you do them: bath, pyjamas, story, sleep.'],
     async play(lvl) {
-      if (lvl < 2) {                                     // what do we use? Two things (asked three times), then three (asked twice)
+      if (lvl < 2) {                                     // what do we use? Two things, then three
         const next = deal(USE);
         return { mistakes: await asks(lvl + 2, () => {
-          const u = next(), others = shuffle(USE.filter(x => x !== u && x.ok !== u.no)).slice(0, lvl + 1);
+          const u = next(), others = shuffle(USE.filter(x => x !== u && !(u.no || '').split(' ').includes(x.ok))).slice(0, lvl + 1);
           scene(pic(u.cue));
           return one({ prompt: u.q, praise: `Yes! ${u.yes}`, cls: 'fee-low',
             items: shuffle([u, ...others]).map(x => ({ html: pic(x.ok), ok: x === u, wrong: `That is ${THING[x.ok]}.` })) });
         }) };
       }
-      if (lvl === 2) { const next = deal(ROUTINES[0]); return { mistakes: Math.min(3, await asks(2, () => inOrder(next()))) }; }   // two cards: the first tap could be a guess, so a round has three routines
+      if (lvl === 2) { const next = deal(ROUTINES[0]); return { mistakes: Math.min(3, await asks(2, () => inOrder(next()))) }; }
       if (lvl < 5) return { mistakes: Math.min(3, await inOrder(fresh(ROUTINES[lvl - 2], 'fee-routine' + lvl))) };   // three cards in order, then four
       if (lvl === 7) {                                   // three things we need and one we do not: find the one we do NOT need
         const next = deal(LEAVE);
@@ -378,7 +433,7 @@
   };
   const NEEDS = Object.keys(NEED);                       // the first four are words a two-year-old knows; the first five can be said as "hungry and cold"
   const FAR = [['key', 'a key'], ['ball', 'a ball'], ['drum', 'a drum'], ['kite', 'a kite'], ['bell', 'a bell'], ['pencil', 'a pencil']];   // things that help with none of the needs (not a car, which keeps the rain off, nor the alarm clock, which belongs to bedtime)
-  const TURNS = [['slide', 'goes down the slide.', 'Wheee!'], ['drum', 'plays the drum.', 'Boom boom!'], ['kite', 'flies the kite.', 'Up it goes!'], ['cycle', 'rides the cycle.', 'Ring ring!']];
+  const TURNS = [['slide', 'goes down the slide.', 'Wheee!'], ['drum', 'plays the drum.', 'Boom boom!'], ['kite', 'flies the kite.', 'Up it goes!'], ['cycle', 'rides the cycle.', 'Ring ring!'], ['ball', 'kicks the ball.', 'Goal!'], ['guitar', 'plays the guitar.', 'Strum, strum!'], ['yoyo', 'plays with the yo-yo.', 'Up and down!'], ['bubbles', 'blows bubbles.', 'Pop, pop!'], ['paintbrush', 'paints a picture.', 'Lovely!'], ['sled', 'rides the sledge.', 'Wheee!'], ['piano', 'plays the piano.', 'Plink, plonk!']];
   const need = (key, who) => ({ key, who, d: NEED[key], n: nameOf(who), ok: pick(NEED[key].ok), line: NEED[key].is(nameOf(who)) });
   const friendFace = x => face(x.who, x.d.look || 'sad', '', x.d.more);
   /* closer wrong choices: what helps with some other need, but not with any of these */

@@ -263,10 +263,7 @@
     'caterpillar watermelon helicopter'].map(s => s.split(' '));
   const beatsIn = id => BEATS.findIndex(ws => ws.includes(id));
   const COUNT = ['', 'One beat', 'Two beats', 'Three beats', 'Four beats'];
-  function thump() {                                     // a drum: a low note that falls, with a click on top so that a small speaker can be heard too
-    const o = note(190, 0, .22, 'sine', .6); if (o) o.frequency.exponentialRampToValueAtTime(70, AC.currentTime + .18);
-    note(330, 0, .06, 'triangle', .3);
-  }
+  const thump = () => sfx.drum(1.6);
   let drumRun = 0;                                        // a new run of beats stops the one before it
   async function drumming(n, node, lamp) {                // Jumbo drums n beats: each is a thump, a bounce of `node` and, if asked for, a lamp
     const mine = ++drumRun;

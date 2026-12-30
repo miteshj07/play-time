@@ -14,7 +14,7 @@
     together: ['Roll a ball to each other across the floor and catch it with two hands.', 'Drop a scarf from high up and let your child catch it before it lands.', 'Hold out a bowl and let your child drop rolled-up socks into it. Then swap.'],
     async play(lvl) {
       const old = S.age >= 4;                            // letting something go by is asked only from four: a younger child gets a second kind of fruit to catch instead, and a third at the top
-      const n = lvl ? 5 : 3, steps = (lvl < 2 ? 4000 : 3000) / STEP, leafy = old && (lvl === 3 || lvl === 4), two = lvl >= 4, inOrder = old && lvl === 5, kinds = lvl > 6 && !old ? 4 : lvl > 5 ? 3 : old || lvl < 3 ? 1 : lvl < 5 ? 2 : 3;
+      const n = lvl ? 5 : 3, steps = [4600, 4200, 3800, 3600, 3400, 3200, 3000, 3000][lvl] / STEP, leafy = old && (lvl === 3 || lvl === 4), two = lvl >= 4, inOrder = old && lvl === 5, kinds = lvl > 6 && !old ? 4 : lvl > 5 ? 3 : old || lvl < 3 ? 1 : lvl < 5 ? 2 : 3;
       const not = old && lvl > 5, windy = !old && lvl > 5;   // the two top levels: every fruit but one kind, and at the last a new kind to leave half way. Under four, the wind moves the fruit instead
       const w = stage.clientWidth, h = stage.clientHeight, cw = w / n;
       const size = Math.round(clamp(Math.min(cw * .78, h * .16), 44, 108)), bs = Math.round(clamp(Math.min(cw * .92, h * .2), 64, 136));

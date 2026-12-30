@@ -175,16 +175,18 @@
     baby: 'a baby', girl: 'a girl', woman: 'a grown-up', oldwoman: 'a grandma', cloud: 'a cloud comes', rain: 'it rains', rainbow: 'a rainbow',
     bread: 'some bread', sandwich: 'a sandwich', corn: 'some corn', popcorn: 'popcorn', brick: 'some bricks', crane: 'the builders build', house: 'a house',
     snowcloud: 'snow falls', snowman: 'a snowman', foot: 'a bare foot', socks: 'socks go on', shoe: 'a shoe goes on',
-    cow: 'a cow', milk: 'the cow gives milk', cheese: 'milk is made into cheese', pizza: 'the cheese goes on a pizza', sheep: 'a sheep', yarn: 'wool from the sheep', scarf: 'the wool is knitted into a scarf' };
+    cow: 'a cow', milk: 'the cow gives milk', cheese: 'milk is made into cheese', pizza: 'the cheese goes on a pizza', sheep: 'a sheep', yarn: 'wool from the sheep', scarf: 'the wool is knitted into a scarf',
+    apple: 'some apples', pie: 'an apple pie', bee: 'a bee', honey: 'the bee makes honey', gift: 'a present', teddy: 'a teddy was inside', pan: 'it goes into the pan', pancakes: 'pancakes', plate: 'it is all eaten up', water: 'only water is left', sun: 'the sun comes out', palette: 'some paint', frame: 'a picture', butter: 'butter goes on it' };
   const YOUNG = { baby: 60, girl: 80 };   // the faces are all drawn the same size, so the younger ones are shown smaller: a girl and a grown-up can then be told apart at a glance
   const card = id => YOUNG[id] ? sized(id, YOUNG[id]) : pic(id);
-  const TWO = ['egg chick', 'caterpillar butterfly', 'seedling sunflower', 'baby girl', 'rain rainbow', 'bread sandwich', 'corn popcorn', 'brick house', 'snowcloud snowman'].map(list);
-  const GROW = ['egg hatching chick', 'seedling plant tree', 'baby girl woman', 'seedling rose wilted', 'girl woman oldwoman'].map(list);   // living things growing
-  const MADE = ['foot socks shoe', 'cloud rain rainbow', 'brick crane house', 'cow milk cheese', 'sheep yarn scarf'].map(list);            // everyday things, in the order they happen
-  const FOUR = ['egg hatching chick hen', 'seedling plant rose wilted', 'baby girl woman oldwoman', 'cow milk cheese pizza'].map(list);
-  const APART = [...MADE, ...['egg hatching chick', 'seedling plant tree', 'baby girl woman'].map(list)];   // no picture in one of these could be part of another
+  const TWO = ['egg chick', 'caterpillar butterfly', 'seedling sunflower', 'baby girl', 'rain rainbow', 'bread sandwich', 'corn popcorn', 'brick house', 'snowcloud snowman', 'seedling tree', 'apple pie', 'cow milk', 'sheep yarn', 'bee honey', 'cloud rain', 'gift teddy', 'egg pancakes', 'palette frame'].map(list);
+  const GROW = ['egg hatching chick', 'seedling plant tree', 'baby girl woman', 'seedling rose wilted', 'girl woman oldwoman', 'egg chick hen', 'seedling plant sunflower', 'baby woman oldwoman', 'seedling sunflower wilted'].map(list);   // living things growing
+  const MADE = ['foot socks shoe', 'cloud rain rainbow', 'brick crane house', 'cow milk cheese', 'sheep yarn scarf', 'egg pan pancakes', 'bread butter sandwich', 'tree apple pie', 'cloud snowcloud snowman', 'seedling corn popcorn'].map(list);            // everyday things, in the order they happen
+  const FOUR = ['egg hatching chick hen', 'seedling plant rose wilted', 'baby girl woman oldwoman', 'cow milk cheese pizza', 'seedling tree apple pie', 'cloud rain seedling rose', 'snowcloud snowman sun water', 'egg pan pancakes plate'].map(list);
+  const APART = [...MADE.slice(0, 7), ...['egg hatching chick', 'seedling plant tree', 'baby girl woman'].map(list)];   // no picture in one of these could be part of another
   const STRAY = list('car ball key drum umbrella bus kite');           // belongs to none of the stories
-  const ENDS = list('hen wilted oldwoman pizza house snowman');        // wrong answers for "what comes next?": none of them could follow another story
+  const ENDS = list('hen wilted oldwoman pizza house snowman');        // wrong answers for "what comes next?": none of them could follow another story, but for these two
+  const COULD = { rose: 'wilted', plate: 'pizza' };
   const ARROW = '<svg class="thk-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M13 5l7 7-7 7" fill="none" stroke="#2B2350" stroke-opacity=".4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const arrowRoom = () => stage.clientWidth < 500 ? 18 : 30;           // on a phone the arrows shrink, so that four places in a row stay big enough to hit
   function lineUp(ids, shown, tall) {                  // a row of places joined by arrows, no taller than `tall`; the first `shown` already hold their pictures
@@ -207,7 +209,7 @@
     const last = ids[ids.length - 1], { row, slots } = lineUp(ids, ids.length - 1, (stage.clientHeight - 20) * .3), gap = slots[slots.length - 1];
     gap.classList.add('thk-ask'); stage.append(row);
     const wrong = await choose({ prompt: 'What comes next?', praise: 'Yes!',
-      items: shuffle([{ html: mark(card(last)), ok: true }, ...shuffle(ENDS.filter(id => id !== last)).slice(0, 2).map(id => ({ html: card(id), wrong: 'That is not in this story.' }))]) });
+      items: shuffle([{ html: mark(card(last)), ok: true }, ...shuffle(ENDS.filter(id => !ids.includes(id) && id !== COULD[last])).slice(0, 2).map(id => ({ html: card(id), wrong: 'That is not in this story.' }))]) });
     $('.choices', stage).remove(); gap.className = 'hole filled'; gap.innerHTML = card(last);
     await tell(slots, ids);
     return wrong;
@@ -283,14 +285,17 @@
   /* Each row: a thing, its partner, and what Jumbo says about the two. The fourth part lists partners from other rows that someone could argue for
      (a farmer and a carrot, a mechanic and any vehicle): those are never offered beside this thing, so each pair stays beyond argument. */
   const HOME = [
-    ['foot', 'socks', 'Socks go on your feet.', 'goal'], ['tooth', 'toothbrush', 'The toothbrush cleans your teeth.'], ['baby', 'babybottle', 'The baby drinks from the bottle.', 'socks toothbrush banana carrot cheese honey'],
+    ['foot', 'socks', 'Socks go on your feet.', 'goal soap'], ['tooth', 'toothbrush', 'The toothbrush cleans your teeth.'], ['baby', 'babybottle', 'The baby drinks from the bottle.', 'socks toothbrush banana carrot cheese honey soap milk'],
     ['rain', 'umbrella', 'The umbrella keeps the rain off.'], ['eye', 'glasses', 'Glasses help your eyes to see.'], ['key', 'lock', 'The key opens the lock.'],
     ['train', 'railway', 'The train runs on the track.'], ['ball', 'goal', 'The ball goes in the goal.'],
+    ['bread', 'butter', 'Butter goes on bread.', 'cheese honey banana egg'], ['cup', 'teapot', 'We pour from the teapot into the cup.', 'babybottle toothbrush milk'], ['envelope', 'postbox', 'The letter goes in the postbox.'],
+    ['birthdaycake', 'candle', 'The candle goes on the birthday cake.', 'butter milk egg'], ['pencil', 'notebook', 'We write in a notebook.'], ['bathtub', 'soap', 'Soap washes us clean in the bath.', 'toothbrush'],
   ];
   const ANIMALS = [   // who lives where, and who eats what
-    ['bird', 'nest', 'The bird lives in a nest.', 'banana carrot plane rocket'], ['bee', 'honey', 'Bees make honey.', 'nest'], ['rabbit', 'carrot', 'The rabbit eats carrots.', 'banana nest'],
-    ['monkey', 'banana', 'The monkey eats bananas.', 'carrot honey nest'], ['mouse', 'cheese', 'The mouse likes cheese.', 'nest honey carrot banana'], ['dog', 'bone', 'The dog chews a bone.', 'cheese carrot banana'],
-    ['spider', 'web', 'The spider spins a web.', 'nest'], ['camel', 'desert', 'The camel lives in the desert.', 'carrot banana'],
+    ['bird', 'nest', 'The bird lives in a nest.', 'banana carrot plane rocket egg leaf'], ['bee', 'honey', 'Bees make honey.', 'nest'], ['rabbit', 'carrot', 'The rabbit eats carrots.', 'banana nest leaf'],
+    ['monkey', 'banana', 'The monkey eats bananas.', 'carrot honey nest leaf egg'], ['mouse', 'cheese', 'The mouse likes cheese.', 'nest honey carrot banana milk egg butter'], ['dog', 'bone', 'The dog chews a bone.', 'cheese carrot banana milk egg'],
+    ['spider', 'web', 'The spider spins a web.', 'nest leaf'], ['camel', 'desert', 'The camel lives in the desert.', 'carrot banana milk leaf'],
+    ['cow', 'milk', 'The cow gives milk.', 'cheese leaf butter'], ['hen', 'egg', 'The hen lays eggs.', 'nest'], ['sheep', 'yarn', 'Wool comes from the sheep.', 'leaf milk cheese'], ['caterpillar', 'leaf', 'The caterpillar eats leaves.', 'carrot banana nest'],
   ];
   const JOBS = [      // who uses what
     ['firefighter', 'fireengine', 'The firefighter rides in a fire engine.', 'police'], ['doctor', 'stethoscope', 'The doctor listens with a stethoscope.', 'toothbrush'],
@@ -304,6 +309,8 @@
     ['tooth', 'toothbrush', 'The toothbrush cleans your teeth.', 'paintbrush broom crayon'], ['eye', 'glasses', 'Glasses help your eyes to see.', 'gloves cap scarf'],
     ['sunglasses', 'sun', 'We wear sunglasses in the sun.', 'moon star cloud'], ['envelope', 'postbox', 'The letter goes in the postbox.', 'bin bucket basket'],
     ['train', 'railway', 'The train runs on the track.', 'road ladder busstop'],
+    ['bread', 'butter', 'Butter goes on bread.', 'soap sponge brick'], ['cup', 'teapot', 'We pour from the teapot into the cup.', 'pan bathtub tap'], ['pencil', 'notebook', 'We write in a notebook.', 'plate palette candle'],
+    ['snowman', 'snowflake', 'A snowman is made of snow.', 'raincloud sun star'], ['cow', 'milk', 'The cow gives milk.', 'juice egg water'], ['sheep', 'yarn', 'Wool comes from the sheep.', 'feather leaf bone'],
   ];
   const MANY = new Set(list('socks glasses gloves sunglasses bubbles'));                  // said as "those are", "do not"
   const thatIs = id => `${MANY.has(id) ? 'Those are' : 'That is'} the ${word(id)}.`;
@@ -315,6 +322,8 @@
     ['cook', 'pan pot spoon egg', 'saw', 'A saw is for cutting wood.'], ['birthdaycake', 'candle balloon gift party', 'toothbrush', 'A toothbrush is for your teeth.'],
     ['bathtub', 'soap sponge bubbles shower', 'book', 'A book must not get wet!'], ['school', 'pencil book backpack crayon', 'bathtub', 'A bathtub is for washing at home.'],
     ['doctor', 'stethoscope bandage hospital', 'pan', 'A pan is for cooking.'],
+    ['moon', 'star nightsky owl bed', 'sunflower', 'A sunflower turns to the sun.'], ['fire', 'candle firefighter volcano fireengine', 'ice', 'Ice is very cold.'], ['bread', 'butter cheese sandwich', 'soap', 'We do not eat soap!'],
+    ['baby', 'babybottle teddy bathtub', 'hammer', 'A hammer is not for a baby.'],
   ];
   /* Two things on top, and one card that goes with both: the two; the card; what Jumbo says; what goes only with the first; what goes only with the second. */
   const BOTH = [

@@ -154,7 +154,7 @@
     together: ['Ask for two things from another room: "Bring me the spoon and the cup."', 'Play "Jumbo says": "Touch your nose, then clap your hands." Take turns giving the orders.', 'At tidy-up time, give one small job at a time: "Put the red car in the box."'],
     async play(lvl) {
       if (lvl < 2) return { mistakes: await asks(lvl + 2, () => {   // one step: two pictures, then three
-        const set = apart(SIMPLE, lvl + 2), t = set.find(x => x !== lastOf.lisTap) || set[0]; lastOf.lisTap = t;
+        const set = apart(SIMPLE, lvl + 2), t = set[0];
         return one({ prompt: `Tap ${the(t)}.`, praise: `Yes! ${cap(the(t))}!`, items: shuffle(set).map(id => ({ html: pic(id), ok: id === t, wrong: thatIs(id) })) });
       }) };
       if (lvl < 4) return { mistakes: await put(lvl === 3) };   // two key words, then three
@@ -326,7 +326,6 @@
     const all = Object.keys(FACTS);
     for (let n = 0; n < 500; n++) {
       const t = pick(all);
-      if (t === lastOf.lisRiddle) continue;
       const holds = (tag, id) => tag === 'says' ? id === t : FACTS[id][0].includes(tag) ? true : FACTS[id][1].includes(tag) ? null : false;
       const clues = shuffle([...FACTS[t][0], ...(not < 2 && VOICED.includes(t) ? ['says'] : [])]).slice(0, k - not).map(tag => ({ tag }));
       const hue = clues.some(c => COLOURS.includes(c.tag));   // "It is red. It is not yellow." would say nothing new
@@ -341,7 +340,6 @@
       if (clues.some(c => c.not && !lures.some(id => out(c, id)) && !add(id => out(c, id)))) continue;
       while (lures.length < 3 && add(() => true));
       if (lures.length !== 3) continue;
-      lastOf.lisRiddle = t;
       const said = clues.slice().sort((x, y) => ORDER.indexOf(x.tag) - ORDER.indexOf(y.tag) + (x.tag === 'says') * 99 - (y.tag === 'says') * 99);
       const words = (c, yes) => c.tag === 'says' ? `${yes ? 'says' : 'does not say'} ${NOISE[t]}` : TELL[c.tag][yes ? 0 : 1];
       return { t, lures, clues: said.map(c => `It ${words(c, !c.not)}.`), fits: id => clues.every(c => fits(c, id) === true),

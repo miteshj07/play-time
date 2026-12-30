@@ -38,6 +38,7 @@
   }
 
   /* ---------- one more: frogs on a log, then frogs under a leaf, then ducks in the reeds ---------- */
+  const PETS = [['frog', 'hops', 'hop'], ['bird', 'flies', 'fly'], ['turtle', 'walks', 'walk'], ['ladybird', 'crawls', 'crawl'], ['snail', 'slides', 'slide']];   // every story has other visitors
   /* A pond with rows of five seats (six on the level that goes up to six) and room above for one that is coming or going. */
   function pond(seats, cards, cls = '') {
     const box = scene('sum-pond ' + cls, cards), per = seats > 6 ? 5 : Math.max(5, seats), rows = Math.ceil(seats / per);
@@ -57,36 +58,36 @@
     const lo = clamp(n - rand(3), 1, top - 2);
     return [lo, lo + 1, lo + 2];
   }
-  async function hidingDucks() {                        // five ducks: some swim into the reeds, and the ones left show how many
-    const hid = fresh([1, 2, 3, 4], 'ducks'), left = 5 - hid, P = pond(5, 3, 'sum-ducks');
+  async function hidingDucks() {                        // a few ducks: some swim into the reeds, and the ones left show how many
+    const [n, hid] = fresh([[3, 1], [3, 2], [4, 1], [4, 3], [5, 1], [5, 2], [5, 3], [5, 4], [6, 1], [6, 2], [6, 4], [6, 5]], 'ducks'), left = n - hid, P = pond(n, 3, 'sum-ducks');   // never as many hiding as there are left
     P.leaf.remove(); P.box.firstChild.append(el('div', 'sum-reeds', REEDS));
-    const all = range(0, 4).map(k => P.put('duck', k));
+    const all = range(0, n - 1).map(k => P.put('duck', k));
     lastAsk = '';                                       // "say it again" must not cut into the story with an old question
-    await say('Look! Five ducks.'); await wait(300);
+    await say(`Look! ${cap(NUM[n])} ducks.`); await wait(300);
     const told = say('Some ducks hide in the reeds.');
     for (const d of all.slice(left)) { d.classList.add('sum-up'); sfx.tap(); await wait(600); }
     await told;
-    const mistakes = await answers({ prompt: 'Five ducks. How many are hiding?', praise: `Yes! ${cap(NUM[hid])} ${hid > 1 ? 'are' : 'is'} hiding!`,
-      items: shuffle([hid, left, pick([1, 2, 3, 4].filter(n => n !== hid && n !== left))]).map(n => ({ html: mark(numeral(n), n === hid), ok: n === hid, wrong: n === left ? `${cap(things(n, 'duck'))} ${n > 1 ? 'are' : 'is'} here.` : `That is ${NUM[n]}.` })) });
+    const mistakes = await answers({ prompt: `${cap(NUM[n])} ducks. How many are hiding?`, praise: `Yes! ${cap(NUM[hid])} ${hid > 1 ? 'are' : 'is'} hiding!`,
+      items: shuffle([hid, left, pick([1, 2, 3, 4].filter(k => k !== hid && k !== left))]).map(k => ({ html: mark(numeral(k), k === hid), ok: k === hid, wrong: k === left ? `${cap(things(k, 'duck'))} ${k > 1 ? 'are' : 'is'} here.` : `That is ${NUM[k]}.` })) });
     for (const d of all.slice(left)) d.classList.remove('sum-up');
     await wait(700); await countUp(all.slice(left), 'duck');
-    await say(`${cap(NUM[left])} and ${NUM[hid]} make five.`);
+    await say(`${cap(NUM[left])} and ${NUM[hid]} make ${NUM[n]}.`);
     return mistakes;
   }
   const REEDS = `<svg viewBox="0 0 300 100" preserveAspectRatio="none">${range(0, 19).map(k => `<path d="M${k * 15 - 4} 100Q${k * 15 + 2} 40 ${k * 15 + (k % 3) * 5} ${6 + (k * 7) % 22}Q${k * 15 + 14} 44 ${k * 15 + 22} 100Z" fill="${k % 2 ? '#2A8F47' : '#3FB65F'}"/>`).join('')}<rect y="52" width="300" height="48" fill="#2A8F47"/>${range(0, 5).map(k => `<rect x="${k * 52 + 14}" y="${8 + (k % 2) * 12}" width="9" height="30" rx="4.5" fill="#9A6A45"/>`).join('')}</svg>`;
   async function frogStory(lvl) {
     const hide = lvl === 3 || lvl === 4 || lvl >= 6, by = lvl === 5 ? 2 : 1, top = [3, 4, 5, 3, 5, 6, 5, 10][lvl], low = lvl === 7 ? 5 : 1;
     const less = lvl === 2 || lvl >= 5 && fresh([true, false], 'fewer');   // where frogs both come and go, a round has one story of each
-    const pool = less ? range(Math.max(low, by + 1), top) : range(low, top - by), start = fresh(pool, 'onemore'), end = less ? start - by : start + by;
-    const cards = lvl ? 3 : 2, P = pond(top, cards), frogs = range(0, start - 1).map(k => P.put('frog', k));
-    const look = `${cap(things(start, 'frog'))}.`, move = `${cap(NUM[by])} ${less ? '' : 'more '}${by > 1 ? 'frogs hop' : 'frog hops'} ${less ? 'away' : hide ? 'under' : 'on'}.`, prompt = hide ? 'How many frogs are hiding?' : 'How many frogs now?';
+    const pool = (less ? range(Math.max(low, by + 1), top) : range(low, top - by)).map(n => [n, less ? n - by : n + by]), [start, end] = fresh(pool, 'onemore'), [pet, hops, hop] = fresh(PETS, 'pet');
+    const cards = lvl ? 3 : 2, P = pond(top, cards), frogs = range(0, start - 1).map(k => P.put(pet, k));
+    const look = `${cap(things(start, pet))}.`, move = `${cap(NUM[by])} ${less ? '' : 'more '}${by > 1 ? `${pet}s ${hop}` : `${pet} ${hops}`} ${less ? 'away' : hide ? 'under' : 'on'}.`, prompt = hide ? `How many ${pet}s are hiding?` : `How many ${pet}s now?`;
     lastAsk = '';                                       // "say it again" must not cut into the story with an old question
     await say('Look! ' + look); await wait(300);
     if (hide) { P.leaf.classList.add('sum-on'); sfx.drop(); await say(start > 1 ? 'They hide under the leaf.' : 'It hides under the leaf.'); }
     const told = say(move);
     for (let k = 0; k < by; k++) {
       if (less) { const f = frogs.pop(); if (hide) { f.classList.add('sum-up'); await wait(900); } f.classList.add('sum-gone'); sfx.pop(); await wait(700); }
-      else { const f = P.put('frog', frogs.length, true); frogs.push(f); await wait(900); f.classList.remove('sum-up'); sfx.drop(); await wait(700); }
+      else { const f = P.put(pet, frogs.length, true); frogs.push(f); await wait(900); f.classList.remove('sum-up'); sfx.drop(); await wait(700); }
     }
     await told;
     const asked = answers({ prompt, praise: `Yes! ${cap(NUM[end])}!`,
@@ -94,7 +95,7 @@
     lastAsk = `${look} ${move} ${prompt}`;              // and once the question is out, it tells the whole story again: under the leaf there is nothing to look at
     const mistakes = await asked;
     if (hide) { P.leaf.classList.remove('sum-on'); await wait(600); }
-    await countUp(frogs, 'frog');
+    await countUp(frogs, pet);
     return mistakes;
   }
   const frogsGame = {
@@ -242,7 +243,6 @@
 
   /* ---------- big to small: tell two sizes apart, match three, then put three, four and five in order ---------- */
   const SIZED = 'apple ball star teddy car fish duck orange cup'.split(' '), N3 = ['small', 'middle', 'big'], PCT = { 3: [50, 72, 100], 4: [42, 58, 78, 100] };
-  const twice = a => shuffle([...a, pick(a)]);          // three questions about two words: both come up, in no fixed order, so the last answer does not give away the next
   function bigOrSmall(want) {
     const id = fresh(SIZED, 'sizes');
     return choose({ prompt: `Tap the ${want} one.`, praise: `Yes! The ${want} ${WORD[id]}!`,
@@ -297,7 +297,7 @@
     id: 'sizes', name: 'Big to small', art: `<span class="mini3 bs">${pic('bear')}${pic('bear')}</span>`, group: 'numbers', max: 9, age: 2, from: [0, 1, 3, 5], skill: 'Ordering by size',
     together: ['Line up three spoons or three shoes from the smallest to the biggest. Mix them up and let your child put them back.', 'Tell the story of the three bears with three bowls or cups: which one is for the big bear?', 'Build three towers of blocks, then stand them in a row from the shortest to the tallest.'],
     async play(lvl) {
-      if (lvl === 0) { const words = twice(['big', 'small']); return { mistakes: await asks(2, () => bigOrSmall(words.pop())) }; }
+      if (lvl === 0) return { mistakes: await asks(2, () => bigOrSmall(fresh(['big', 'small'], 'sizes0'))) };
       if (lvl === 7) return { mistakes: await asks(3, missingCard) };
       if (lvl === 1) return arrange({ n: 3, sh: 1.85, ph: .85, prompt: 'Give each bear its bowl.', who: j => `<span class="sum-who">${img('bear', [56, 76, 100][j])}</span>`, piece: i => img('bowl', PCT[3][i]),
         slip: (i, j) => `That bear is ${N3[j]}. This bowl is ${N3[i]}.`, got: i => `The ${N3[i]} bowl for the ${N3[i]} bear.`, end: () => say('Small, middle, big. Every bear has a bowl!') });
@@ -327,7 +327,7 @@
     diamond: { d: poly('50,3 80,50 50,97 20,50'), n: 4 }, hexagon: { d: poly('50,4 89.8,27 89.8,73 50,96 10.2,73 10.2,27'), n: 6 },
     slanted: { d: poly('30,27 97,27 70,73 3,73'), n: 4, why: 'That one is slanted. Its corners are not square.' }, trapezium: { d: poly('30,28 70,28 96,72 4,72'), n: 4, why: 'That one has slanted sides.' },
     half: { d: '<path d="M6 70a44 44 0 0 1 88 0z"/>', why: 'That one has a curved side.' }, slice: { d: '<path d="M50 6 88 68A50 50 0 0 1 12 68z"/>', why: 'That one has a curved side.' },
-    star: { d: `<path d="${starPath}"/>` }, heart: { d: FORM.heart },
+    star: { d: `<path d="${starPath}"/>` }, heart: { d: FORM.heart }, pentagon: { d: poly('50,5 95,38 78,91 22,91 5,38'), n: 5 }, cross: { d: FORM.cross }, arrow: { d: FORM.arrow },
   };
   const HUE = ['red', 'blue', 'yellow', 'green', 'orange', 'purple', 'pink'], called = k => FLAT[k].name || k;
   const flat = (kind, turn = 0, k = 1, c = INK[pick(HUE)]) => `<svg class="pic sum-flat" viewBox="0 0 100 100" fill="${c}"><g transform="rotate(${turn} 50 50) translate(50 50) scale(${k}) translate(-50 -50)">${FLAT[kind].d}</g></svg>`;
@@ -336,14 +336,14 @@
   /* Hear a name, tap the shape. A square is never shown beside a rectangle or a diamond that is the answer: a square is one of those too. */
   function nameShape(lvl, want) {
     let others;
-    if (lvl === 0) others = [want === 'circle' ? 'square' : 'circle'];
-    else if (lvl === 6) { want = fresh(['hexagon', 'diamond', 'oval'], 'shape6'); others = want === 'oval' ? ['circle', pick(['hexagon', 'diamond', 'triangle'])] : shuffle(['circle', 'oval', 'triangle', 'rectangle', want === 'hexagon' ? 'diamond' : 'hexagon']).slice(0, 2); }
+    if (lvl === 0) others = [pick(BASIC.filter(k => k !== want && !(want === 'rectangle' && k === 'square')))];
+    else if (lvl === 6) { want = fresh(['hexagon', 'diamond', 'oval', 'pentagon', 'cross', 'arrow'], 'shape6'); others = want === 'oval' ? ['circle', pick(['hexagon', 'diamond', 'triangle'])] : shuffle(['circle', 'oval', 'triangle', 'rectangle', 'cross', 'arrow', want === 'hexagon' || want === 'pentagon' ? 'diamond' : 'hexagon'].filter(k => k !== want)).slice(0, 2); }
     else { want = fresh(BASIC, 'shape'); others = shuffle(BASIC.filter(k => k !== want && !(want === 'rectangle' && k === 'square'))).slice(0, 2); }
-    const sizes = shuffle([.55, .75, 1]), fact = { hexagon: ' A hexagon has six sides.', diamond: ' A diamond has four sides.' }[want] || '';
-    return choose({ prompt: `Tap the ${want}.`, praise: `Yes! ${cap(an(want))}!${fact}`,
+    const sizes = shuffle([.55, .75, 1]), fact = { hexagon: ' A hexagon has six sides.', pentagon: ' A pentagon has five sides.', diamond: ' A diamond has four sides.' }[want] || '';
+    return choose({ key: want + lvl, prompt: fresh(['Tap the #.', 'Where is the #?', 'Find the #!', 'Show me the #.'], '_shape').replace('#', want), praise: `Yes! ${cap(an(want))}!${fact}`,
       items: shuffle([want, ...others]).map((k, i) => ({ html: mark(lvl === 2 ? flat(k, pick(TURNS[k]), sizes[i]) : flat(k, k === 'oval' ? pick([0, 90]) : 0), k === want), ok: k === want, wrong: `That is ${an(k)}.` })) });
   }
-  const named = async lvl => { const two = twice(['circle', 'square']); return { mistakes: await asks(lvl ? 3 : 2, () => nameShape(lvl, two.pop())) }; };
+  const named = async lvl => ({ mistakes: await asks(lvl ? 3 : 2, () => nameShape(lvl, fresh(BASIC, 'shape0'))) });
   /* Tap every right one. A wrong tap is told what it is; after two, the ones still to find glow. Ends with a count. */
   async function hunt(prompt, nodes, one, tail, point, intro = '') {
     const want = nodes.filter(n => n.ok), found = [], slip = slips(); let mistakes = 0, open = S.age >= 4;
@@ -398,6 +398,12 @@
       ...[13, 31, 57, 75, 101, 119, 141, 159].map(x => ['circle', `<circle cx="${x}" cy="84" r="8"`, INK.black])] },
     { name: 'lorry', w: 138, h: 96, parts: [['rectangle', '<rect x="4" y="62" width="92" height="14"'], ['square', '<rect x="8" y="34" width="28" height="28"'], ['square', '<rect x="40" y="34" width="28" height="28"'], ['triangle', '<polygon points="70,62 82,40 94,62"'], ['square', '<rect x="98" y="40" width="36" height="36"'], ['rectangle', '<rect x="112" y="44" width="18" height="10"'],   // the window sits high in the cab, so a tap on the middle of the cab lands on the square
       ...[22, 60, 116].map(x => ['circle', `<circle cx="${x}" cy="86" r="10"`, INK.black])] },
+    { name: 'robot', w: 104, h: 140, parts: [['rectangle', '<rect x="2" y="60" width="12" height="42"'], ['rectangle', '<rect x="90" y="60" width="12" height="42"'], ['rectangle', '<rect x="28" y="120" width="16" height="18"', INK.brown], ['rectangle', '<rect x="60" y="120" width="16" height="18"', INK.brown],
+      ['square', '<rect x="32" y="8" width="40" height="40"'], ['square', '<rect x="20" y="54" width="64" height="64"'], ['square', '<rect x="39" y="73" width="26" height="26"'], ['circle', '<circle cx="43" cy="27" r="6"', INK.black], ['circle', '<circle cx="61" cy="27" r="6"', INK.black]] },
+    { name: 'castle', w: 144, h: 122, parts: [['triangle', '<polygon points="0,34 23,4 46,34"'], ['triangle', '<polygon points="98,34 121,4 144,34"'], ['square', '<rect x="5" y="36" width="36" height="36"'], ['square', '<rect x="103" y="36" width="36" height="36"'], ['rectangle', '<rect x="5" y="74" width="36" height="46"'],
+      ['rectangle', '<rect x="103" y="74" width="36" height="46"'], ['square', '<rect x="44" y="64" width="56" height="56"'], ['rectangle', '<rect x="62" y="86" width="20" height="34"', INK.brown]] },
+    { name: 'boat', w: 144, h: 112, parts: [['circle', '<circle cx="16" cy="18" r="13"', INK.yellow], ['triangle', '<polygon points="66,16 66,70 22,70"'], ['square', '<rect x="74" y="26" width="44" height="44"'], ['square', '<rect x="66" y="0" width="15" height="15"'], ['rectangle', '<rect x="12" y="76" width="120" height="30"'],
+      ['square', '<rect x="26" y="83" width="16" height="16"', INK.white], ['circle', '<circle cx="76" cy="91" r="8"', INK.white], ['circle', '<circle cx="110" cy="91" r="8"', INK.white]] },
   ];
   function inPicture() {
     const art = fresh(ART, 'art'), { W, H } = room(), k = Math.min(W / art.w, H / art.h), hues = shuffle(HUE.filter(c => c !== 'yellow'));

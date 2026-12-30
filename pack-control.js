@@ -98,7 +98,7 @@
   const fishGame = { id: 'fish', name: 'Fish, not shark', art: `<span class="mini3">${pic('fish')}${pic('shark')}</span>`, group: 'memory', max: 6, age: 4, from: [0, 0, 0, 2], skill: 'Waiting and holding back',
     together: ['Play "green light, red light": walk when you say green, stand as still as a statue when you say red.', 'Say a list of words slowly. Your child claps for every animal and keeps hands still for anything else: "dog, cup, cat, shoe".'],
     async play(lvl) {
-      const stay = [0, 3000, 3000, 2500, 2500, 2500, 2000][lvl];   // how long each one stays; at the first level a fish waits until it is tapped
+      const stay = [0, 3400, 3100, 2800, 2600, 2400, 2200][lvl];   // how long each one stays; at the first level a fish waits until it is tapped
       const no = lvl === 0 ? '' : lvl === 5 ? fresh(LEAVE, 'ctl-no') : lvl === 6 ? fresh(Object.keys(TWIN), 'ctl-no') : 'shark', go = lvl === 1 ? [] : ['fish'];
       if (lvl >= 4) go.push(lvl === 6 ? TWIN[no] : pick(FRIENDS.filter(f => apart(no, f))));
       let kinds = lvl === 0 ? Array(5).fill('fish') : lvl === 1 ? Array(3).fill(no) : [no, no, ...Array.from({ length: 6 }, (_, k) => go[k % go.length])];
